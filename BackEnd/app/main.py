@@ -1,13 +1,12 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from app.modules.auth.router import router as auth_router
+from app.shared.dependencies import get_current_user
 
-app = FastAPI(
-    title="CultureOS API",
-    version="0.1.0"
-)
+app = FastAPI(title="Culture OS API")
+
+app.include_router(auth_router, prefix="/api/v1")
 
 
-@app.get("/")
-def root():
-    return {
-        "message": "CultureOS API is running"
-    }
+@app.get("/api/v1/me")
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return {"message": "Acesso autorizado", "user": current_user}
