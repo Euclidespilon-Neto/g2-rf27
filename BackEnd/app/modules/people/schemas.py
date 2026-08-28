@@ -8,7 +8,7 @@ class EmployeeCreate(BaseModel):
     password: str
     role: str = "employee"
 
-# Dados retornados pela API (sem expor a senha)
+# Dados retornados pela API
 class EmployeeResponse(BaseModel):
     id: str
     full_name: str
