@@ -1,0 +1,156 @@
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class FeedbackType(str, Enum):
+    SELF = "self"
+    MANAGER = "manager"
+    PEER = "peer"
+    SUBORDINATE = "subordinate"
+
+
+class EvaluationStatus(str, Enum):
+    PLANNING = "planning"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+
+class PDCAStage(str, Enum):
+    PLAN = "plan"
+    DO = "do"
+    CHECK = "check"
+    ACT = "act"
+
+
+class CompetencyEvaluation(BaseModel):
+    competency: str = Field(
+        ...,
+        example="Comunicação"
+    )
+
+    question: str = Field(
+        ...,
+        example="Comunica informações de forma clara?"
+    )
+
+    score: int = Field(
+        ...,
+        ge=1,
+        le=5,
+        example=4
+    )
+
+    comment: Optional[str] = Field(
+        None,
+        example="Demonstra boa comunicação com a equipe."
+    )
+
+
+class Feedback360(BaseModel):
+    evaluator_id: str = Field(
+        ...,
+        example="employee-123"
+    )
+
+    feedback_type: FeedbackType = Field(
+        ...,
+        example=FeedbackType.PEER
+    )
+
+    competencies: list[CompetencyEvaluation] = Field(
+        default_factory=list
+    )
+
+
+class FeedbackWeights(BaseModel):
+    manager: float = Field(
+        0.50,
+        ge=0,
+        le=1
+    )
+
+    peers: float = Field(
+        0.30,
+        ge=0,
+        le=1
+    )
+
+    self_evaluation: float = Field(
+        0.20,
+        ge=0,
+        le=1
+    )
+
+    subordinate: float = Field(
+        0.0,
+        ge=0,
+        le=1
+    )
+
+
+class DevelopmentAction(BaseModel):
+    competency: str = Field(
+        ...,
+        example="Liderança"
+    )
+
+    action: str = Field(
+        ...,
+        example="Realizar treinamento de liderança"
+    )
+
+    deadline: Optional[datetime] = None
+
+    completed: bool = False
+
+
+class PDCAPlan(BaseModel):
+    current_stage: PDCAStage = PDCAStage.PLAN
+
+    objectives: list[str] = Field(
+        default_factory=list
+    )
+
+    development_actions: list[DevelopmentAction] = Field(
+        default_factory=list
+    )
+
+
+class Evaluation360Create(BaseModel):
+    employee_id: str = Field(
+        ...,
+        example="employee-123"
+    )
+
+    objectives: list[str] = Field(
+        default_factory=list
+    )
+
+
+class Evaluation360Response(BaseModel):
+    id: str
+
+    employee_id: str
+
+    status: EvaluationStatus
+
+    pdca: PDCAPlan
+
+    feedback_weights: FeedbackWeights
+
+    feedbacks: list[Feedback360] = Field(
+        default_factory=list
+    )
+
+    score: Optional[float] = Field(
+        None,
+        ge=0,
+        le=100
+    )
+
+    created_at: datetime
+
+    updated_at: Optional[datetime] = None

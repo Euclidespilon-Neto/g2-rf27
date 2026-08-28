@@ -1,0 +1,85 @@
+from typing import List
+
+from .schemas import (
+    Feedback360,
+    FeedbackType,
+    FeedbackWeights,
+)
+
+
+def calculate_feedback_score(feedback: Feedback360) -> float:
+    """
+    Calcula a média das competências avaliadas.
+
+    A escala utilizada é de 1 a 5.
+    O resultado também é convertido para percentual.
+    """
+
+    if not feedback.competencies:
+        return 0.0
+
+    total = sum(
+        competency.score
+        for competency in feedback.competencies
+    )
+
+    average = total / len(feedback.competencies)
+
+    # Converte 1-5 para 0-100
+    percentage = ((average - 1) / 4) * 100
+
+    return round(percentage, 2)
+
+
+def calculate_360_score(
+    feedbacks: List[Feedback360],
+    weights: FeedbackWeights,
+) -> float:
+    """
+    Calcula o resultado geral da avaliação 360°,
+    considerando os pesos das perspectivas que possuem feedback.
+    """
+
+    if not feedbacks:
+        return 0.0
+
+    scores = {
+        FeedbackType.SELF: [],
+        FeedbackType.MANAGER: [],
+        FeedbackType.PEER: [],
+        FeedbackType.SUBORDINATE: [],
+    }
+
+    for feedback in feedbacks:
+        score = calculate_feedback_score(feedback)
+        scores[feedback.feedback_type].append(score)
+
+    weighted_scores = []
+    total_weight = 0.0
+
+    perspective_weights = {
+        FeedbackType.MANAGER: weights.manager,
+        FeedbackType.PEER: weights.peers,
+        FeedbackType.SELF: weights.self_evaluation,
+        FeedbackType.SUBORDINATE: weights.subordinate,
+    }
+
+    for feedback_type, feedback_scores in scores.items():
+        if not feedback_scores:
+            continue
+
+        average = sum(feedback_scores) / len(feedback_scores)
+        weight = perspective_weights[feedback_type]
+
+        if weight <= 0:
+            continue
+
+        weighted_scores.append(average * weight)
+        total_weight += weight
+
+    if total_weight == 0:
+        return 0.0
+
+    weighted_score = sum(weighted_scores) / total_weight
+
+    return round(weighted_score, 2)
