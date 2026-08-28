@@ -1,6 +1,13 @@
 from fastapi import FastAPI, Depends
-from app.modules.auth.router import router as auth_router
 from app.shared.dependencies import get_current_user
+from app.shared.db import engine, Base
+
+# 1. IMPORTE OS MODELS AQUI (para o SQLAlchemy registrar as tabelas)
+import app.modules.people.models
+import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
+
+# 2. IMPORTE OS ROUTERS
+from app.modules.auth.router import router as auth_router
 from app.modules.people.router import router as people_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
