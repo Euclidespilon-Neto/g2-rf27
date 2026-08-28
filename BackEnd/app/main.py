@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends
 from app.modules.auth.router import router as auth_router
 from app.shared.dependencies import get_current_user
+from app.shared.db import engine, Base
 from app.modules.people.router import router as people_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
