@@ -1,0 +1,19 @@
+.card {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+}
+
+.card--primary {
+  border-top: 4px solid #a3387c;
+}
+
+.card--success {
+  border-top: 4px solid #009688;
+}
+
+.card--vision {
+  border-top: 4px solid #ffd600;
+}
