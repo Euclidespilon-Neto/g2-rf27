@@ -2,52 +2,40 @@
   margin: 0;
 }
 
-/* Título */
-
 .text--title {
-  color: var(--color-primary);
+  color: #a3387c;
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
 }
 
-/* Subtítulo */
-
 .text--subtitle {
-  color: var(--color-text);
+  color: #000000;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.3;
 }
 
-/* Texto normal */
-
 .text--body {
-  color: var(--color-text);
+  color: #000000;
   font-size: 16px;
   line-height: 1.5;
 }
 
-/* Texto secundário */
-
 .text--secondary {
-  color: var(--color-text-secondary);
+  color: #757575;
   font-size: 14px;
   line-height: 1.5;
 }
 
-/* Texto pequeno */
-
 .text--caption {
-  color: var(--color-text-muted);
+  color: #9e9e9e;
   font-size: 12px;
   line-height: 1.4;
 }
 
-/* Labels */
-
 .text--label {
-  color: var(--color-text);
+  color: #000000;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;

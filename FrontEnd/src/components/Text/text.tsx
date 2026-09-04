@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "./Text.css";
+import "./text.css";
 
 type TextVariant =
   | "title"

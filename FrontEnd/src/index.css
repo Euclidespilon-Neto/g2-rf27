@@ -49,3 +49,31 @@ body {
   background: var(--color-background-soft);
   color: var(--color-text);
 }
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app__main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  flex: 1;
+}
+
+.app__cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(250px, 1fr)
+  );
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.app__button {
+  margin-top: 20px;
+}
