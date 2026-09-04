@@ -1,0 +1,47 @@
+.header {
+  width: 100%;
+  background-color: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header__content {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 72px;
+
+  margin: 0 auto;
+  padding: 0 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header__brand {
+  display: flex;
+  align-items: center;
+
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.header__logo {
+  color: var(--color-text);
+}
+
+.header__logo-accent {
+  color: var(--color-primary);
+}
+
+.header__title {
+  flex: 1;
+
+  color: var(--color-text-secondary);
+  font-size: 16px;
+}
+
+.header__actions {
+  display: flex;
+  align-items: center;
+}
