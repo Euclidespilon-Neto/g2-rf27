@@ -1,0 +1,79 @@
+.button {
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 10px 20px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: translateY(0);
+}
+
+/* Principal */
+
+.button--primary {
+  background-color: var(--color-primary);
+  color: var(--color-background);
+}
+
+.button--primary:hover {
+  background-color: var(--color-primary-dark);
+}
+
+/* Sucesso */
+
+.button--success {
+  background-color: var(--color-success);
+  color: var(--color-background);
+}
+
+.button--success:hover {
+  background-color: var(--color-success-dark);
+}
+
+/* Secundário */
+
+.button--secondary {
+  background-color: var(--color-border);
+  color: var(--color-text);
+}
+
+/* Visão */
+
+.button--vision {
+  background-color: var(--color-vision);
+  color: var(--color-text);
+}
+
+/* Outline */
+
+.button--outline {
+  background-color: transparent;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.button--outline:hover {
+  background-color: var(--color-background-soft);
+}
+
+/* Desabilitado */
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
