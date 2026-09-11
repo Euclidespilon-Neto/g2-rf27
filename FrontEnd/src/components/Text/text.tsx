@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import "./text.css";
 
 type TextVariant =
@@ -9,16 +9,16 @@ type TextVariant =
   | "caption"
   | "label";
 
-interface TextProps {
+interface TextProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
   variant?: TextVariant;
-  className?: string;
 }
 
 export function Text({
   children,
   variant = "body",
   className = "",
+  ...props
 }: TextProps) {
   const Component =
     variant === "title"
@@ -30,6 +30,7 @@ export function Text({
   return (
     <Component
       className={`text text--${variant} ${className}`}
+      {...props}
     >
       {children}
     </Component>
