@@ -1,228 +1,179 @@
-# Planejamento da Sprint 2 --- Culture OS
+# Planejamento da Sprint 2 --- Culture OS (Final)
 
 ## Identificação da Sprint
 
 **Sprint:** Sprint 2 --- Evolução do Fluxo de Autenticação e Avaliação
 360°\
-**Produto / Projeto:** Culture OS\
-**Status do documento:** Planejamento
+**Produto:** Culture OS\
+**Status:** Planejamento
 
 ------------------------------------------------------------------------
 
-# 1. Objetivo da Sprint
+# 1. Planejamento da Sprint
 
-Permitir a evolução das funcionalidades essenciais do Culture OS,
-implementando autenticação de usuários, controle de sessão e
-continuidade do fluxo da Avaliação 360°.
+A Sprint foi estruturada considerando: - Entregas realizadas
+anteriormente; - Pendências do projeto; - Prioridades do backlog; -
+Capacidade da equipe.
 
-A Sprint tem como objetivo garantir que usuários consigam acessar o
-sistema de acordo com seu perfil e que as funcionalidades protegidas
-utilizem autenticação adequada.
+## Participantes
 
-## Como saberemos que atingimos o objetivo
+-   Integrante 1 --- A definir
+-   Integrante 2 --- A definir
+-   Integrante 3 --- A definir
 
--   O usuário consegue realizar login com credenciais válidas.
--   Credenciais inválidas são rejeitadas com mensagem adequada.
--   Usuários autenticados conseguem acessar áreas protegidas.
--   Usuários não autenticados não conseguem acessar funcionalidades
-    restritas.
--   O fluxo de autenticação possui tratamento de erros.
--   O sistema mantém a sessão do usuário.
+------------------------------------------------------------------------
 
-## Fora de escopo desta sprint
+# 2. Estado Atual do Projeto
+
+## Entregas anteriores
+
+-   Estrutura inicial do Culture OS.
+-   Fluxo inicial da Avaliação 360°.
+-   Organização das User Stories e critérios de aceite.
+
+## Pendências
+
+-   Implementação do fluxo de autenticação.
+-   Controle de sessão.
+-   Proteção de funcionalidades.
+-   Evolução da Avaliação 360°.
+
+------------------------------------------------------------------------
+
+# 3. Objetivo da Sprint
+
+Implementar autenticação de usuários, controle de sessão e continuidade
+das funcionalidades da Avaliação 360°.
+
+## Critérios de sucesso
+
+-   Login com credenciais válidas funciona.
+-   Credenciais inválidas são rejeitadas.
+-   Rotas protegidas exigem autenticação.
+-   Sessão do usuário é mantida.
+
+------------------------------------------------------------------------
+
+# 4. Fora de Escopo
 
 -   Dashboard completo.
+-   IA.
 -   Integrações externas.
--   Funcionalidades de IA.
--   Cálculos avançados da Avaliação 360°.
 -   Matriz 9-Box.
 
 ------------------------------------------------------------------------
 
-# 2. Sprint Backlog
+# 5. Capacidade da Sprint
 
-  ---------------------------------------------------------------------------------
-  ID          Item           Critérios de     Estimativa   Prioridade   Status
-                             aceite                                     
-  ----------- -------------- ---------------- ------------ ------------ -----------
-  US01        Implementar    Usuário deve     A definir    Core         A fazer
-              Login          informar                                   
-                             credenciais,                               
-                             autenticar e                               
-                             acessar Home                               
-                             quando válido.                             
-
-  US02        Implementar    Campos           A definir    Core         A fazer
-              validações do  obrigatórios e                             
-              Login          formatos                                   
-                             inválidos devem                            
-                             ser tratados                               
-                             antes da                                   
-                             autenticação.                              
-
-  US03        Integrar       Frontend deve    A definir    Core         A fazer
-              autenticação   enviar                                     
-              com API        credenciais e                              
-                             tratar respostas                           
-                             da API.                                    
-
-  US04        Implementar    Sistema deve     A definir    Core         A fazer
-              sessão/token   manter                                     
-                             autenticação e                             
-                             proteger rotas.                            
-
-  US05        Associar       Respostas devem  5 pts        Importante   A fazer
-              respostas à    manter vínculo                             
-              perspectiva da com                                        
-              avaliação      autoavaliação,                             
-                             gestor, pares ou                           
-                             liderados.                                 
-
-  US06        Calcular nota  Sistema deve     5 pts        Importante   A fazer
-              de uma         consolidar                                 
-              perspectiva    respostas                                  
-                             válidas.                                   
-
-  US07        Calcular nota  Sistema deve     8 pts        Importante   A fazer
-              ponderada da   aplicar pesos                              
-              Avaliação 360° definidos e                                
-                             gerar resultado                            
-                             final.                                     
-
-  US08        Ocultar        Resultados devem 5 pts        Importante   A fazer
-              identidade dos preservar                                  
-              pares          anonimato dos                              
-                             avaliadores.                               
-  ---------------------------------------------------------------------------------
+  Integrante     Disponibilidade   Capacidade
+  -------------- ----------------- ------------
+  Integrante 1   A definir         A definir
+  Integrante 2   A definir         A definir
+  Integrante 3   A definir         A definir
 
 ------------------------------------------------------------------------
 
-# 3. Definition of Done (DoD)
+# 6. Sprint Backlog
 
-Um item será considerado concluído quando:
-
--   Código revisado por outro integrante.
--   Critérios de aceite validados.
--   Testes realizados.
--   Documentação atualizada.
--   Funcionalidade validada em ambiente de teste.
--   Não existir exposição de dados sensíveis.
+  Item                                      Prioridade
+  ----------------------------------------- ------------
+  US01 - Implementar Login                  Core
+  US02 - Validações do Login                Core
+  US03 - Integração com API                 Core
+  US04 - Sessão/Token                       Core
+  US05 - Associar respostas à perspectiva   Importante
+  US06 - Calcular nota de perspectiva       Importante
+  US07 - Calcular nota ponderada            Importante
+  US08 - Ocultar identidade dos pares       Se sobrar
 
 ------------------------------------------------------------------------
 
-# 4. Stories da Sprint 2
+# 7. US01 --- Realizar Login
 
-## US01 --- Realizar Login
-
-### User Story
+## User Story
 
 Como usuário do sistema,\
 Quero realizar login utilizando minhas credenciais,\
 Para acessar as funcionalidades disponíveis para o meu perfil.
 
-### Critérios de Aceite
+## Critérios de Aceite
 
-**Cenário 1 --- Login realizado com sucesso**
+### Cenário 1 --- Login válido
 
 Dado que o usuário possui credenciais válidas,\
 Quando informar usuário/e-mail e senha corretamente,\
-Então o sistema deve autenticar o usuário e redirecioná-lo para a Home.
+Então o sistema deve autenticar e redirecionar para Home.
 
-**Cenário 2 --- Credenciais inválidas**
+### Cenário 2 --- Login inválido
 
 Dado que o usuário informou credenciais inválidas,\
+Quando tentar acessar o sistema,\
+Então o sistema deve negar acesso e apresentar mensagem de erro.
+
+### Cenário 3 --- Campos obrigatórios
+
+Dado que existem campos obrigatórios vazios,\
 Quando tentar realizar login,\
-Então o sistema deve impedir o acesso e apresentar mensagem de erro.
-
-**Cenário 3 --- Campos obrigatórios**
-
-Dado que o usuário não preencheu os campos obrigatórios,\
-Quando tentar entrar,\
-Então o sistema deve informar os campos pendentes e impedir
-autenticação.
+Então o sistema deve informar os campos pendentes.
 
 ------------------------------------------------------------------------
 
-# 5. Subtarefas da US01 --- Implementar Login
+# 8. Subtarefas Login
 
-## 1.1 Criar layout da tela de Login
-
--   Criar componente/página de Login.
--   Criar campos necessários.
--   Criar área de mensagens.
--   Garantir responsividade.
--   Implementar estados normal, loading e erro.
-
-## 1.2 Criar campos de usuário/e-mail e senha
-
--   Criar inputs.
--   Criar validação visual.
--   Controlar estado dos campos.
--   Garantir proteção do campo senha.
-
-## 1.3 Implementar validações
-
--   Validar obrigatoriedade.
--   Validar formato de e-mail.
--   Impedir envio com erro.
-
-## 1.4 Integrar API de autenticação
-
--   Consumir endpoint de login.
--   Enviar credenciais.
--   Tratar sucesso e erro.
-
-## 1.5 Implementar tratamento de erros
-
--   Erro de credencial.
--   API indisponível.
--   Erro inesperado.
-
-## 1.6 Implementar sessão/token
-
--   Processar token retornado.
--   Armazenar sessão conforme arquitetura.
--   Proteger funcionalidades autenticadas.
-
-## 1.7 Implementar redirecionamento para Home
-
--   Usuário autenticado acessa Home.
--   Usuário não autenticado retorna para Login.
-
-## 1.8 Criar testes de autenticação
-
--   Testar sucesso.
--   Testar erro.
--   Testar proteção de rotas.
+-   Criar layout da tela.
+-   Criar campos de usuário e senha.
+-   Implementar validações.
+-   Integrar API.
+-   Tratar erros.
+-   Implementar sessão/token.
+-   Proteger rotas.
+-   Criar testes.
 
 ------------------------------------------------------------------------
 
-# 6. Passo de implementação
+# 9. Riscos, Premissas e Dependências
 
-1.  Criar Issue principal da User Story.
-2.  Criar sub-issues para cada tarefa técnica.
-3.  Implementar frontend da autenticação.
-4.  Implementar integração com backend.
-5.  Configurar sessão/token.
-6.  Criar testes.
-7.  Realizar Pull Request.
-8.  Validar critérios de aceite.
-9.  Finalizar Issue.
+## Premissas
+
+-   Ambiente configurado.
+-   Equipe possui acesso ao repositório.
+-   Serviços necessários estarão disponíveis.
+
+## Dependências
+
+-   Estrutura de usuários.
+-   API de autenticação.
+-   Banco configurado.
+
+## Riscos
+
+-   Problemas de integração.
+-   Mudanças no modelo de dados.
+-   Falta de tempo para testes.
 
 ------------------------------------------------------------------------
 
-# 7. Fluxo da Sprint
+# 10. Definition of Done
 
-User Story\
-↓\
-Issue GitHub\
-↓\
-Sub-issues técnicas\
-↓\
-Código\
-↓\
-Testes\
-↓\
-Pull Request\
-↓\
-Done
+-   Código revisado.
+-   Critérios de aceite validados.
+-   Testes realizados.
+-   Documentação atualizada.
+-   Funcionalidade validada.
+
+------------------------------------------------------------------------
+
+# 11. Cerimônias
+
+  Cerimônia         Objetivo
+  ----------------- ----------------------------
+  Sprint Planning   Definir objetivo e tarefas
+  Daily             Acompanhar andamento
+  Sprint Review     Apresentar entrega
+  Retrospectiva     Melhorar processo
+
+------------------------------------------------------------------------
+
+# 12. Fluxo
+
+User Story → Issue → Sub-issues → Código → Testes → Pull Request → Done
