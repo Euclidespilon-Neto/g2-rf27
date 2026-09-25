@@ -1,12 +1,17 @@
 from fastapi import APIRouter, HTTPException, status
 
 from .schemas import (
+    AnonymousPerspectiveResult,
     Evaluation360Create,
     Evaluation360Response,
     Feedback360,
     FeedbackWeights,
 )
-from .service import calculate_360_score
+
+from .service import (
+    calculate_360_score,
+    consolidate_subordinate_feedback,
+)
 
 
 router = APIRouter(
@@ -134,3 +139,39 @@ async def add_feedback(
     assessment["updated_at"] = datetime.now()
 
     return assessment
+
+@router.get(
+    "/{assessment_id}/results/subordinates",
+    response_model=AnonymousPerspectiveResult,
+)
+async def get_subordinate_results(
+    assessment_id: str,
+):
+    """
+    Retorna o resultado consolidado e anônimo
+    das avaliações realizadas por liderados.
+    """
+
+    assessment = next(
+        (
+            item
+            for item in fake_assessments_db
+            if item["id"] == assessment_id
+        ),
+        None,
+    )
+
+    if not assessment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+
+    feedbacks = [
+        Feedback360(**feedback)
+        for feedback in assessment["feedbacks"]
+    ]
+
+    return consolidate_subordinate_feedback(
+        feedbacks
+    )
