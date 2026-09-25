@@ -1,17 +1,32 @@
-from fastapi import APIRouter, HTTPException, status
+from datetime import datetime
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.shared.db import get_db
+from app.shared.dependencies import get_current_user
+from app.modules.assessment.likert_scale.router import fake_questions_db
 
 from .schemas import (
     Evaluation360Create,
     Evaluation360Response,
     Feedback360,
     FeedbackWeights,
+    EvaluationAnswerCreate,
+    EvaluationAnswerResponse,
 )
-from .service import calculate_360_score
+
+from .service import (
+    calculate_360_score,
+    save_or_update_likert_answer,
+)
 
 
 router = APIRouter(
     prefix="/assessment/360",
-    tags=["Avaliação 360°"]
+    tags=["Avaliação 360°"],
 )
 
 
@@ -22,17 +37,14 @@ fake_assessments_db = []
 @router.post(
     "/",
     response_model=Evaluation360Response,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_assessment(
-    payload: Evaluation360Create
+    payload: Evaluation360Create,
 ):
     """
     Cria uma nova avaliação 360°.
     """
-
-    from datetime import datetime
-    import uuid
 
     now = datetime.now()
 
@@ -43,13 +55,13 @@ async def create_assessment(
         "pdca": {
             "current_stage": "plan",
             "objectives": payload.objectives,
-            "development_actions": []
+            "development_actions": [],
         },
         "feedback_weights": FeedbackWeights().model_dump(),
         "feedbacks": [],
         "score": None,
         "created_at": now,
-        "updated_at": now
+        "updated_at": now,
     }
 
     fake_assessments_db.append(assessment)
@@ -59,10 +71,10 @@ async def create_assessment(
 
 @router.get(
     "/{assessment_id}",
-    response_model=Evaluation360Response
+    response_model=Evaluation360Response,
 )
 async def get_assessment(
-    assessment_id: str
+    assessment_id: str,
 ):
     """
     Busca uma avaliação 360° pelo ID.
@@ -74,13 +86,13 @@ async def get_assessment(
             for item in fake_assessments_db
             if item["id"] == assessment_id
         ),
-        None
+        None,
     )
 
     if not assessment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada."
+            detail="Avaliação 360° não encontrada.",
         )
 
     return assessment
@@ -88,11 +100,11 @@ async def get_assessment(
 
 @router.post(
     "/{assessment_id}/feedback",
-    response_model=Evaluation360Response
+    response_model=Evaluation360Response,
 )
 async def add_feedback(
     assessment_id: str,
-    payload: Feedback360
+    payload: Feedback360,
 ):
     """
     Adiciona um feedback à avaliação 360°.
@@ -104,13 +116,13 @@ async def add_feedback(
             for item in fake_assessments_db
             if item["id"] == assessment_id
         ),
-        None
+        None,
     )
 
     if not assessment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada."
+            detail="Avaliação 360° não encontrada.",
         )
 
     assessment["feedbacks"].append(
@@ -124,13 +136,94 @@ async def add_feedback(
         ],
         weights=FeedbackWeights(
             **assessment["feedback_weights"]
-        )
+        ),
     )
 
     assessment["status"] = "in_progress"
-
-    from datetime import datetime
-
     assessment["updated_at"] = datetime.now()
 
     return assessment
+
+
+@router.put(
+    "/{assessment_id}/questions/{question_id}/response",
+    response_model=EvaluationAnswerResponse,
+)
+async def answer_likert_question(
+    assessment_id: str,
+    question_id: str,
+    payload: EvaluationAnswerCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Registra ou altera a resposta Likert de uma pergunta
+    da Avaliação 360°.
+    """
+
+    assessment = next(
+        (
+            item
+            for item in fake_assessments_db
+            if item["id"] == assessment_id
+        ),
+        None,
+    )
+
+    if not assessment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+
+    if assessment["status"] == "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível alterar uma avaliação finalizada.",
+        )
+
+    question = next(
+        (
+            item
+            for item in fake_questions_db
+            if item["id"] == question_id
+        ),
+        None,
+    )
+
+    if not question:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Questão não encontrada.",
+        )
+
+    valid_scores = {
+        option["score_value"]
+        for option in question.get("options", [])
+    }
+
+    if (
+        valid_scores
+        and payload.score_value not in valid_scores
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Valor inválido para a escala Likert desta questão.",
+        )
+
+    evaluator_id = current_user["user_id"]
+
+    try:
+        return save_or_update_likert_answer(
+            db=db,
+            assessment_id=assessment_id,
+            question_id=question_id,
+            evaluator_id=evaluator_id,
+            score_value=payload.score_value,
+        )
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao registrar a resposta da avaliação.",
+        )
