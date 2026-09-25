@@ -1,6 +1,7 @@
 from typing import List
 
 from .schemas import (
+    AnonymousPerspectiveResult,
     Feedback360,
     FeedbackType,
     FeedbackWeights,
@@ -83,3 +84,35 @@ def calculate_360_score(
     weighted_score = sum(weighted_scores) / total_weight
 
     return round(weighted_score, 2)
+
+def consolidate_subordinate_feedback(
+    feedbacks: List[Feedback360],
+) -> AnonymousPerspectiveResult:
+    subordinate_feedbacks = [
+        feedback
+        for feedback in feedbacks
+        if feedback.feedback_type == FeedbackType.SUBORDINATE
+    ]
+
+    if not subordinate_feedbacks:
+        return AnonymousPerspectiveResult(
+            perspective=FeedbackType.SUBORDINATE,
+            responses_count=0,
+            average_score=0.0,
+        )
+
+    scores = [
+        calculate_feedback_score(feedback)
+        for feedback in subordinate_feedbacks
+    ]
+
+    average_score = round(
+        sum(scores) / len(scores),
+        2,
+    )
+
+    return AnonymousPerspectiveResult(
+        perspective=FeedbackType.SUBORDINATE,
+        responses_count=len(subordinate_feedbacks),
+        average_score=average_score,
+    )
