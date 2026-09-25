@@ -157,3 +157,23 @@ class Evaluation360Response(BaseModel):
     created_at: datetime
 
     updated_at: datetime | None = None
+
+class EvaluationAnswerCreate(BaseModel):
+    score_value: int = Field(
+        ...,
+        ge=1,
+        le=5,
+        example=4,
+    )
+
+class EvaluationAnswerResponse(BaseModel):
+    id: str
+    assessment_id: str
+    question_id: str
+    evaluator_id: str
+    score_value: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
