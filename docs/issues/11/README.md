@@ -38,9 +38,9 @@ A US09 está relacionada ao requisito não funcional **RNF03 — Anonimato na Av
 
 | Requisito | Critério de Aceite | Classe/Função | Teste | Commit |
 |---|---|---|---|---|
-| RNF03 | CA01 — Não exibir identidade dos liderados | `AnonymousPerspectiveResult` em `schemas.py` e `get_subordinate_results()` em `router.py` | `test_result_does_not_expose_evaluator_id` | PREENCHER HASH |
-| RNF03 | CA02 — Exibir apenas resultado consolidado | `consolidate_subordinate_feedback()` em `service.py` | `test_returns_consolidated_average` | PREENCHER HASH |
-| RNF03 | CA02 — Considerar somente respostas de liderados | `consolidate_subordinate_feedback()` em `service.py` | `test_ignores_feedback_from_other_perspectives` | PREENCHER HASH |
+| RNF03 | CA01 — Não exibir identidade dos liderados | `AnonymousPerspectiveResult` em `schemas.py` e `get_subordinate_results()` em `router.py` | `test_result_does_not_expose_evaluator_id` | 845fb86, a92dc88, 02799a0 |
+| RNF03 | CA02 — Exibir apenas resultado consolidado | `consolidate_subordinate_feedback()` em `service.py` | `test_returns_consolidated_average` | d900357, 02799a0 |
+| RNF03 | CA02 — Considerar somente respostas de liderados | `consolidate_subordinate_feedback()` em `service.py` | `test_ignores_feedback_from_other_perspectives` | d900357, 02799a0 |
 
 ## Evidências no código
 
@@ -149,11 +149,11 @@ Embora tenha sido criado um endpoint para consulta do resultado consolidado, nã
 
 O diagrama de sequência representa a implementação entregue da US09.
 
-Arquivo PlantUML:
+Arquivo PlantUML:commit `d83cd02`
 
 `sequencia.puml`
 
-Imagem exportada:
+Imagem exportada:commit `5485142`
 
 `sequencia.png`
 
