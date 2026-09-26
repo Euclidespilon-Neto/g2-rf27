@@ -1,5 +1,9 @@
 from typing import List
 
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from .models import EvaluationAnswer
 from .schemas import (
     AnonymousPerspectiveResult,
     Feedback360,
@@ -84,6 +88,56 @@ def calculate_360_score(
     weighted_score = sum(weighted_scores) / total_weight
 
     return round(weighted_score, 2)
+
+def save_or_update_likert_answer(
+    db: Session,
+    assessment_id: str,
+    question_id: str,
+    evaluator_id: str,
+    score_value: int,
+) -> EvaluationAnswer:
+    """
+    Registra uma nova resposta Likert ou atualiza
+    a resposta anterior do mesmo avaliador.
+    """
+
+    try:
+        answer = (
+            db.query(EvaluationAnswer)
+            .filter(
+                EvaluationAnswer.assessment_id == assessment_id,
+                EvaluationAnswer.question_id == question_id,
+                EvaluationAnswer.evaluator_id == evaluator_id,
+            )
+            .first()
+        )
+
+        if answer:
+            # Cenário 2 da US02:
+            # substitui a resposta anterior.
+            answer.score_value = score_value
+
+        else:
+            # Cenário 1 da US02:
+            # registra uma nova resposta.
+            answer = EvaluationAnswer(
+                assessment_id=assessment_id,
+                question_id=question_id,
+                evaluator_id=evaluator_id,
+                score_value=score_value,
+            )
+
+            db.add(answer)
+
+        db.commit()
+        db.refresh(answer)
+
+        return answer
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
 
 def consolidate_subordinate_feedback(
     feedbacks: List[Feedback360],

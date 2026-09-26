@@ -148,11 +148,6 @@ class Evaluation360Response(BaseModel):
         default_factory=list,
     )
 
-class AnonymousPerspectiveResult(BaseModel):
-    perspective: FeedbackType
-    responses_count: int
-    average_score: float
-    
     score: float | None = Field(
         None,
         ge=0,
@@ -162,3 +157,31 @@ class AnonymousPerspectiveResult(BaseModel):
     created_at: datetime
 
     updated_at: datetime | None = None
+
+
+class AnonymousPerspectiveResult(BaseModel):
+    perspective: FeedbackType
+    responses_count: int
+    average_score: float
+
+
+class EvaluationAnswerCreate(BaseModel):
+    score_value: int = Field(
+        ...,
+        ge=1,
+        le=5,
+        example=4,
+    )
+
+
+class EvaluationAnswerResponse(BaseModel):
+    id: str
+    assessment_id: str
+    question_id: str
+    evaluator_id: str
+    score_value: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

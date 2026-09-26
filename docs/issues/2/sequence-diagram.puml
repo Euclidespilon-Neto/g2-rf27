@@ -1,0 +1,229 @@
+@startuml
+
+title Issue #2 - US02\nResponder perguntas da Avaliação 360° com escala Likert
+
+actor "Colaborador" as User
+participant "FastAPI Router\nanswer_likert_question()" as Router
+participant "Service\nsave_or_update_likert_answer()" as Service
+participant "SQLAlchemy\nSession" as Session
+participant "EvaluationAnswer\nModel" as Model
+database "Banco de Dados\nPostgreSQL" as DB
+
+note over Router
+Método assíncrono:
+async def answer_likert_question()
+
+router.py:152-158
+end note
+
+== Requisição ==
+
+User -> Router: PUT /assessment/360/{assessment_id}/questions/{question_id}/response\n{ "score_value": valor }\nrouter.py:148-158
+
+activate Router
+
+Router -> Router: Buscar avaliação em fake_assessments_db\nrouter.py:164-171
+
+alt Avaliação não encontrada
+    Router --> User: HTTP 404\n"Avaliação 360° não encontrada."\nrouter.py:173-177
+    deactivate Router
+
+else Avaliação encontrada
+
+    Router -> Router: Verificar status da avaliação\nrouter.py:179
+
+    alt Avaliação já finalizada
+        Router --> User: HTTP 409\n"Não é possível alterar uma avaliação finalizada."\nrouter.py:179-183
+        deactivate Router
+
+    else Avaliação ainda pode ser alterada
+
+        Router -> Router: Buscar questão em fake_questions_db\nrouter.py:185-192
+
+        alt Questão não encontrada
+            Router --> User: HTTP 404\n"Questão não encontrada."\nrouter.py:194-198
+            deactivate Router
+
+        else Questão encontrada
+
+            Router -> Router: Obter valores válidos da escala Likert\nrouter.py:200-203
+
+            alt Valor Likert inválido
+                Router --> User: HTTP 422\n"Valor inválido para a escala Likert desta questão."\nrouter.py:205-212
+                deactivate Router
+
+            else Valor Likert válido
+
+                Router -> Router: Obter evaluator_id do usuário autenticado\nrouter.py:214
+
+                Router -> Service: save_or_update_likert_answer(\ndb, assessment_id,\nquestion_id, evaluator_id,\nscore_value)\nrouter.py:216-223
+
+                activate Service
+
+                note over Service
+                Método síncrono.
+
+                service.py:92-98
+                end note
+
+                note over Service,DB
+                A transação SQLAlchemy é iniciada
+                implicitamente pelo Session
+                quando ocorre o primeiro acesso
+                ao banco.
+                end note
+
+                == Consulta da resposta existente ==
+
+                Service -> Session: query(EvaluationAnswer)\nservice.py:105-106
+                activate Session
+
+                Session -> Model: aplicar filtros por\nassessment_id,\nquestion_id,\nevaluator_id\nservice.py:107-111
+
+                Model --> Session: consulta configurada
+
+                Session -> DB: SELECT resposta existente\nservice.py:105-113
+                activate DB
+
+                DB --> Session: EvaluationAnswer ou None
+                deactivate DB
+
+                Session --> Service: answer / None
+                deactivate Session
+
+                alt Resposta já existe\nCenário 2 da US02
+
+                    Service -> Model: answer.score_value = score_value\nservice.py:115-118
+
+                    note right of Model
+                    A resposta anterior é substituída.
+                    Não é criado um novo registro.
+                    end note
+
+                else Primeira resposta\nCenário 1 da US02
+
+                    Service -> Model: criar EvaluationAnswer(\nassessment_id,\nquestion_id,\nevaluator_id,\nscore_value)\nservice.py:120-128
+
+                    Service -> Session: db.add(answer)\nservice.py:130
+
+                    note right of Session
+                    O novo objeto é adicionado
+                    à sessão de persistência.
+                    end note
+
+                end
+
+                == Persistência ==
+
+                Service -> Session: db.commit()\nservice.py:132
+                activate Session
+
+                Session -> DB: COMMIT\nINSERT ou UPDATE
+                activate DB
+
+                DB --> Session: confirmação da transação
+                deactivate DB
+
+                Session --> Service: commit concluído
+                deactivate Session
+
+                note over Service,DB
+                Fim da transação de escrita
+                após o commit bem-sucedido.
+                end note
+
+                == Atualização do objeto ==
+
+                Service -> Session: db.refresh(answer)\nservice.py:133
+                activate Session
+
+                Session -> DB: SELECT estado persistido
+                activate DB
+
+                DB --> Session: registro atualizado
+                deactivate DB
+
+                Session --> Service: objeto atualizado
+                deactivate Session
+
+                Service --> Router: return answer\nservice.py:135
+
+                deactivate Service
+
+                Router --> User: HTTP 200\nEvaluationAnswerResponse
+
+                deactivate Router
+
+            end
+        end
+    end
+end
+
+
+== Tratamento de erro de persistência ==
+
+note over Service,DB
+Caso ocorra SQLAlchemyError antes
+ou durante o commit:
+
+service.py:137-139
+end note
+
+Service -> Session: db.rollback()\nservice.py:138
+activate Session
+
+Session -> DB: ROLLBACK
+activate DB
+
+DB --> Session: transação revertida
+deactivate DB
+
+Session --> Service: rollback concluído
+deactivate Session
+
+Service --> Router: SQLAlchemyError\nservice.py:139
+
+Router --> User: HTTP 500\n"Erro ao registrar a resposta da avaliação."\nrouter.py:225-229
+
+
+note over Service,DB
+IMPORTANTE - comportamento as-built:
+
+Se o erro ocorrer ANTES ou DURANTE
+o commit, o rollback evita que uma
+alteração parcial permaneça gravada.
+
+Se o commit da linha 132 for concluído
+e o erro ocorrer depois, por exemplo
+no db.refresh() da linha 133,
+o dado já foi confirmado no banco.
+
+Nesse caso, o rollback executado
+posteriormente não desfaz o COMMIT
+já realizado, embora a API possa
+responder HTTP 500.
+
+Isso pode gerar uma divergência:
+o cliente recebe erro, mas a resposta
+pode já estar persistida.
+end note
+
+
+note bottom
+Arquivos principais envolvidos:
+
+router.py
+- endpoint: linhas 148-229
+
+service.py
+- save_or_update_likert_answer(): linhas 92-139
+
+models.py
+- EvaluationAnswer representa
+  a resposta persistida.
+
+O fluxo representa o código entregue
+(as-built), e não uma arquitetura planejada.
+end note
+
+@enduml
