@@ -1,0 +1,79 @@
+@startuml
+title Issue #2 - US02 - Responder pergunta da Avaliação 360°
+
+actor "Colaborador" as User
+participant "FastAPI\nanswer_likert_question()" as Router
+participant "Service\nsave_or_update_likert_answer()" as Service
+participant "SQLAlchemy Session" as ORM
+database "PostgreSQL" as DB
+
+note over Router
+Endpoint async.
+As operações de banco usadas pelo service
+são síncronas.
+end note
+
+User -> Router: PUT /assessment/360/{assessment_id}/questions/{question_id}/response\n{ score_value }\nrouter.py:148-158
+
+alt Avaliação não encontrada
+    Router --> User: HTTP 404\nrouter.py:164-177
+
+else Avaliação finalizada
+    Router --> User: HTTP 409\nrouter.py:179-183
+
+else Pergunta não encontrada
+    Router --> User: HTTP 404\nrouter.py:185-198
+
+else Valor Likert inválido
+    Router --> User: HTTP 422\nrouter.py:200-212
+
+else Requisição válida
+
+    Router -> Router: Obtém evaluator_id do usuário autenticado\nrouter.py:214
+
+    Router -> Service: save_or_update_likert_answer(...)\nrouter.py:216-223
+
+    note over Service,DB
+    Início da transação SQLAlchemy
+    ocorre implicitamente no primeiro
+    acesso ao banco.
+    end note
+
+    Service -> ORM: query(EvaluationAnswer)\nservice.py:105-113
+    ORM -> DB: SELECT resposta existente
+    DB --> ORM: resposta ou vazio
+    ORM --> Service: answer / None
+
+    alt Resposta já existe
+        Service -> Service: answer.score_value = novo valor\nservice.py:115-118
+
+    else Primeira resposta
+        Service -> ORM: add(EvaluationAnswer)\nservice.py:120-130
+    end
+
+    Service -> ORM: commit()\nservice.py:132
+    ORM -> DB: COMMIT / INSERT ou UPDATE
+    DB --> ORM: confirmação
+
+    Service -> ORM: refresh(answer)\nservice.py:133
+    ORM -> DB: SELECT estado persistido
+    DB --> ORM: registro atualizado
+
+    Service --> Router: EvaluationAnswer\nservice.py:135
+    Router --> User: HTTP 200 + resposta persistida
+
+end
+
+alt Falha SQLAlchemy
+    Service -> ORM: rollback()\nservice.py:137-139
+    ORM -> DB: ROLLBACK
+    Service --> Router: SQLAlchemyError
+    Router --> User: HTTP 500\nrouter.py:225-229
+
+    note over Service,DB
+    Como ocorre rollback, a transação não
+    deve permanecer parcialmente gravada.
+    end note
+end
+
+@enduml
