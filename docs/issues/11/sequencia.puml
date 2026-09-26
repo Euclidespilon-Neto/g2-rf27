@@ -1,0 +1,67 @@
+@startuml
+title US09 — Ocultar Identidade dos Liderados
+
+actor "Colaborador avaliado" as Usuario
+participant "FastAPI Router\nget_subordinate_results()" as Router
+database "fake_assessments_db\n(lista em memória)" as Memoria
+participant "Service\nconsolidate_subordinate_feedback()" as Service
+participant "calculate_feedback_score()" as Calc
+participant "AnonymousPerspectiveResult" as Schema
+
+Usuario -> Router: GET /assessment/360/{assessment_id}/results/subordinates\nrouter.py:142-148
+
+Router -> Memoria: Buscar avaliação pelo assessment_id\nrouter.py:149-156
+Memoria --> Router: avaliação encontrada ou None
+
+alt Avaliação não encontrada
+    Router --> Usuario: HTTP 404\n"Avaliação 360° não encontrada."\nrouter.py:158-162
+
+else Avaliação encontrada
+    Router -> Router: Converter feedbacks para Feedback360\nrouter.py:164-167
+
+    Router -> Service: consolidate_subordinate_feedback(feedbacks)\nrouter.py:169-171\nservice.py:88-90
+
+    Service -> Service: Filtrar feedback_type == SUBORDINATE\nservice.py:91-95
+
+    alt Nenhum feedback de liderado
+        Service -> Schema: Criar resultado consolidado\nresponses_count=0\naverage_score=0.0\nservice.py:97-102
+        Schema --> Service: AnonymousPerspectiveResult
+
+    else Existem feedbacks de liderados
+        loop Para cada feedback de liderado
+            Service -> Calc: calculate_feedback_score(feedback)\nservice.py:104-107
+            Calc --> Service: score percentual
+        end
+
+        Service -> Service: Calcular média consolidada\nservice.py:109-112
+
+        Service -> Schema: Criar resultado anônimo\nperspective=SUBORDINATE\nresponses_count\naverage_score\nservice.py:114-118
+        Schema --> Service: AnonymousPerspectiveResult
+    end
+
+    Service --> Router: resultado consolidado
+    Router --> Usuario: HTTP 200\nAnonymousPerspectiveResult\nsem evaluator_id
+end
+
+note over Router,Memoria
+Não existe transação de banco de dados neste fluxo.
+
+A implementação atual utiliza fake_assessments_db,
+uma lista Python em memória.
+
+A operação desta issue é somente de leitura:
+não há BEGIN, COMMIT ou ROLLBACK.
+end note
+
+note over Schema
+schemas.py:161-164
+
+O modelo exposto possui somente:
+- perspective
+- responses_count
+- average_score
+
+Não possui evaluator_id.
+end note
+
+@enduml

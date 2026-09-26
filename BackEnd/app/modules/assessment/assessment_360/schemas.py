@@ -158,6 +158,13 @@ class Evaluation360Response(BaseModel):
 
     updated_at: datetime | None = None
 
+
+class AnonymousPerspectiveResult(BaseModel):
+    perspective: FeedbackType
+    responses_count: int
+    average_score: float
+
+
 class EvaluationAnswerCreate(BaseModel):
     score_value: int = Field(
         ...,
@@ -165,6 +172,7 @@ class EvaluationAnswerCreate(BaseModel):
         le=5,
         example=4,
     )
+
 
 class EvaluationAnswerResponse(BaseModel):
     id: str

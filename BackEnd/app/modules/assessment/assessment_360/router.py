@@ -10,6 +10,7 @@ from app.shared.dependencies import get_current_user
 from app.modules.assessment.likert_scale.router import fake_questions_db
 
 from .schemas import (
+    AnonymousPerspectiveResult,
     Evaluation360Create,
     Evaluation360Response,
     Feedback360,
@@ -21,6 +22,7 @@ from .schemas import (
 from .service import (
     calculate_360_score,
     save_or_update_likert_answer,
+    consolidate_subordinate_feedback,
 )
 
 
@@ -227,3 +229,40 @@ async def answer_likert_question(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erro ao registrar a resposta da avaliação.",
         )
+
+
+@router.get(
+    "/{assessment_id}/results/subordinates",
+    response_model=AnonymousPerspectiveResult,
+)
+async def get_subordinate_results(
+    assessment_id: str,
+):
+    """
+    Retorna o resultado consolidado e anônimo
+    das avaliações realizadas por liderados.
+    """
+
+    assessment = next(
+        (
+            item
+            for item in fake_assessments_db
+            if item["id"] == assessment_id
+        ),
+        None,
+    )
+
+    if not assessment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+
+    feedbacks = [
+        Feedback360(**feedback)
+        for feedback in assessment["feedbacks"]
+    ]
+
+    return consolidate_subordinate_feedback(
+        feedbacks
+    )
