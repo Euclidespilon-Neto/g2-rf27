@@ -1,5 +1,5 @@
 import { Button } from "../Button/button";
-import "./Header.css";
+import "./header.css";
 
 interface HeaderProps {
   title?: string;
