@@ -1,4 +1,6 @@
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
 
@@ -14,6 +16,14 @@ from app.modules.assessment.assessment_360.router import (
 )
 
 app = FastAPI(title="Culture OS API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
