@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import "./Button.css";
+import "./button.css";
 
 type ButtonVariant =
   | "primary"

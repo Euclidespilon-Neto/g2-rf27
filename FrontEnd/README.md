@@ -1,5 +1,18 @@
 # React + TypeScript + Vite
 
+## Autenticação
+
+A tela de login usa `POST /auth/login/json` através do cliente HTTP existente.
+Configure `VITE_API_URL` para apontar à API (o padrão é
+`http://localhost:8000/api/v1`). A sessão segue o mecanismo já existente no
+frontend e fica restrita à sessão da aba; as rotas da aplicação exigem uma
+sessão válida confirmada pelo endpoint `/me`, enquanto a autorização real dos
+recursos deve continuar sendo aplicada pela API.
+
+O endpoint atual do backend ainda valida uma conta fixa de desenvolvimento,
+em vez de consultar usuários persistidos. Substitua essa validação por
+autenticação real no backend antes de usar o sistema em produção.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
