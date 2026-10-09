@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getCurrentUser } from "./api/auth";
 import { ApiError } from "./api/client";
+import { sessionErrorMessage } from "./auth/errorMessages";
 import { useAuth } from "./auth/useAuth";
 import { Button } from "./components/Button/button";
 import { Footer } from "./components/Footer/footer";
@@ -9,6 +10,7 @@ import { Header } from "./components/Header/header";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
+import { redirectTo } from "./routing/navigation";
 import "./App.css";
 
 function App() {
@@ -26,11 +28,11 @@ function App() {
 
   useEffect(() => {
     if (!isAuthenticated && !isLoginRoute) {
-      window.location.replace("/login");
+      redirectTo("/login");
     } else if (isAuthenticated && isLoginRoute) {
-      window.location.replace("/");
+      redirectTo("/");
     } else if (isAuthenticated && window.location.pathname !== "/") {
-      window.location.replace("/");
+      redirectTo("/");
     }
   }, [isAuthenticated, isLoginRoute]);
 
@@ -57,10 +59,7 @@ function App() {
 
         setSessionState({
           status: "error",
-          message:
-            error instanceof ApiError
-              ? error.message
-              : "Não foi possível verificar sua sessão. Tente novamente.",
+          message: sessionErrorMessage(error),
         });
       });
 
