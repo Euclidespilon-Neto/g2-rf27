@@ -50,8 +50,4 @@ class EmployeeResponse(EmployeeBase):
     created_at: datetime
 
     class Config:
-<<<<<<< HEAD
         from_attributes = True
-=======
-        from_attributes = True
->>>>>>> 9cef947 (feat(iniciando configuração do db e outros ajustes))
