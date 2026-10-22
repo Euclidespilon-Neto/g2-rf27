@@ -14,6 +14,7 @@ from app.modules.people.router import router as people_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
 )
+from app.modules.assistant.router import router as assistant_router
 
 app = FastAPI(title="Culture OS API")
 
@@ -28,6 +29,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
+app.include_router(assistant_router, prefix="/api/v1")
 
 @app.get("/api/v1/me")
 async def get_me(current_user: dict = Depends(get_current_user)):

@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-development"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REDIS_URL: str = "redis://localhost:6379/0"
+    INTENT_ROUTER_URL: str = "http://localhost:8100"
+    INTENT_ROUTER_TIMEOUT_SECONDS: float = 45
     BACKEND_CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
