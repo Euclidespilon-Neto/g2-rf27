@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from app.modules.pops.models import PopChunk
+from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.service import index_document, search_documents
 
 
@@ -46,7 +47,7 @@ class TestPopsPostgresIntegration(unittest.TestCase):
                 index_document(
                     db,
                     document_name,
-                    document.read_bytes(),
+                    extract_docx_text(document.read_bytes()),
                     IntegrationEmbedder(),
                 )
                 results = search_documents(

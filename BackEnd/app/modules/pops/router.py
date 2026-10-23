@@ -10,6 +10,7 @@ from app.modules.pops.schemas import (
     PopSearchRequest,
     PopSearchResponse,
 )
+from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.service import index_document, search_documents
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
@@ -43,11 +44,14 @@ def index_pop(
                 status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 detail="O arquivo deve ter no máximo 10 MB.",
             )
-        count = index_document(db, file.filename, content, get_embedder())
+        document_text = extract_docx_text(content)
+        count = index_document(
+            db, file.filename, document_text, get_embedder()
+        )
     except ValueError as exc:
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     except SQLAlchemyError as exc:

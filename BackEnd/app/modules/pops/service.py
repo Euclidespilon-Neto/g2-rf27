@@ -2,21 +2,20 @@ from sqlalchemy.orm import Session
 
 from app.modules.pops.embeddings import LocalEmbedder
 from app.modules.pops.models import PopChunk
-from app.modules.pops.processing import chunk_text, extract_docx_text
+from app.modules.pops.processing import chunk_text
 from app.modules.pops.schemas import PopSearchResult
 
 
 def index_document(
     db: Session,
     document_name: str,
-    content: bytes,
+    document_text: str,
     embedder: LocalEmbedder,
 ) -> int:
-    text = extract_docx_text(content)
-    if not text.strip():
+    if not document_text.strip():
         raise ValueError("O documento não contém texto para indexar.")
 
-    chunks = chunk_text(text)
+    chunks = chunk_text(document_text)
     vectors = embedder.embed_documents(chunks)
     if len(vectors) != len(chunks):
         raise ValueError("O modelo retornou quantidade incorreta de embeddings.")

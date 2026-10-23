@@ -1,11 +1,13 @@
 import unittest
 from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 from fastapi import HTTPException
 from starlette.datastructures import UploadFile
 
 from app.modules.pops.models import PopChunk
+from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.router import MAX_UPLOAD_BYTES, index_pop
 from app.modules.pops.service import index_document, search_documents
 
@@ -54,8 +56,22 @@ class FakeSession:
     def commit(self):
         self.committed = True
 
+    def rollback(self):
+        pass
+
 
 class TestPopsStorage(unittest.TestCase):
+    def test_index_rejects_zip_without_docx_content_types(self):
+        content = BytesIO()
+        with ZipFile(content, "w") as archive:
+            archive.writestr("word/document.xml", "<document />")
+        file = UploadFile(filename="invalid.docx", file=BytesIO(content.getvalue()))
+
+        with self.assertRaises(HTTPException) as error:
+            index_pop(file=file, db=FakeSession(), _user={})
+
+        self.assertEqual(error.exception.status_code, 422)
+
     def test_index_rejects_uploads_above_size_limit(self):
         file = UploadFile(
             filename="large.docx",
@@ -72,7 +88,10 @@ class TestPopsStorage(unittest.TestCase):
         db = FakeSession()
 
         count = index_document(
-            db, document.name, document.read_bytes(), FakeEmbedder()
+            db,
+            document.name,
+            extract_docx_text(document.read_bytes()),
+            FakeEmbedder(),
         )
 
         self.assertGreater(count, 0)
