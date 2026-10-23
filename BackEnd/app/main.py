@@ -15,6 +15,8 @@ from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
 )
 from app.modules.assistant.router import router as assistant_router
+from app.modules.pops.models import PopChunk
+from app.modules.pops.router import router as pops_router
 
 app = FastAPI(title="Culture OS API")
 
@@ -30,6 +32,14 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
+app.include_router(pops_router, prefix="/api/v1")
+
+
+@app.on_event("startup")
+def initialize_pop_vector_storage():
+    with engine.begin() as connection:
+        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+    PopChunk.__table__.create(bind=engine, checkfirst=True)
 
 @app.get("/api/v1/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
