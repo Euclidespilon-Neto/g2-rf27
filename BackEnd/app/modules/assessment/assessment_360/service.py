@@ -139,6 +139,41 @@ def save_or_update_likert_answer(
         raise
 
 
+def find_pending_required_questions(
+    db: Session,
+    assessment_id: str,
+    evaluator_id: str,
+    questions: list[dict],
+) -> list[dict]:
+    """Lista perguntas obrigatórias ativas sem resposta deste participante."""
+
+    required = [
+        question
+        for question in questions
+        if question.get("is_active", True)
+        and question.get("is_required") is not False
+    ]
+    if not required:
+        return []
+
+    answered_ids = {
+        question_id
+        for (question_id,) in db.query(EvaluationAnswer.question_id).filter(
+            EvaluationAnswer.assessment_id == assessment_id,
+            EvaluationAnswer.evaluator_id == evaluator_id,
+            EvaluationAnswer.question_id.in_(
+                question["id"] for question in required
+            ),
+        ).all()
+    }
+
+    return [
+        {"id": question["id"], "title": question.get("title") or question["id"]}
+        for question in required
+        if question["id"] not in answered_ids
+    ]
+
+
 def consolidate_subordinate_feedback(
     feedbacks: List[Feedback360],
 ) -> AnonymousPerspectiveResult:
