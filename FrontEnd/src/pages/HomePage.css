@@ -1,0 +1,147 @@
+.home {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(163, 56, 124, 0.08), transparent 32%),
+    var(--color-background-soft);
+}
+
+.home__main {
+  width: min(100% - 48px, 1120px);
+  margin: 0 auto;
+  padding: 48px 0 64px;
+  flex: 1;
+}
+
+.home__welcome-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px;
+}
+
+.home__welcome-copy {
+  display: grid;
+  gap: 12px;
+  max-width: 650px;
+}
+
+.home__welcome-copy .text--title {
+  max-width: 560px;
+  font-size: clamp(30px, 5vw, 46px);
+  letter-spacing: -1.4px;
+}
+
+.home__welcome-copy .text--label,
+.home__pillar-top .text--caption,
+.home__outlook .text--label {
+  color: var(--color-primary);
+  letter-spacing: 0.08em;
+}
+
+.home__pillars {
+  padding-top: 48px;
+  scroll-margin-top: 24px;
+}
+
+.home__section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.home__section-heading > div {
+  display: grid;
+  gap: 8px;
+}
+
+.home__section-heading > .text--caption {
+  padding-bottom: 3px;
+}
+
+.home__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.home__pillar-card {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.home__pillar-top {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home__pillar-top > span {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.home__outlook {
+  padding-top: 24px;
+}
+
+.home__outlook-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 32px;
+}
+
+.home__outlook-card > div {
+  display: grid;
+  gap: 10px;
+  max-width: 680px;
+}
+
+@media (max-width: 900px) {
+  .home__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .home__main {
+    width: min(100% - 32px, 1120px);
+    padding: 28px 0 40px;
+  }
+
+  .home__welcome-card,
+  .home__outlook-card {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 24px;
+  }
+
+  .home__welcome-card > .button,
+  .home__outlook-card > .button {
+    width: 100%;
+  }
+
+  .home__pillars {
+    padding-top: 36px;
+  }
+
+  .home__section-heading > .text--caption {
+    display: none;
+  }
+
+  .home__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home__pillar-card {
+    min-height: 0;
+  }
+}
