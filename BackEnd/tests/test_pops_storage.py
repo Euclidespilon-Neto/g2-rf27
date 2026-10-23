@@ -1,0 +1,86 @@
+import unittest
+from pathlib import Path
+
+from app.modules.pops.models import PopChunk
+from app.modules.pops.service import index_document, search_documents
+
+
+class FakeEmbedder:
+    def embed_documents(self, texts):
+        return [[0.1] * 384 for _ in texts]
+
+    def embed_query(self, text):
+        return [0.1] * 384
+
+
+class FakeQuery:
+    def __init__(self, rows=None):
+        self.rows = rows or []
+        self.deleted = False
+
+    def filter(self, _condition):
+        return self
+
+    def delete(self, synchronize_session=False):
+        self.deleted = True
+
+    def order_by(self, _expression):
+        return self
+
+    def limit(self, _limit):
+        return self
+
+    def all(self):
+        return self.rows
+
+
+class FakeSession:
+    def __init__(self, rows=None):
+        self.query_result = FakeQuery(rows)
+        self.added = []
+        self.committed = False
+
+    def query(self, *_entities):
+        return self.query_result
+
+    def add_all(self, rows):
+        self.added.extend(rows)
+
+    def commit(self):
+        self.committed = True
+
+
+class TestPopsStorage(unittest.TestCase):
+    def test_index_replaces_document_chunks_and_commits(self):
+        document = Path(__file__).parents[2] / "arquivos" / "POP_01_Avaliacao_360.docx"
+        db = FakeSession()
+
+        count = index_document(
+            db, document.name, document.read_bytes(), FakeEmbedder()
+        )
+
+        self.assertGreater(count, 0)
+        self.assertEqual(len(db.added), count)
+        self.assertTrue(db.query_result.deleted)
+        self.assertTrue(db.committed)
+        self.assertTrue(all(isinstance(chunk, PopChunk) for chunk in db.added))
+        self.assertEqual({chunk.document_name for chunk in db.added}, {document.name})
+
+    def test_search_returns_similarity_ranked_results(self):
+        chunk = PopChunk(
+            document_name="POP_04.docx",
+            chunk_index=0,
+            content="Procedimento para registrar faltas.",
+            embedding=[0.1] * 384,
+        )
+        db = FakeSession([(chunk, 0.18)])
+
+        results = search_documents(db, "Como registrar faltas?", 3, FakeEmbedder())
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].document_name, "POP_04.docx")
+        self.assertAlmostEqual(results[0].similarity, 0.82)
+
+
+if __name__ == "__main__":
+    unittest.main()
