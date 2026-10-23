@@ -9,6 +9,27 @@ WORD_NAMESPACE = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 def extract_docx_text(content: bytes) -> str:
     try:
         with ZipFile(BytesIO(content)) as archive:
+            names = set(archive.namelist())
+            if "[Content_Types].xml" not in names or "word/document.xml" not in names:
+                raise ValueError("O arquivo enviado não é um DOCX válido.")
+            if archive.getinfo("word/document.xml").file_size > 20 * 1024 * 1024:
+                raise ValueError("O conteúdo descompactado do DOCX excede o limite.")
+            content_types = ElementTree.fromstring(
+                archive.read("[Content_Types].xml")
+            )
+            document_type = next(
+                (
+                    item.attrib.get("ContentType")
+                    for item in content_types
+                    if item.attrib.get("PartName") == "/word/document.xml"
+                ),
+                None,
+            )
+            if document_type != (
+                "application/vnd.openxmlformats-officedocument."
+                "wordprocessingml.document.main+xml"
+            ):
+                raise ValueError("O arquivo enviado não é um DOCX válido.")
             document = ElementTree.fromstring(archive.read("word/document.xml"))
     except (BadZipFile, KeyError, ElementTree.ParseError) as error:
         raise ValueError("O arquivo enviado não é um DOCX válido.") from error
