@@ -82,6 +82,7 @@ async def create_question(
         "category": payload.category,
         "likert_scale_id": payload.likert_scale_id,
         "is_active": True,
+        "is_required": payload.is_required,
         "options": options,
         "created_at": datetime.now(),
         "updated_at": datetime.now(),

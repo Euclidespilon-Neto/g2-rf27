@@ -44,6 +44,7 @@ class QuestionCreate(BaseModel):
     description: Optional[str] = Field(None, example="Considere seu dia a dia na equipe.")
     category: Optional[str] = Field(None, example="Reconhecimento")
     likert_scale_id: str = Field(..., example="uuid-da-escala")
+    is_required: bool = True
 
 class QuestionUpdate(BaseModel):
     title: Optional[str] = None
@@ -51,6 +52,7 @@ class QuestionUpdate(BaseModel):
     category: Optional[str] = None
     likert_scale_id: Optional[str] = None
     is_active: Optional[bool] = None
+    is_required: Optional[bool] = None
 
 class QuestionResponse(BaseModel):
     id: str
@@ -59,6 +61,7 @@ class QuestionResponse(BaseModel):
     category: Optional[str]
     likert_scale_id: str
     is_active: bool
+    is_required: bool = True
     options: List[LikertOptionSchema] = []
     
     # Auditoria

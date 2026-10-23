@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -157,6 +158,11 @@ class Evaluation360Response(BaseModel):
     created_at: datetime
 
     updated_at: datetime | None = None
+
+
+class EvaluationSubmissionResponse(BaseModel):
+    assessment_id: str
+    status: Literal["completed"]
 
 
 class AnonymousPerspectiveResult(BaseModel):

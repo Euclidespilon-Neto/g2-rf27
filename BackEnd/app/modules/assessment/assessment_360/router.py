@@ -17,12 +17,14 @@ from .schemas import (
     FeedbackWeights,
     EvaluationAnswerCreate,
     EvaluationAnswerResponse,
+    EvaluationSubmissionResponse,
 )
 
 from .service import (
     calculate_360_score,
     save_or_update_likert_answer,
     consolidate_subordinate_feedback,
+    find_pending_required_questions,
 )
 
 
@@ -184,6 +186,13 @@ async def answer_likert_question(
             detail="Não é possível alterar uma avaliação finalizada.",
         )
 
+    evaluator_id = current_user["user_id"]
+    if evaluator_id in assessment.get("submitted_evaluator_ids", []):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não é possível alterar uma avaliação enviada.",
+        )
+
     question = next(
         (
             item
@@ -213,8 +222,6 @@ async def answer_likert_question(
             detail="Valor inválido para a escala Likert desta questão.",
         )
 
-    evaluator_id = current_user["user_id"]
-
     try:
         return save_or_update_likert_answer(
             db=db,
@@ -229,6 +236,67 @@ async def answer_likert_question(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erro ao registrar a resposta da avaliação.",
         )
+
+
+@router.post(
+    "/{assessment_id}/finalize",
+    response_model=EvaluationSubmissionResponse,
+)
+async def finalize_assessment(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Envia as respostas do participante após validar perguntas obrigatórias."""
+
+    assessment = next(
+        (item for item in fake_assessments_db if item["id"] == assessment_id),
+        None,
+    )
+    if not assessment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+
+    if assessment["status"] == "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já finalizada.",
+        )
+
+    evaluator_id = current_user["user_id"]
+    if evaluator_id in assessment.get("submitted_evaluator_ids", []):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já enviada por este participante.",
+        )
+
+    try:
+        pending = find_pending_required_questions(
+            db=db,
+            assessment_id=assessment_id,
+            evaluator_id=evaluator_id,
+            questions=fake_questions_db,
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao validar as respostas da avaliação.",
+        )
+
+    if pending:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "message": "Existem perguntas obrigatórias pendentes.",
+                "missing_questions": pending,
+            },
+        )
+
+    assessment.setdefault("submitted_evaluator_ids", []).append(evaluator_id)
+    assessment["updated_at"] = datetime.now()
+    return {"assessment_id": assessment_id, "status": "completed"}
 
 
 @router.get(
