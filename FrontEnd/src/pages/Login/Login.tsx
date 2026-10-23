@@ -1,13 +1,14 @@
 import { useState } from "react";
 
 import { authenticate } from "../../api/auth";
-import { ApiError } from "../../api/client";
+import { loginErrorMessage } from "../../auth/errorMessages";
 import { useAuth } from "../../auth/useAuth";
 import { Button } from "../../components/Button/button";
 import { Card } from "../../components/Card/card";
 import { Footer } from "../../components/Footer/footer";
 import { Header } from "../../components/Header/header";
 import { Text } from "../../components/Text/text";
+import { redirectTo } from "../../routing/navigation";
 import "./Login.css";
 
 export function Login() {
@@ -45,15 +46,9 @@ export function Login() {
     try {
       const response = await authenticate(email.trim(), password);
       signIn(response);
-      window.location.replace("/");
+      redirectTo("/");
     } catch (caughtError) {
-      if (caughtError instanceof ApiError && caughtError.status === 401) {
-        setError("E-mail ou senha inválidos.");
-      } else if (caughtError instanceof ApiError) {
-        setError(caughtError.message);
-      } else {
-        setError("Não foi possível entrar. Tente novamente.");
-      }
+      setError(loginErrorMessage(caughtError));
     } finally {
       setIsSubmitting(false);
     }
