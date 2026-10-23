@@ -52,6 +52,23 @@ Exemplo de corpo:
 O modelo retorna somente a intenção e as entidades. Ele não executa SQL e não
 recebe credenciais nem acesso ao PostgreSQL.
 
+## Envio da Avaliação 360°
+
+Com um token de participante, envie as respostas pelo endpoint
+`PUT /api/v1/assessment/360/{assessment_id}/questions/{question_id}/response`.
+Depois, confirme o envio com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
+
+- Se faltar resposta obrigatória, a API retorna `422` com `missing_questions`
+  e não registra o envio.
+- Se todas estiverem respondidas, a API retorna `200`, `status: "completed"`,
+  `submitted_at` e a mensagem `Avaliação enviada com sucesso.`.
+- `GET /api/v1/assessment/360/{assessment_id}/submission` mostra `pending` ou
+  `completed` para o participante autenticado. Um segundo envio retorna `409`.
+
+O registro fica na tabela `evaluation_360_submissions`, separado por avaliação
+e participante. Os endpoints de avaliação e perguntas ainda usam as estruturas
+temporárias em memória existentes no projeto.
+
 Para parar os serviços:
 
 ```bash

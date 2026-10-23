@@ -9,7 +9,10 @@ from app.main import app
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
-from app.modules.assessment.assessment_360.models import EvaluationAnswer
+from app.modules.assessment.assessment_360.models import (
+    EvaluationAnswer,
+    EvaluationSubmission,
+)
 from app.modules.assessment.assessment_360.router import fake_assessments_db
 from app.modules.assessment.likert_scale.router import fake_questions_db
 
@@ -61,6 +64,7 @@ def setup_function():
         bind=engine,
         checkfirst=True,
     )
+    EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
 
     fake_assessments_db.append(
         {

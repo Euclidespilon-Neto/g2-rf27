@@ -70,3 +70,13 @@ class EvaluationAnswer(Base):
         onupdate=datetime.utcnow,
         nullable=False,
     )
+
+
+class EvaluationSubmission(Base):
+    """Registro do envio de uma avaliação por participante."""
+
+    __tablename__ = "evaluation_360_submissions"
+
+    assessment_id = Column(String, primary_key=True)
+    evaluator_id = Column(String, primary_key=True)
+    submitted_at = Column(DateTime, default=datetime.utcnow, nullable=False)

@@ -163,6 +163,14 @@ class Evaluation360Response(BaseModel):
 class EvaluationSubmissionResponse(BaseModel):
     assessment_id: str
     status: Literal["completed"]
+    submitted_at: datetime
+    message: str
+
+
+class EvaluationSubmissionStatusResponse(BaseModel):
+    assessment_id: str
+    status: Literal["pending", "completed"]
+    submitted_at: datetime | None = None
 
 
 class AnonymousPerspectiveResult(BaseModel):
