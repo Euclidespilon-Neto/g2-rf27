@@ -1,7 +1,12 @@
 import unittest
+from io import BytesIO
 from pathlib import Path
 
+from fastapi import HTTPException
+from starlette.datastructures import UploadFile
+
 from app.modules.pops.models import PopChunk
+from app.modules.pops.router import MAX_UPLOAD_BYTES, index_pop
 from app.modules.pops.service import index_document, search_documents
 
 
@@ -51,6 +56,17 @@ class FakeSession:
 
 
 class TestPopsStorage(unittest.TestCase):
+    def test_index_rejects_uploads_above_size_limit(self):
+        file = UploadFile(
+            filename="large.docx",
+            file=BytesIO(b"x" * (MAX_UPLOAD_BYTES + 1)),
+        )
+
+        with self.assertRaises(HTTPException) as error:
+            index_pop(file=file, db=FakeSession(), _user={})
+
+        self.assertEqual(error.exception.status_code, 413)
+
     def test_index_replaces_document_chunks_and_commits(self):
         document = Path(__file__).parents[2] / "arquivos" / "POP_01_Avaliacao_360.docx"
         db = FakeSession()
