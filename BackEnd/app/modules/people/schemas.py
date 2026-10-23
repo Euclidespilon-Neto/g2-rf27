@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class EmployeeBase(BaseModel):
@@ -32,15 +32,14 @@ class EmployeeBase(BaseModel):
 
 
 class EmployeeCreate(EmployeeBase):
-    password: str = Field(
-        ...,
-        min_length=6,
-        example="SenhaSegura123",
-    )
-    role: str = Field(
-        "employee",
-        example="employee",
-    )
+    password: str = Field(..., min_length=6, example="SenhaSegura123")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_length(cls, password: str) -> str:
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("A senha deve ter no máximo 72 bytes em UTF-8.")
+        return password
 
 
 class EmployeeResponse(EmployeeBase):
