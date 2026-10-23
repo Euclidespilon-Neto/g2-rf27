@@ -16,6 +16,7 @@ from app.shared.dependencies import get_current_user
 
 
 router = APIRouter(prefix="/pops", tags=["POPs"])
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 @lru_cache(maxsize=1)
@@ -36,7 +37,13 @@ def index_pop(
         )
 
     try:
-        count = index_document(db, file.filename, file.file.read(), get_embedder())
+        content = file.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="O arquivo deve ter no máximo 10 MB.",
+            )
+        count = index_document(db, file.filename, content, get_embedder())
     except ValueError as exc:
         db.rollback()
         raise HTTPException(
