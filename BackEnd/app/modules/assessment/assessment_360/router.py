@@ -2,7 +2,7 @@ from datetime import datetime
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.shared.db import get_db
@@ -18,6 +18,7 @@ from .schemas import (
     EvaluationAnswerCreate,
     EvaluationAnswerResponse,
     EvaluationSubmissionResponse,
+    EvaluationSubmissionStatusResponse,
 )
 
 from .service import (
@@ -25,6 +26,8 @@ from .service import (
     save_or_update_likert_answer,
     consolidate_subordinate_feedback,
     find_pending_required_questions,
+    get_evaluation_submission,
+    create_evaluation_submission,
 )
 
 
@@ -187,7 +190,14 @@ async def answer_likert_question(
         )
 
     evaluator_id = current_user["user_id"]
-    if evaluator_id in assessment.get("submitted_evaluator_ids", []):
+    try:
+        submitted = get_evaluation_submission(db, assessment_id, evaluator_id)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao consultar o envio da avaliação.",
+        )
+    if submitted:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Não é possível alterar uma avaliação enviada.",
@@ -266,13 +276,8 @@ async def finalize_assessment(
         )
 
     evaluator_id = current_user["user_id"]
-    if evaluator_id in assessment.get("submitted_evaluator_ids", []):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Avaliação já enviada por este participante.",
-        )
-
     try:
+        submitted = get_evaluation_submission(db, assessment_id, evaluator_id)
         pending = find_pending_required_questions(
             db=db,
             assessment_id=assessment_id,
@@ -285,6 +290,12 @@ async def finalize_assessment(
             detail="Erro ao validar as respostas da avaliação.",
         )
 
+    if submitted:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já enviada por este participante.",
+        )
+
     if pending:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -294,9 +305,63 @@ async def finalize_assessment(
             },
         )
 
-    assessment.setdefault("submitted_evaluator_ids", []).append(evaluator_id)
+    try:
+        submission = create_evaluation_submission(db, assessment_id, evaluator_id)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já enviada por este participante.",
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao enviar a avaliação.",
+        )
+
     assessment["updated_at"] = datetime.now()
-    return {"assessment_id": assessment_id, "status": "completed"}
+    return {
+        "assessment_id": assessment_id,
+        "status": "completed",
+        "submitted_at": submission.submitted_at,
+        "message": "Avaliação enviada com sucesso.",
+    }
+
+
+@router.get(
+    "/{assessment_id}/submission",
+    response_model=EvaluationSubmissionStatusResponse,
+)
+async def get_submission_status(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Consulta se o participante atual já enviou suas respostas."""
+    assessment = next(
+        (item for item in fake_assessments_db if item["id"] == assessment_id),
+        None,
+    )
+    if not assessment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+
+    try:
+        submission = get_evaluation_submission(
+            db, assessment_id, current_user["user_id"]
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao consultar o envio da avaliação.",
+        )
+
+    return {
+        "assessment_id": assessment_id,
+        "status": "completed" if submission else "pending",
+        "submitted_at": submission.submitted_at if submission else None,
+    }
 
 
 @router.get(

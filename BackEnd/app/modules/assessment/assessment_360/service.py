@@ -3,7 +3,7 @@ from typing import List
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .models import EvaluationAnswer
+from .models import EvaluationAnswer, EvaluationSubmission
 from .schemas import (
     AnonymousPerspectiveResult,
     Feedback360,
@@ -172,6 +172,33 @@ def find_pending_required_questions(
         for question in required
         if question["id"] not in answered_ids
     ]
+
+
+def get_evaluation_submission(
+    db: Session,
+    assessment_id: str,
+    evaluator_id: str,
+) -> EvaluationSubmission | None:
+    return db.get(EvaluationSubmission, (assessment_id, evaluator_id))
+
+
+def create_evaluation_submission(
+    db: Session,
+    assessment_id: str,
+    evaluator_id: str,
+) -> EvaluationSubmission:
+    submission = EvaluationSubmission(
+        assessment_id=assessment_id,
+        evaluator_id=evaluator_id,
+    )
+    try:
+        db.add(submission)
+        db.commit()
+        db.refresh(submission)
+        return submission
+    except SQLAlchemyError:
+        db.rollback()
+        raise
 
 
 def consolidate_subordinate_feedback(

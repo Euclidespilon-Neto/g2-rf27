@@ -7,7 +7,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.main import app
-from app.modules.assessment.assessment_360.models import EvaluationAnswer
+from app.modules.assessment.assessment_360.models import (
+    EvaluationAnswer,
+    EvaluationSubmission,
+)
 from app.modules.assessment.assessment_360.router import fake_assessments_db
 from app.modules.assessment.likert_scale.router import (
     create_question,
@@ -26,6 +29,7 @@ class TestUS03RequiredAnswers(unittest.TestCase):
             poolclass=StaticPool,
         )
         EvaluationAnswer.__table__.create(bind=self.engine)
+        EvaluationSubmission.__table__.create(bind=self.engine)
         self.session_factory = sessionmaker(bind=self.engine)
 
         def override_get_db():
@@ -147,7 +151,10 @@ class TestUS03RequiredAnswers(unittest.TestCase):
             self.client.get(self.base_url).json()["status"],
             "planning",
         )
-        self.assertIn("evaluator-1", fake_assessments_db[0]["submitted_evaluator_ids"])
+        with self.session_factory() as db:
+            self.assertIsNotNone(
+                db.get(EvaluationSubmission, (self.assessment["id"], "evaluator-1"))
+            )
         self.assertEqual(self.answer("question-1").status_code, 409)
         self.assertEqual(self.finalize().status_code, 409)
 
@@ -159,10 +166,10 @@ class TestUS03RequiredAnswers(unittest.TestCase):
         self.assertEqual(self.finalize().status_code, 422)
         self.assertEqual(self.answer("question-2").status_code, 200)
         self.assertEqual(self.finalize().status_code, 200)
-        self.assertEqual(
-            fake_assessments_db[0]["submitted_evaluator_ids"],
-            ["evaluator-1", "evaluator-2"],
-        )
+        with self.session_factory() as db:
+            self.assertIsNotNone(
+                db.get(EvaluationSubmission, (self.assessment["id"], "evaluator-2"))
+            )
 
     def test_optional_and_inactive_questions_do_not_block_submission(self):
         fake_questions_db[1]["is_required"] = False
