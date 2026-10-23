@@ -2,7 +2,7 @@ from collections.abc import Iterable, Sequence
 from typing import Protocol
 
 
-MODEL_NAME = "intfloat/multilingual-e5-small"
+MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 EMBEDDING_DIMENSIONS = 384
 
 
@@ -19,10 +19,10 @@ class LocalEmbedder:
         self._model = model
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return self._encode([f"passage: {text}" for text in texts])
+        return self._encode(texts)
 
     def embed_query(self, text: str) -> list[float]:
-        return self._encode([f"query: {text}"])[0]
+        return self._encode([text])[0]
 
     def _encode(self, texts: list[str]) -> list[list[float]]:
         return [
