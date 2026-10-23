@@ -1,32 +1,39 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
+
 from app.core import security
 from app.modules.auth.schemas import Token, LoginRequest
+from app.modules.people.models import Employee
+from app.shared.db import get_db
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
-# Login compatível com a documentação do Swagger (OAuth2)
-@router.post("/login", response_model=Token)
-async def login_swagger(form_data: OAuth2PasswordRequestForm = Depends()):
-    # TODO: Substituir pela busca no banco de dados futuramente
-    if form_data.username != "admin@cultureos.com" or form_data.password != "123456":
+
+def authenticate(email: str, password: str, db: Session) -> Token:
+    user = db.query(Employee).filter(Employee.email == email).first()
+    if (
+        user is None
+        or not user.is_active
+        or not security.verify_password(password, user.hashed_password)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou senha incorretos",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
-    access_token = security.create_access_token(subject="user_id_123")
-    return {"access_token": access_token, "token_type": "bearer"}
+    token = security.create_access_token(subject=user.id)
+    return Token(access_token=token)
 
-# Login via JSON no corpo da requisição (para consumo do FrontEnd)
+
+@router.post("/login", response_model=Token)
+async def login_swagger(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
+    return authenticate(form_data.username, form_data.password, db)
+
+
 @router.post("/login/json", response_model=Token)
-async def login_json(payload: LoginRequest):
-    if payload.email != "admin@cultureos.com" or payload.password != "123456":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="E-mail ou senha incorretos",
-        )
-    
-    access_token = security.create_access_token(subject="user_id_123")
-    return {"access_token": access_token, "token_type": "bearer"}
+async def login_json(payload: LoginRequest, db: Session = Depends(get_db)):
+    return authenticate(payload.email, payload.password, db)
