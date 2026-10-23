@@ -13,7 +13,7 @@ from app.modules.pops.schemas import (
 from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.service import index_document, search_documents
 from app.shared.db import get_db
-from app.shared.dependencies import get_current_user
+from app.shared.dependencies import get_admin_user, get_current_user
 
 
 router = APIRouter(prefix="/pops", tags=["POPs"])
@@ -29,7 +29,7 @@ def get_embedder() -> LocalEmbedder:
 def index_pop(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    _user: dict = Depends(get_current_user),
+    _user: dict = Depends(get_admin_user),
 ) -> PopIndexResponse:
     if not file.filename or not file.filename.lower().endswith(".docx"):
         raise HTTPException(

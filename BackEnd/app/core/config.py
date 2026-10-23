@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Culture OS API"
-    SECRET_KEY: str = "change-me-in-development"
+    SECRET_KEY: str = "development-only-change-this-secret-before-deploying"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REDIS_URL: str = "redis://localhost:6379/0"
     INTENT_ROUTER_URL: str = "http://localhost:8100"
