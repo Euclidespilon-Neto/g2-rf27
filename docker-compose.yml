@@ -30,6 +30,61 @@ services:
       timeout: 3s
       retries: 10
 
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    expose:
+      - "11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  ollama-init:
+    image: curlimages/curl:8.10.1
+    restart: "no"
+    environment:
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        curl --fail --retry 20 --retry-delay 5
+        -X POST http://ollama:11434/api/pull
+        -H "Content-Type: application/json"
+        -d "{\"name\":\"$${OLLAMA_MODEL}\",\"stream\":false}"
+
+  intent-router:
+    build:
+      context: ./IntentRouter
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-90}
+    expose:
+      - "8100"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+
   backend:
     build:
       context: ./BackEnd
@@ -38,6 +93,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/${POSTGRES_DB:-culture_os}
       REDIS_URL: redis://redis:6379/0
+      INTENT_ROUTER_URL: http://intent-router:8100
+      INTENT_ROUTER_TIMEOUT_SECONDS: ${INTENT_ROUTER_TIMEOUT_SECONDS:-45}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-development}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost","http://localhost:5173"]}
@@ -47,6 +104,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      intent-router:
         condition: service_healthy
 
   frontend:
@@ -64,3 +123,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  ollama_data:

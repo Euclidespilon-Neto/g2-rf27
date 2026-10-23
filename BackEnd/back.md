@@ -8,6 +8,8 @@ O ambiente completo é iniciado pelo `docker-compose.yml` na raiz do projeto.
 - `backend`: API FastAPI em `http://localhost:8000`.
 - `postgres`: PostgreSQL 15, exposto localmente na porta `5433`.
 - `redis`: Redis 7, exposto localmente na porta `6379`.
+- `intent-router`: roteia perguntas usando o modelo local no Ollama.
+- `ollama`: executa o modelo de IA localmente sem acesso ao PostgreSQL.
 
 ## Execução
 
@@ -17,6 +19,9 @@ Na raiz do repositório:
 cp .env.example .env
 docker compose up --build
 ```
+
+Na primeira execução, o serviço `ollama-init` baixa o modelo configurado em
+`OLLAMA_MODEL`. Esse download pode levar alguns minutos.
 
 Para executar em segundo plano:
 
@@ -29,6 +34,23 @@ Para acompanhar os logs:
 ```bash
 docker compose logs -f backend frontend
 ```
+
+O endpoint autenticado do roteador é:
+
+```text
+POST http://localhost:8000/api/v1/assistant/intent
+```
+
+Exemplo de corpo:
+
+```json
+{
+  "question": "Como está o desempenho do projeto Fidel nos dois primeiros meses e a avaliação com os pares?"
+}
+```
+
+O modelo retorna somente a intenção e as entidades. Ele não executa SQL e não
+recebe credenciais nem acesso ao PostgreSQL.
 
 Para parar os serviços:
 
