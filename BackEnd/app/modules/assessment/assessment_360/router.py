@@ -1,6 +1,8 @@
 from datetime import datetime
 import uuid
 
+from .models import Assessment360
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -41,6 +43,7 @@ router = APIRouter(
 fake_assessments_db = []
 
 
+
 @router.post(
     "/",
     response_model=Evaluation360Response,
@@ -48,32 +51,54 @@ fake_assessments_db = []
 )
 async def create_assessment(
     payload: Evaluation360Create,
+    db: Session = Depends(get_db),
 ):
-    """
-    Cria uma nova avaliação 360°.
-    """
+    """Cria e persiste uma avaliação 360°."""
 
-    now = datetime.now()
+    now = datetime.utcnow()
+    weights = FeedbackWeights().model_dump()
 
-    assessment = {
-        "id": str(uuid.uuid4()),
-        "employee_id": payload.employee_id,
-        "status": "planning",
-        "pdca": {
+    assessment = Assessment360(
+        id=str(uuid.uuid4()),
+        employee_id=payload.employee_id,
+        status="planning",
+        objectives=payload.objectives,
+        pdca={
             "current_stage": "plan",
             "objectives": payload.objectives,
             "development_actions": [],
         },
-        "feedback_weights": FeedbackWeights().model_dump(),
-        "feedbacks": [],
-        "score": None,
-        "created_at": now,
-        "updated_at": now,
+        feedback_weights=weights,
+        feedbacks=[],
+        score=None,
+        created_at=now,
+        updated_at=now,
+    )
+
+    try:
+        db.add(assessment)
+        db.commit()
+        db.refresh(assessment)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao salvar a avaliação 360°.",
+        )
+
+    return {
+        "id": assessment.id,
+        "employee_id": assessment.employee_id,
+        "status": assessment.status,
+        "pdca": assessment.pdca,
+        "feedback_weights": assessment.feedback_weights,
+        "feedbacks": assessment.feedbacks,
+        "score": assessment.score,
+        "created_at": assessment.created_at,
+        "updated_at": assessment.updated_at,
     }
 
-    fake_assessments_db.append(assessment)
 
-    return assessment
 
 
 @router.get(
@@ -82,27 +107,34 @@ async def create_assessment(
 )
 async def get_assessment(
     assessment_id: str,
+    db: Session = Depends(get_db),
 ):
-    """
-    Busca uma avaliação 360° pelo ID.
-    """
+    """Busca uma avaliação 360° persistida no PostgreSQL."""
 
-    assessment = next(
-        (
-            item
-            for item in fake_assessments_db
-            if item["id"] == assessment_id
-        ),
-        None,
+    assessment = (
+        db.query(Assessment360)
+        .filter(Assessment360.id == assessment_id)
+        .first()
     )
 
-    if not assessment:
+    if assessment is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Avaliação 360° não encontrada.",
         )
 
-    return assessment
+    return {
+        "id": assessment.id,
+        "employee_id": assessment.employee_id,
+        "status": assessment.status,
+        "pdca": assessment.pdca,
+        "feedback_weights": assessment.feedback_weights,
+        "feedbacks": assessment.feedbacks,
+        "score": assessment.score,
+        "created_at": assessment.created_at,
+        "updated_at": assessment.updated_at,
+    }
+
 
 
 @router.post(
