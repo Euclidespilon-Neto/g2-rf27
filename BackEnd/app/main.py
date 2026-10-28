@@ -8,10 +8,6 @@ from app.shared.db import engine, Base
 import app.modules.people.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
 from app.modules.people.models import Employee
-from app.modules.assessment.assessment_360.models import (
-    EvaluationAnswer,
-    EvaluationSubmission,
-)
 
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
@@ -48,6 +44,10 @@ def initialize_storage():
     EvaluationAnswer.__table__.create(bind=engine, checkfirst=True)
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+
+    from app.modules.assessment.assessment_360.models import Assessment360
+
+    Assessment360.__table__.create(bind=engine, checkfirst=True)
 
 @app.get("/api/v1/me")
 async def get_me(current_user: dict = Depends(get_current_user)):

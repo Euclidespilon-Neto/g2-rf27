@@ -7,6 +7,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    JSON,
 )
 
 from app.shared.db import Base
