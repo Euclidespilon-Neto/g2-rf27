@@ -8,6 +8,11 @@ from app.shared.db import engine, Base
 import app.modules.people.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
 from app.modules.people.models import Employee
+from app.modules.assessment.assessment_360.models import (
+    EvaluationAnswer,
+    EvaluationSubmission,
+    
+)
 
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
@@ -39,15 +44,16 @@ app.include_router(pops_router, prefix="/api/v1")
 @app.on_event("startup")
 def initialize_storage():
     with engine.begin() as connection:
-        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+        connection.exec_driver_sql(
+            "CREATE EXTENSION IF NOT EXISTS vector"
+        )
+
     Employee.__table__.create(bind=engine, checkfirst=True)
     EvaluationAnswer.__table__.create(bind=engine, checkfirst=True)
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
 
-    from app.modules.assessment.assessment_360.models import Assessment360
-
-    Assessment360.__table__.create(bind=engine, checkfirst=True)
+    
 
 @app.get("/api/v1/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
