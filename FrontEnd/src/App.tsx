@@ -12,10 +12,13 @@ import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
 import { redirectTo } from "./routing/navigation";
 import "./App.css";
+import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
 
 function App() {
   const { isAuthenticated } = useAuth();
-  const isLoginRoute = window.location.pathname === "/login";
+ const currentPath = window.location.pathname;
+const isLoginRoute = currentPath === "/login";
+const isEmployeeCreateRoute = currentPath === "/employees/new";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" | "valid" }
     | { status: "error"; message: string }
@@ -27,14 +30,12 @@ function App() {
   const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
 
   useEffect(() => {
-    if (!isAuthenticated && !isLoginRoute) {
-      redirectTo("/login");
-    } else if (isAuthenticated && isLoginRoute) {
-      redirectTo("/");
-    } else if (isAuthenticated && window.location.pathname !== "/") {
-      redirectTo("/");
-    }
-  }, [isAuthenticated, isLoginRoute]);
+  if (!isAuthenticated && !isLoginRoute) {
+    redirectTo("/login");
+  } else if (isAuthenticated && isLoginRoute) {
+    redirectTo("/");
+  }
+}, [isAuthenticated, isLoginRoute]);
 
   useEffect(() => {
     if (!isAuthenticated || isLoginRoute) {
@@ -103,7 +104,9 @@ function App() {
       </div>
     );
   }
-
+if (isEmployeeCreateRoute) {
+  return <EmployeeCreatePage />;
+}
   return <HomePage />;
 }
 
