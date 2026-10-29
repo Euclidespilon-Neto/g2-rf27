@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
+from app.modules.goals.models import Goal
 
 # 1. IMPORTE OS MODELS AQUI (para o SQLAlchemy registrar as tabelas)
 import app.modules.people.models
@@ -13,6 +14,7 @@ from app.modules.assessment.assessment_360.models import (
     EvaluationSubmission,
     
 )
+import app.modules.goals.models
 
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
@@ -23,6 +25,7 @@ from app.modules.assessment.assessment_360.router import (
 from app.modules.assistant.router import router as assistant_router
 from app.modules.pops.models import PopChunk
 from app.modules.pops.router import router as pops_router
+from app.modules.goals.router import router as goals_router
 
 app = FastAPI(title="Culture OS API")
 
@@ -39,7 +42,7 @@ app.include_router(people_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(pops_router, prefix="/api/v1")
-
+app.include_router(goals_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
@@ -47,11 +50,13 @@ def initialize_storage():
         connection.exec_driver_sql(
             "CREATE EXTENSION IF NOT EXISTS vector"
         )
-
+   
     Employee.__table__.create(bind=engine, checkfirst=True)
     EvaluationAnswer.__table__.create(bind=engine, checkfirst=True)
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+    Goal.__table__.create(bind=engine, checkfirst=True)
+    
 
     
 
