@@ -182,6 +182,12 @@ export function HomePage() {
       <strong>Cadastrar colaborador</strong>
       <small>Adicionar uma pessoa à organização</small>
     </a>
+
+     <a className="home__quick-action" href="/goals">
+      <span aria-hidden="true">◎</span>
+      <strong>Metas e OKRs</strong>
+      <small>Cadastrar metas e acompanhar entregas técnicas</small>
+    </a>
   </div>
 </section>
 
