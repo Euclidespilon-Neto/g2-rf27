@@ -1,40 +1,88 @@
+
+import { useEffect, useState } from "react";
+import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { Button, Card, Footer, Header, Text } from "../components";
 import "./HomePage.css";
 
+interface Employee {
+  id: string;
+  full_name: string;
+  email: string;
+  department?: string | null;
+  position?: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
 const pillars = [
   {
-    title: "Pessoas",
-    description:
-      "Acompanhe colaboradores, suas jornadas e as relações que fortalecem as equipes.",
-    variant: "primary",
     number: "01",
+    title: "Presença e disciplina",
+    description: "Acompanhe os indicadores de presença e absenteísmo.",
+    color: "primary",
   },
   {
-    title: "Cultura",
-    description:
-      "Transforme valores e rituais em práticas presentes no dia a dia da organização.",
-    variant: "vision",
     number: "02",
+    title: "Entregas técnicas",
+    description: "Conecte metas, objetivos e resultados realizados.",
+    color: "success",
   },
   {
-    title: "Performance",
-    description:
-      "Conecte objetivos, feedbacks e avaliações para acompanhar resultados.",
-    variant: "success",
     number: "03",
+    title: "Comportamento e relacionamento",
+    description: "Acompanhe avaliações e feedbacks de forma estruturada.",
+    color: "vision",
   },
   {
-    title: "Desenvolvimento",
-    description:
-      "Apoie o crescimento profissional com conversas e próximos passos claros.",
-    variant: "default",
     number: "04",
+    title: "Potencial e direcionamento",
+    description: "Organize o desenvolvimento e a evolução profissional.",
+    color: "default",
   },
 ] as const;
 
 export function HomePage() {
   const { signOut } = useAuth();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingPeople, setLoadingPeople] = useState(true);
+  const [peopleError, setPeopleError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    apiRequest<Employee[]>(
+      "/people/",
+      {},
+      { authenticated: true },
+    )
+      .then((data) => {
+        if (active) {
+          setEmployees(data);
+          setPeopleError("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPeopleError(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível carregar os colaboradores.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingPeople(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activeEmployees = employees.filter(
+    (employee) => employee.is_active,
+  ).length;
 
   return (
     <div className="app home">
@@ -49,49 +97,105 @@ export function HomePage() {
                 Cultura forte. Pessoas no centro.
               </Text>
               <Text variant="secondary">
-                Um espaço para conectar cultura, desenvolvimento e resultados
-                em uma jornada única para sua organização.
+                Conecte cultura, desempenho e desenvolvimento em uma
+                visão integrada da sua organização.
               </Text>
+              <div className="home__welcome-note">
+                Cultura se constrói todos os dias.
+              </div>
             </div>
-            <Button
-              onClick={() =>
-                document.getElementById("home-pillars")?.scrollIntoView({
-                  behavior: "smooth",
-                })
-              }
-            >
-              Conhecer os pilares
-            </Button>
+
+            <div className="home__welcome-symbol" aria-hidden="true">
+              <span>c</span>
+              <span>o</span>
+              <span>s</span>
+            </div>
           </Card>
         </section>
 
-        <section
-          className="home__pillars"
-          id="home-pillars"
-          aria-labelledby="pillars-title"
-        >
+        <section className="home__metrics" aria-label="Resumo da organização">
+          <Card variant="default" className="home__metric">
+            <span className="home__metric-icon home__metric-icon--primary">
+              <span aria-hidden="true">♙</span>
+            </span>
+            <Text variant="secondary">Colaboradores ativos</Text>
+            <strong className="home__metric-value">
+              {loadingPeople ? "—" : peopleError ? "—" : activeEmployees}
+            </strong>
+            <span className="home__metric-foot">
+              {peopleError
+                ? "Não foi possível consultar a API"
+                : "Conforme cadastro de pessoas"}
+            </span>
+          </Card>
+
+          <Card variant="default" className="home__metric">
+            <span className="home__metric-icon home__metric-icon--success">
+              <span aria-hidden="true">◎</span>
+            </span>
+            <Text variant="secondary">Metas e OKRs</Text>
+            <strong className="home__metric-value">0</strong>
+            <span className="home__metric-foot">
+              Indicador ainda não disponível
+            </span>
+          </Card>
+
+          <Card variant="default" className="home__metric">
+            <span className="home__metric-icon home__metric-icon--vision">
+              <span aria-hidden="true">◇</span>
+            </span>
+            <Text variant="secondary">Avaliações 360°</Text>
+            <strong className="home__metric-value">0</strong>
+            <span className="home__metric-foot">
+              Nenhum indicador consolidado
+            </span>
+          </Card>
+
+          <Card variant="default" className="home__metric">
+            <span className="home__metric-icon home__metric-icon--neutral">
+              <span aria-hidden="true">▦</span>
+            </span>
+            <Text variant="secondary">Resultados 9-Box</Text>
+            <strong className="home__metric-value">0</strong>
+            <span className="home__metric-foot">
+              Sem resultados consolidados
+            </span>
+          </Card>
+        </section>
+
+        {peopleError && (
+          <div className="home__error" role="alert">
+            <span>{peopleError}</span>
+            <Button
+              variant="outline"
+              onClick={() => window.location.reload()}
+            >
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+
+        <section className="home__pillars" id="home-pillars">
           <div className="home__section-heading">
             <div>
-              <Text variant="subtitle" id="pillars-title">
-                Uma visão integrada da sua organização
-              </Text>
+              <Text variant="subtitle">Os quatro pilares</Text>
               <Text variant="secondary">
-                Quatro pilares para transformar intenção em evolução contínua.
+                Uma visão integrada de pessoas, entregas e desenvolvimento.
               </Text>
             </div>
-            <Text variant="caption">CULTURE OS</Text>
+            <span className="home__section-tag">CULTURE OS</span>
           </div>
 
           <div className="home__grid">
             {pillars.map((pillar) => (
               <Card
                 key={pillar.number}
-                variant={pillar.variant}
+                variant={pillar.color}
                 className="home__pillar-card"
               >
                 <div className="home__pillar-top">
                   <Text variant="caption">PILAR {pillar.number}</Text>
-                  <span aria-hidden="true">{pillar.number}</span>
+                  <span>{pillar.number}</span>
                 </div>
                 <Text variant="subtitle">{pillar.title}</Text>
                 <Text variant="secondary">{pillar.description}</Text>
@@ -100,16 +204,57 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="home__outlook" aria-labelledby="outlook-title">
+        <section className="home__lower-grid">
+          <Card variant="default" className="home__empty-panel">
+            <div className="home__panel-heading">
+              <div>
+                <Text variant="subtitle">Atividade recente</Text>
+                <Text variant="secondary">
+                  Reconhecimentos e acontecimentos da equipe.
+                </Text>
+              </div>
+              <span aria-hidden="true">↗</span>
+            </div>
+            <div className="home__empty-state">
+              <span className="home__empty-icon" aria-hidden="true">✳</span>
+              <strong>Nenhuma atividade disponível</strong>
+              <span>
+                As atividades aparecerão aqui quando houver dados
+                disponíveis no sistema.
+              </span>
+            </div>
+          </Card>
+
+          <Card variant="default" className="home__empty-panel">
+            <div className="home__panel-heading">
+              <div>
+                <Text variant="subtitle">Insights do Culture OS</Text>
+                <Text variant="secondary">
+                  Apoio à análise e ao desenvolvimento das equipes.
+                </Text>
+              </div>
+              <span aria-hidden="true">✧</span>
+            </div>
+            <div className="home__empty-state">
+              <span className="home__empty-icon" aria-hidden="true">✧</span>
+              <strong>Aguardando dados</strong>
+              <span>
+                Não há insights calculados para exibir neste momento.
+              </span>
+            </div>
+          </Card>
+        </section>
+
+        <section className="home__outlook">
           <Card variant="default" className="home__outlook-card">
             <div>
-              <Text variant="label">PRÓXIMO PASSO</Text>
-              <Text variant="subtitle" id="outlook-title">
-                Sua jornada começa pelas pessoas
+              <Text variant="label">PRÓXIMOS PASSOS</Text>
+              <Text variant="subtitle">
+                Construa uma cultura que evolui com as pessoas
               </Text>
               <Text variant="secondary">
-                Explore os pilares e acompanhe as novas funcionalidades do
-                Culture OS à medida que elas chegam à sua equipe.
+                Cadastros, avaliações e indicadores serão apresentados
+                conforme as funcionalidades forem disponibilizadas.
               </Text>
             </div>
             <Button variant="outline" onClick={signOut}>
