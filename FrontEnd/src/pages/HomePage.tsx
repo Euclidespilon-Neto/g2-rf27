@@ -163,6 +163,29 @@ export function HomePage() {
           </Card>
         </section>
 
+        
+<section className="home__quick-actions" aria-labelledby="quick-actions-title">
+  <div className="home__section-heading">
+    <div>
+      <Text variant="subtitle" id="quick-actions-title">
+        Ações rápidas
+      </Text>
+      <Text variant="secondary">
+        Acesse os principais fluxos de gestão de pessoas.
+      </Text>
+    </div>
+  </div>
+
+  <div className="home__quick-grid">
+    <a className="home__quick-action" href="/employees/new">
+      <span aria-hidden="true">＋</span>
+      <strong>Cadastrar colaborador</strong>
+      <small>Adicionar uma pessoa à organização</small>
+    </a>
+  </div>
+</section>
+
+
         {peopleError && (
           <div className="home__error" role="alert">
             <span>{peopleError}</span>
