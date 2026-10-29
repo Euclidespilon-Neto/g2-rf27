@@ -4,6 +4,7 @@ import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { Button, Card, Footer, Header, Text } from "../components";
 import "./HomePage.css";
+import { getCurrentUser } from "../api/auth";
 
 interface Employee {
   id: string;
@@ -13,6 +14,16 @@ interface Employee {
   position?: string | null;
   is_active: boolean;
   created_at: string;
+}
+
+interface P2Performance {
+  employee_id: string;
+  pillar: string;
+  name: string;
+  planned: number;
+  delivered: number;
+  percentage: number | null;
+  goals_count: number;
 }
 
 const pillars = [
@@ -48,6 +59,10 @@ export function HomePage() {
   const [loadingPeople, setLoadingPeople] = useState(true);
   const [peopleError, setPeopleError] = useState("");
 
+  const [p2, setP2] = useState<P2Performance | null>(null);
+  const [loadingP2, setLoadingP2] = useState(true);
+  const [p2Error, setP2Error] = useState("");
+
   useEffect(() => {
     let active = true;
 
@@ -80,9 +95,54 @@ export function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+  let active = true;
+
+  async function loadP2() {
+    try {
+      setLoadingP2(true);
+      setP2Error("");
+
+      const currentUser = await getCurrentUser();
+      const employeeId = currentUser.user.user_id;
+
+      const result = await apiRequest<P2Performance>(
+        `/performance/p2/${encodeURIComponent(employeeId)}`,
+        {},
+        { authenticated: true },
+      );
+
+      if (active) {
+        setP2(result);
+      }
+    } catch (error: unknown) {
+      if (active) {
+        setP2(null);
+        setP2Error(
+          error instanceof ApiError
+            ? error.message
+            : "Não foi possível carregar o indicador P2.",
+        );
+      }
+    } finally {
+      if (active) {
+        setLoadingP2(false);
+      }
+    }
+  }
+
+  void loadP2();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
   const activeEmployees = employees.filter(
     (employee) => employee.is_active,
   ).length;
+
+ 
 
   return (
     <div className="app home">
@@ -130,15 +190,36 @@ export function HomePage() {
           </Card>
 
           <Card variant="default" className="home__metric">
-            <span className="home__metric-icon home__metric-icon--success">
-              <span aria-hidden="true">◎</span>
-            </span>
-            <Text variant="secondary">Metas e OKRs</Text>
-            <strong className="home__metric-value">0</strong>
-            <span className="home__metric-foot">
-              Indicador ainda não disponível
-            </span>
-          </Card>
+  <span className="home__metric-icon home__metric-icon--success">
+    <span aria-hidden="true">◎</span>
+  </span>
+
+  <Text variant="secondary">Metas e OKRs</Text>
+
+  <strong className="home__metric-value">
+    {loadingP2
+      ? "—"
+      : p2Error
+        ? "—"
+        : p2?.percentage == null
+          ? "—"
+          : `${p2.percentage.toLocaleString("pt-BR", {
+              maximumFractionDigits: 2,
+            })}%`}
+  </strong>
+
+  <span className="home__metric-foot">
+    {loadingP2
+      ? "Carregando entregas técnicas..."
+      : p2Error
+        ? p2Error
+        : p2?.goals_count === 0
+          ? "Sem metas cadastradas"
+          : p2?.percentage == null
+            ? "Sem dados suficientes para calcular"
+            : `${p2.delivered.toLocaleString("pt-BR")} de ${p2.planned.toLocaleString("pt-BR")} planejados`}
+  </span>
+</Card>
 
           <Card variant="default" className="home__metric">
             <span className="home__metric-icon home__metric-icon--vision">
