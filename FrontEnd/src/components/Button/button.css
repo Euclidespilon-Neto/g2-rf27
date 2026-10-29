@@ -37,11 +37,12 @@
 
 .button--success {
   background-color: var(--color-success);
-  color: var(--color-background);
+  color: var(--color-text);
 }
 
 .button--success:hover {
   background-color: var(--color-success-dark);
+  color: var(--color-background);
 }
 
 /* Secundário */

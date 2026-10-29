@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fdf2f8;
+  background: var(--color-background-soft);
 }
 
 /* =========================
@@ -10,8 +10,8 @@
 ========================= */
 
 .app__header {
-  background: #ffffff;
-  border-bottom: 1px solid #e0e0e0;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .app__header-content {
@@ -32,7 +32,7 @@
 }
 
 .app__logo span {
-  color: #a3387c;
+  color: var(--color-primary);
 }
 
 /* =========================
@@ -57,7 +57,7 @@
 
 .app__intro-title {
   margin: 0;
-  color: #a3387c;
+  color: var(--color-primary);
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.8px;
@@ -65,7 +65,7 @@
 
 .app__intro-description {
   margin: 8px 0 0;
-  color: #757575;
+  color: var(--color-text-secondary);
   font-size: 16px;
 }
 
@@ -89,11 +89,11 @@
 
   min-height: 230px;
 
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
 
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 14px rgba(16, 24, 32, 0.07);
 
   padding: 28px;
 }
@@ -107,19 +107,19 @@
 }
 
 .objective-card--primary .objective-card__accent {
-  background: #a3387c;
+  background: var(--color-primary);
 }
 
 .objective-card--success .objective-card__accent {
-  background: #009688;
+  background: var(--color-success);
 }
 
 .objective-card--vision .objective-card__accent {
-  background: #ffd600;
+  background: var(--color-vision);
 }
 
 .objective-card--neutral .objective-card__accent {
-  background: #9e9e9e;
+  background: var(--color-text-muted);
 }
 
 /* =========================
@@ -138,7 +138,7 @@
 .objective-card__title {
   margin: 0;
 
-  color: #000000;
+  color: var(--color-text);
   font-size: 21px;
   font-weight: 700;
 }
@@ -158,23 +158,23 @@
 }
 
 .objective-card--primary .objective-card__number {
-  background: #fdf2f8;
-  color: #a3387c;
+  background: var(--color-background-soft);
+  color: var(--color-primary);
 }
 
 .objective-card--success .objective-card__number {
-  background: #e0f2f1;
-  color: #009688;
+  background: var(--color-background-soft);
+  color: var(--color-success-dark);
 }
 
 .objective-card--vision .objective-card__number {
-  background: #fff9c4;
-  color: #6d5c00;
+  background: var(--color-background-soft);
+  color: var(--color-text-secondary);
 }
 
 .objective-card--neutral .objective-card__number {
-  background: #eeeeee;
-  color: #757575;
+  background: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 /* =========================
@@ -184,7 +184,7 @@
 .objective-card__description {
   margin: 0;
 
-  color: #757575;
+  color: var(--color-text-secondary);
   font-size: 15px;
   line-height: 1.6;
 }
@@ -209,11 +209,11 @@
 }
 
 .objective-card__status--success {
-  color: #009688;
+  color: var(--color-success-dark);
 }
 
 .objective-card__status--pending {
-  color: #757575;
+  color: var(--color-text-secondary);
 }
 
 /* =========================
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 10px;
 
-  color: #757575;
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 
@@ -250,8 +250,8 @@
 
   border-radius: 50%;
 
-  background: #e0f2f1;
-  color: #009688;
+  background: var(--color-background-soft);
+  color: var(--color-success-dark);
 
   font-size: 12px;
   font-weight: 800;
@@ -275,7 +275,7 @@
 .vision-card__text {
   margin: 0;
 
-  color: #000000;
+  color: var(--color-text);
   font-size: 16px;
   line-height: 1.6;
 }
@@ -284,10 +284,10 @@
   margin-top: 20px;
   padding: 14px 16px;
 
-  background: #fffde7;
+  background: var(--color-background-soft);
   border-radius: 10px;
 
-  color: #6d5c00;
+  color: var(--color-text-secondary);
   font-size: 14px;
   font-weight: 600;
 }

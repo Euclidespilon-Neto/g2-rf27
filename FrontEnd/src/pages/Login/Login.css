@@ -57,7 +57,7 @@
 
 .login-form__input:focus {
   border-color: var(--color-primary);
-  outline: 3px solid rgba(163, 56, 124, 0.16);
+  outline: 3px solid rgba(120, 194, 164, 0.4);
 }
 
 .login-form__password {

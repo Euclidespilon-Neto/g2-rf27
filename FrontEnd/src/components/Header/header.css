@@ -1,7 +1,7 @@
 .header {
   width: 100%;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e0e0e0;
+  background-color: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header__content {
@@ -24,16 +24,16 @@
 }
 
 .header__logo {
-  color: #000000;
+  color: var(--color-text);
 }
 
 .header__logo-accent {
-  color: #a3387c;
+  color: var(--color-primary);
 }
 
 .header__title {
   flex: 1;
-  color: #757575;
+  color: var(--color-text-secondary);
   font-size: 16px;
 }
 

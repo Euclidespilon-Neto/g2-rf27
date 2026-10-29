@@ -1,19 +1,19 @@
 .card {
-  background-color: #ffffff;
-  border: 1px solid #e0e0e0;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(16, 24, 32, 0.08);
   padding: 24px;
 }
 
 .card--primary {
-  border-top: 4px solid #a3387c;
+  border-top: 4px solid var(--color-primary);
 }
 
 .card--success {
-  border-top: 4px solid #009688;
+  border-top: 4px solid var(--color-success);
 }
 
 .card--vision {
-  border-top: 4px solid #ffd600;
+  border-top: 4px solid var(--color-vision);
 }
