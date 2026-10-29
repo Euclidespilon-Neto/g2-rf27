@@ -29,6 +29,12 @@ class EmployeeBase(BaseModel):
         None,
         example="1995-05-20",
     )
+    monthly_working_hours: Optional[float] = Field(
+    None,
+    gt=0,
+    le=744,
+    description="Carga horária contratual mensal em horas.",
+)
 
 
 class EmployeeCreate(EmployeeBase):

@@ -1,3 +1,4 @@
+import calendar
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -92,12 +93,12 @@ def list_occurrences(
     ).all()
 
 
+
 @router.get("/p1/{employee_id}")
 def get_employee_p1(
     employee_id: str,
     start_date: date,
     end_date: date,
-    planned_hours: float = Query(gt=0),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
@@ -112,6 +113,7 @@ def get_employee_p1(
         .filter(Employee.id == employee_id)
         .first()
     )
+
     if not employee:
         raise HTTPException(
             status_code=404,
@@ -124,10 +126,28 @@ def get_employee_p1(
             detail="A data inicial não pode ser posterior à data final.",
         )
 
+    last_day = calendar.monthrange(start_date.year, start_date.month)[1]
+    expected_start = date(start_date.year, start_date.month, 1)
+    expected_end = date(start_date.year, start_date.month, last_day)
+
+    if start_date != expected_start or end_date != expected_end:
+        raise HTTPException(
+            status_code=422,
+            detail="O cálculo do P1 deve considerar um mês completo.",
+        )
+
+    monthly_hours = employee.monthly_working_hours
+
+    if monthly_hours is None or monthly_hours <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Cadastre uma carga horária mensal válida para este colaborador.",
+        )
+
     return calculate_p1(
         db=db,
         employee_id=employee_id,
         start_date=start_date,
         end_date=end_date,
-        planned_hours=planned_hours,
+        planned_hours=monthly_hours,
     )
