@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Date
+from sqlalchemy import Column, String, Boolean, DateTime, Date, Float
 from app.shared.db import Base
 
 class Employee(Base):
@@ -18,3 +18,4 @@ class Employee(Base):
     role = Column(String, default="employee", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    monthly_working_hours = Column(Float, nullable=True)

@@ -58,8 +58,11 @@ app.include_router(attendance_router, prefix="/api/v1")
 def initialize_storage():
     with engine.begin() as connection:
         connection.exec_driver_sql(
-            "CREATE EXTENSION IF NOT EXISTS vector"
+            "ALTER TABLE employees "
+            "ADD COLUMN IF NOT EXISTS monthly_working_hours FLOAT"
         )
+        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+    
         
    
     Employee.__table__.create(bind=engine, checkfirst=True)
