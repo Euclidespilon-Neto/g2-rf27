@@ -13,12 +13,14 @@ import { Login } from "./pages/Login/Login";
 import { redirectTo } from "./routing/navigation";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
+import { GoalsPage } from "./pages/GoalsPage";
 
 function App() {
   const { isAuthenticated } = useAuth();
  const currentPath = window.location.pathname;
 const isLoginRoute = currentPath === "/login";
 const isEmployeeCreateRoute = currentPath === "/employees/new";
+const isGoalsRoute = currentPath === "/goals";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" | "valid" }
     | { status: "error"; message: string }
@@ -107,7 +109,13 @@ const isEmployeeCreateRoute = currentPath === "/employees/new";
 if (isEmployeeCreateRoute) {
   return <EmployeeCreatePage />;
 }
-  return <HomePage />;
+
+if (isGoalsRoute) {
+  return <GoalsPage />;
+}
+
+return <HomePage />;
+
 }
 
 export default App;
