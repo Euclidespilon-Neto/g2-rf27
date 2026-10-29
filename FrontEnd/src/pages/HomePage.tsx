@@ -26,6 +26,21 @@ interface P2Performance {
   goals_count: number;
 }
 
+interface P1Attendance {
+  employee_id: string;
+  pillar: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  planned_hours: number;
+  absence_hours: number;
+  justified_absence_hours: number;
+  unjustified_absence_hours: number;
+  lateness_hours: number;
+  absenteeism_percentage: number;
+  occurrences_count: number;
+}
+
 const pillars = [
   {
     number: "01",
@@ -62,6 +77,9 @@ export function HomePage() {
   const [p2, setP2] = useState<P2Performance | null>(null);
   const [loadingP2, setLoadingP2] = useState(true);
   const [p2Error, setP2Error] = useState("");
+  const [p1, setP1] = useState<P1Attendance | null>(null);
+  const [loadingP1, setLoadingP1] = useState(true);
+  const [p1Error, setP1Error] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -138,6 +156,68 @@ export function HomePage() {
   };
 }, []);
 
+useEffect(() => {
+  let active = true;
+
+  async function loadP1() {
+    try {
+      setLoadingP1(true);
+      setP1Error("");
+
+      const currentUser = await getCurrentUser();
+      const employeeId = currentUser.user.user_id;
+
+      // Datas locais, para evitar diferenças de fuso horário.
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+
+      const startDate = [
+        year,
+        String(month + 1).padStart(2, "0"),
+        "01",
+      ].join("-");
+
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      const endDate = [
+        year,
+        String(month + 1).padStart(2, "0"),
+        String(lastDay).padStart(2, "0"),
+      ].join("-");
+
+      const result = await apiRequest<P1Attendance>(
+        `/attendance/p1/${encodeURIComponent(employeeId)}?start_date=${startDate}&end_date=${endDate}`,
+        {},
+        { authenticated: true },
+      );
+
+      if (active) {
+        setP1(result);
+      }
+    } catch (error: unknown) {
+      if (active) {
+        setP1(null);
+        setP1Error(
+          error instanceof ApiError
+            ? error.message
+            : "Não foi possível carregar o indicador P1.",
+        );
+      }
+    } finally {
+      if (active) {
+        setLoadingP1(false);
+      }
+    }
+  }
+
+  void loadP1();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+
   const activeEmployees = employees.filter(
     (employee) => employee.is_active,
   ).length;
@@ -188,6 +268,38 @@ export function HomePage() {
                 : "Conforme cadastro de pessoas"}
             </span>
           </Card>
+
+          
+<Card variant="default" className="home__metric">
+  <span className="home__metric-icon home__metric-icon--primary">
+    <span aria-hidden="true">◷</span>
+  </span>
+
+  <Text variant="secondary">Presença e Disciplina</Text>
+
+  <strong className="home__metric-value">
+    {loadingP1
+      ? "—"
+      : p1Error
+        ? "—"
+        : p1
+          ? `${p1.absenteeism_percentage.toLocaleString("pt-BR", {
+              maximumFractionDigits: 2,
+            })}%`
+          : "—"}
+  </strong>
+
+  <span className="home__metric-foot">
+    {loadingP1
+      ? "Carregando absenteísmo..."
+      : p1Error
+        ? p1Error
+        : p1
+          ? `${p1.absence_hours.toLocaleString("pt-BR")} h de ausência no mês`
+          : "Sem dados disponíveis"}
+  </span>
+</Card>
+
 
           <Card variant="default" className="home__metric">
   <span className="home__metric-icon home__metric-icon--success">
