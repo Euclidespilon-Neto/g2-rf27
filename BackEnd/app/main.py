@@ -5,6 +5,7 @@ from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
 from app.modules.goals.models import Goal
 
+
 # 1. IMPORTE OS MODELS AQUI (para o SQLAlchemy registrar as tabelas)
 import app.modules.people.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
@@ -26,6 +27,7 @@ from app.modules.assistant.router import router as assistant_router
 from app.modules.pops.models import PopChunk
 from app.modules.pops.router import router as pops_router
 from app.modules.goals.router import router as goals_router
+from app.modules.performance.router import router as performance_router
 
 app = FastAPI(title="Culture OS API")
 
@@ -43,6 +45,7 @@ app.include_router(assessment_360_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(pops_router, prefix="/api/v1")
 app.include_router(goals_router, prefix="/api/v1")
+app.include_router(performance_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
