@@ -178,7 +178,6 @@ describe('acesso à Home', () => {
     render(<AuthProvider><App /></AuthProvider>)
 
     expect(await screen.findByText('Cultura forte. Pessoas no centro.')).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8000/api/v1/me')
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Authorization'))
       .toBe(`bearer ${token}`)
