@@ -22,7 +22,10 @@ function Notifications() {
         }
       })
       .catch(() => {
-        if (active) setError("Não foi possível carregar as notificações.");
+        if (active) {
+          setItems([]);
+          setError("Não foi possível carregar as notificações.");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

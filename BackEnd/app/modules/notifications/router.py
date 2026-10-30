@@ -48,13 +48,17 @@ def list_notifications(
         .order_by(Goal.due_date)
         .all()
     )
-    notifications.extend(
-        NotificationResponse(
-            id=f"goal-{goal.id}",
-            text=f"Meta com prazo próximo: {goal.title}",
-            detail=f"Prazo: {goal.due_date.strftime('%d/%m/%Y')}",
-            href="/goals",
+    for goal in goals:
+        overdue = goal.due_date < today
+        notifications.append(
+            NotificationResponse(
+                id=f"goal-{goal.id}",
+                text=f"Meta {'atrasada' if overdue else 'com prazo próximo'}: {goal.title}",
+                detail=(
+                    f"{'Venceu em' if overdue else 'Prazo'}: "
+                    f"{goal.due_date.strftime('%d/%m/%Y')}"
+                ),
+                href="/goals",
+            )
         )
-        for goal in goals
-    )
     return notifications
