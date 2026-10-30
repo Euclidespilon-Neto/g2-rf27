@@ -8,7 +8,7 @@ from app.modules.people.models import Employee
 from app.shared.db import get_db
 from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
 
-from .models import Assessment360, EvaluationAnswer, EvaluationSubmission
+from .models import Assessment360, EvaluationAnswer
 from .schemas import (
     AnonymousPerspectiveResult,
     Assessment360ResultsResponse,
@@ -31,6 +31,7 @@ from .service import (
     find_pending_required_questions,
     get_evaluation_submission,
     MIN_ANONYMOUS_RESPONSES,
+    pending_assessments_for_user,
     record_submission,
     save_or_update_likert_answer,
     stored_feedbacks,
@@ -217,37 +218,7 @@ async def list_pending_assessments(
 ):
     """Lista as avaliações que o usuário ainda precisa responder."""
 
-    user_id = current_user["user_id"]
-    submitted_ids = {
-        assessment_id
-        for (assessment_id,) in db.query(
-            EvaluationSubmission.assessment_id
-        ).filter(EvaluationSubmission.evaluator_id == user_id)
-    }
-    assessments = (
-        db.query(Assessment360)
-        .filter(Assessment360.status != "completed")
-        .order_by(Assessment360.created_at.desc())
-        .all()
-    )
-
-    pending = []
-    for assessment in assessments:
-        participant = find_participant(assessment, user_id)
-        if participant is None or assessment.id in submitted_ids:
-            continue
-
-        employee = db.get(Employee, assessment.employee_id)
-        pending.append(
-            {
-                "assessment_id": assessment.id,
-                "employee_id": assessment.employee_id,
-                "employee_name": employee.full_name if employee else "",
-                "feedback_type": participant["feedback_type"],
-                "status": assessment.status,
-            }
-        )
-    return pending
+    return pending_assessments_for_user(db, current_user["user_id"])
 
 
 @router.get(
