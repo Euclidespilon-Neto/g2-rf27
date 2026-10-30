@@ -1,8 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Sidebar } from "./Sidebar";
+
+beforeEach(() => window.localStorage.clear());
 
 describe("Sidebar", () => {
   it("mostra apenas as telas existentes e indica a página atual", () => {
@@ -12,6 +14,7 @@ describe("Sidebar", () => {
     const links = within(navigation).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
+      "/employees",
       "/employees/new",
       "/goals",
       "/assessments",
@@ -40,5 +43,21 @@ describe("Sidebar", () => {
     await user.click(screen.getByRole("button", { name: "Fechar menu" }));
     expect(screen.getByRole("button", { name: "Abrir menu" }))
       .toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("recolhe a barra lateral e mantém a preferência", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Sidebar currentPath="/employees" onSignOut={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Recolher barra lateral" }));
+    expect(screen.getByRole("complementary")).toHaveClass("sidebar--collapsed");
+    expect(window.localStorage.getItem("culture-os-sidebar-collapsed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Colaboradores" })).toHaveAttribute("aria-current", "page");
+
+    unmount();
+    render(<Sidebar currentPath="/employees" onSignOut={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Expandir barra lateral" }));
+    expect(screen.getByRole("complementary")).not.toHaveClass("sidebar--collapsed");
   });
 });
