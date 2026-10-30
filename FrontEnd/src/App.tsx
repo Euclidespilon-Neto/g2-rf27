@@ -148,8 +148,7 @@ function App() {
       <Sidebar currentPath={currentPath} onSignOut={signOut} />
       <div className="app-layout__page">
         {sessionState.status === "valid" && (
-          <Topbar title={pageTitle} userId={sessionState.user.user_id}
-            userEmail={sessionState.user.email} theme={theme}
+          <Topbar title={pageTitle} userEmail={sessionState.user.email} theme={theme}
             onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
         )}
         {page}
