@@ -260,7 +260,19 @@ useEffect(() => {
 
   return (
     <div className="app home">
-      <Header title="Visão geral" actionLabel="Sair" onAction={signOut} />
+      <Header
+        title="Visão geral"
+        user={
+          currentUser
+            ? {
+                name: currentEmployee?.full_name ?? "",
+                email: currentUser.email,
+                role: currentUser.role,
+                onSignOut: signOut,
+              }
+            : undefined
+        }
+      />
 
       <main className="home__main">
         <section className="home__welcome" aria-labelledby="welcome-title">
