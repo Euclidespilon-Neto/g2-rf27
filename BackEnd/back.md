@@ -69,6 +69,17 @@ e confirma com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
 - Quando todos enviam, a avaliação fica `completed` e recebe a nota com os pesos
   Gestor 50%, Pares 30% e Autoavaliação 20%.
 - As respostas de `GET /api/v1/assessment/360/` não expõem quem avaliou.
+- Cada participante vê o que falta responder em `GET /api/v1/assessment/360/pending`
+  e retoma suas respostas em `GET /api/v1/assessment/360/{assessment_id}/responses`.
+- O RH encerra uma avaliação parada em `POST /api/v1/assessment/360/{assessment_id}/close`.
+  Ela conclui com as respostas recebidas; sem nenhuma resposta, a API retorna `409`.
+- `GET /api/v1/assessment/360/{assessment_id}/results` traz a nota por perspectiva.
+  O RH pode consultar a qualquer momento; o avaliado, somente após a conclusão.
+- Com menos de 2 respostas de liderados, a média deles fica oculta. Com menos de 2
+  respostas de pares, todas as médias ficam ocultas, porque a do par poderia ser
+  calculada a partir da nota geral.
+
+No front-end, as telas ficam em `/assessments` e `/nine-box`.
 
 A liderança registra o potencial em `POST /api/v1/performance/potential/{employee_id}`.
 O colaborador ou o RH consulta `GET /api/v1/performance/nine-box/{employee_id}`, e o
