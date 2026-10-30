@@ -217,6 +217,14 @@ class Assessment360ResultsResponse(BaseModel):
     perspectives: list[AnonymousPerspectiveResult]
 
 
+class PendingAssessmentResponse(BaseModel):
+    assessment_id: str
+    employee_id: str
+    employee_name: str
+    feedback_type: FeedbackType
+    status: EvaluationStatus
+
+
 class EvaluationAnswerCreate(BaseModel):
     score_value: int = Field(
         ...,

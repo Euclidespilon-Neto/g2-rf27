@@ -8,7 +8,7 @@ from app.modules.people.models import Employee
 from app.shared.db import get_db
 from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
 
-from .models import Assessment360
+from .models import Assessment360, EvaluationAnswer, EvaluationSubmission
 from .schemas import (
     AnonymousPerspectiveResult,
     Assessment360ResultsResponse,
@@ -20,6 +20,7 @@ from .schemas import (
     EvaluationAnswerResponse,
     EvaluationSubmissionResponse,
     EvaluationSubmissionStatusResponse,
+    PendingAssessmentResponse,
 )
 
 from .service import (
@@ -206,6 +207,49 @@ async def list_assessments(
 
 
 @router.get(
+    "/pending",
+    response_model=list[PendingAssessmentResponse],
+)
+async def list_pending_assessments(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Lista as avaliações que o usuário ainda precisa responder."""
+
+    user_id = current_user["user_id"]
+    submitted_ids = {
+        assessment_id
+        for (assessment_id,) in db.query(
+            EvaluationSubmission.assessment_id
+        ).filter(EvaluationSubmission.evaluator_id == user_id)
+    }
+    assessments = (
+        db.query(Assessment360)
+        .filter(Assessment360.status != "completed")
+        .order_by(Assessment360.created_at.desc())
+        .all()
+    )
+
+    pending = []
+    for assessment in assessments:
+        participant = find_participant(assessment, user_id)
+        if participant is None or assessment.id in submitted_ids:
+            continue
+
+        employee = db.get(Employee, assessment.employee_id)
+        pending.append(
+            {
+                "assessment_id": assessment.id,
+                "employee_id": assessment.employee_id,
+                "employee_name": employee.full_name if employee else "",
+                "feedback_type": participant["feedback_type"],
+                "status": assessment.status,
+            }
+        )
+    return pending
+
+
+@router.get(
     "/{assessment_id}",
     response_model=Evaluation360Response,
 )
@@ -256,6 +300,29 @@ async def get_assessment_results(
         "score": assessment.score,
         "perspectives": consolidate_perspectives(stored_feedbacks(assessment)),
     }
+
+
+@router.get(
+    "/{assessment_id}/responses",
+    response_model=list[EvaluationAnswerResponse],
+)
+async def list_my_responses(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Lista as respostas do próprio participante, para retomar o preenchimento."""
+
+    assessment = get_assessment_or_404(db, assessment_id)
+    require_participant(assessment, current_user["user_id"])
+    return (
+        db.query(EvaluationAnswer)
+        .filter(
+            EvaluationAnswer.assessment_id == assessment_id,
+            EvaluationAnswer.evaluator_id == current_user["user_id"],
+        )
+        .all()
+    )
 
 
 @router.post(
