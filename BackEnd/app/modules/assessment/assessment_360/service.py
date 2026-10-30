@@ -233,6 +233,21 @@ def stored_feedbacks(assessment: Assessment360) -> list[Feedback360]:
     return [Feedback360(**feedback) for feedback in assessment.feedbacks]
 
 
+def complete_assessment(assessment: Assessment360) -> None:
+    """Conclui a avaliação com a nota das respostas recebidas."""
+
+    feedbacks = stored_feedbacks(assessment)
+    assessment.status = "completed"
+    assessment.score = (
+        calculate_360_score(
+            feedbacks,
+            FeedbackWeights(**assessment.feedback_weights),
+        )
+        if feedbacks
+        else None
+    )
+
+
 def record_submission(
     db: Session,
     assessment: Assessment360,
@@ -266,16 +281,7 @@ def record_submission(
             .count()
         )
         if submitted >= len(assessment.participants):
-            feedbacks = stored_feedbacks(assessment)
-            assessment.status = "completed"
-            assessment.score = (
-                calculate_360_score(
-                    feedbacks,
-                    FeedbackWeights(**assessment.feedback_weights),
-                )
-                if feedbacks
-                else None
-            )
+            complete_assessment(assessment)
 
         assessment.updated_at = datetime.utcnow()
         db.commit()

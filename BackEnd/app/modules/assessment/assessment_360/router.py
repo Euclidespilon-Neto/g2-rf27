@@ -25,6 +25,7 @@ from .schemas import (
 
 from .service import (
     build_feedback_from_answers,
+    complete_assessment,
     consolidate_perspectives,
     consolidate_subordinate_feedback,
     find_pending_required_questions,
@@ -323,6 +324,44 @@ async def list_my_responses(
         )
         .all()
     )
+
+
+@router.post(
+    "/{assessment_id}/close",
+    response_model=Evaluation360Response,
+)
+async def close_assessment(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_hr_user),
+):
+    """Encerra a avaliação com as respostas recebidas até o momento."""
+
+    assessment = get_assessment_or_404(db, assessment_id)
+    try:
+        db.refresh(assessment, with_for_update=True)
+        if assessment.status == "completed":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Avaliação já finalizada.",
+            )
+        if not assessment.feedbacks:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Nenhum participante enviou respostas.",
+            )
+
+        complete_assessment(assessment)
+        db.commit()
+        db.refresh(assessment)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao encerrar a avaliação.",
+        )
+
+    return assessment
 
 
 @router.post(
