@@ -207,7 +207,14 @@ class EvaluationSubmissionStatusResponse(BaseModel):
 class AnonymousPerspectiveResult(BaseModel):
     perspective: FeedbackType
     responses_count: int
-    average_score: float
+    average_score: float | None
+
+
+class Assessment360ResultsResponse(BaseModel):
+    assessment_id: str
+    status: EvaluationStatus
+    score: float | None
+    perspectives: list[AnonymousPerspectiveResult]
 
 
 class EvaluationAnswerCreate(BaseModel):

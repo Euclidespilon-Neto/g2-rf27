@@ -16,6 +16,11 @@ from .schemas import (
 )
 
 
+# Com menos respostas que isto, a média identificaria quem avaliou.
+MIN_ANONYMOUS_RESPONSES = 2
+ANONYMOUS_PERSPECTIVES = {FeedbackType.PEER, FeedbackType.SUBORDINATE}
+
+
 def calculate_feedback_score(feedback: Feedback360) -> float:
     """
     Calcula a média das competências avaliadas.
@@ -279,6 +284,48 @@ def record_submission(
     except SQLAlchemyError:
         db.rollback()
         raise
+
+
+def consolidate_perspectives(
+    feedbacks: List[Feedback360],
+) -> list[AnonymousPerspectiveResult]:
+    """Consolida a nota por perspectiva sem identificar os avaliadores."""
+
+    scores_by_perspective = {
+        perspective: [
+            calculate_feedback_score(feedback)
+            for feedback in feedbacks
+            if feedback.feedback_type == perspective
+        ]
+        for perspective in FeedbackType
+    }
+
+    # Pares têm peso na nota geral: com ela e as demais médias visíveis,
+    # a média de um único par poderia ser calculada de volta.
+    peer_count = len(scores_by_perspective[FeedbackType.PEER])
+    hide_all = 0 < peer_count < MIN_ANONYMOUS_RESPONSES
+
+    results = []
+    for perspective, scores in scores_by_perspective.items():
+        if not scores:
+            continue
+
+        is_hidden = hide_all or (
+            perspective in ANONYMOUS_PERSPECTIVES
+            and len(scores) < MIN_ANONYMOUS_RESPONSES
+        )
+        results.append(
+            AnonymousPerspectiveResult(
+                perspective=perspective,
+                responses_count=len(scores),
+                average_score=(
+                    None
+                    if is_hidden
+                    else round(sum(scores) / len(scores), 2)
+                ),
+            )
+        )
+    return results
 
 
 def consolidate_subordinate_feedback(

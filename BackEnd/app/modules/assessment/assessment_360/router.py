@@ -11,6 +11,7 @@ from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
 from .models import Assessment360
 from .schemas import (
     AnonymousPerspectiveResult,
+    Assessment360ResultsResponse,
     Evaluation360Create,
     Evaluation360Response,
     Feedback360,
@@ -23,9 +24,11 @@ from .schemas import (
 
 from .service import (
     build_feedback_from_answers,
+    consolidate_perspectives,
     consolidate_subordinate_feedback,
     find_pending_required_questions,
     get_evaluation_submission,
+    MIN_ANONYMOUS_RESPONSES,
     record_submission,
     save_or_update_likert_answer,
     stored_feedbacks,
@@ -220,6 +223,39 @@ async def get_assessment(
             detail="Você não tem permissão para consultar esta avaliação.",
         )
     return assessment
+
+
+@router.get(
+    "/{assessment_id}/results",
+    response_model=Assessment360ResultsResponse,
+)
+async def get_assessment_results(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Retorna a nota por perspectiva sem identificar os avaliadores."""
+
+    assessment = get_assessment_or_404(db, assessment_id)
+    is_evaluated = assessment.employee_id == current_user["user_id"]
+    if not is_hr(current_user) and not is_evaluated:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para consultar estes resultados.",
+        )
+
+    if not is_hr(current_user) and assessment.status != "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Os resultados ficam disponíveis após a conclusão.",
+        )
+
+    return {
+        "assessment_id": assessment.id,
+        "status": assessment.status,
+        "score": assessment.score,
+        "perspectives": consolidate_perspectives(stored_feedbacks(assessment)),
+    }
 
 
 @router.post(
@@ -420,4 +456,7 @@ async def get_subordinate_results(
     """
 
     assessment = get_assessment_or_404(db, assessment_id)
-    return consolidate_subordinate_feedback(stored_feedbacks(assessment))
+    result = consolidate_subordinate_feedback(stored_feedbacks(assessment))
+    if result.responses_count < MIN_ANONYMOUS_RESPONSES:
+        result.average_score = None
+    return result
