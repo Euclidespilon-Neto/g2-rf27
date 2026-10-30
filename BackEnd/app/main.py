@@ -13,9 +13,14 @@ import app.modules.attendance.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
 from app.modules.people.models import Employee
 from app.modules.assessment.assessment_360.models import (
+    Assessment360,
     EvaluationAnswer,
     EvaluationSubmission,
-    
+)
+from app.modules.assessment.likert_scale.models import (
+    LikertOption,
+    LikertScale,
+    Question,
 )
 import app.modules.goals.models
 from app.modules.attendance.models import AttendanceOccurrence
@@ -25,6 +30,9 @@ from app.modules.auth.router import router as auth_router
 from app.modules.people.router import router as people_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
+)
+from app.modules.assessment.likert_scale.router import (
+    router as likert_router
 )
 
 from app.modules.assistant.router import router as assistant_router
@@ -48,6 +56,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
+app.include_router(likert_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(pops_router, prefix="/api/v1")
 app.include_router(goals_router, prefix="/api/v1")
@@ -56,16 +65,19 @@ app.include_router(attendance_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
+    Employee.__table__.create(bind=engine, checkfirst=True)
+
     with engine.begin() as connection:
         connection.exec_driver_sql(
             "ALTER TABLE employees "
             "ADD COLUMN IF NOT EXISTS monthly_working_hours FLOAT"
         )
         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
-    
-        
-   
-    Employee.__table__.create(bind=engine, checkfirst=True)
+
+    LikertScale.__table__.create(bind=engine, checkfirst=True)
+    Question.__table__.create(bind=engine, checkfirst=True)
+    LikertOption.__table__.create(bind=engine, checkfirst=True)
+    Assessment360.__table__.create(bind=engine, checkfirst=True)
     EvaluationAnswer.__table__.create(bind=engine, checkfirst=True)
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
