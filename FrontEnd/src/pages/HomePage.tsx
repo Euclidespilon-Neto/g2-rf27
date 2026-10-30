@@ -364,7 +364,9 @@ useEffect(() => {
               {evaluationSummary.completed}
             </strong>
             <span className="home__metric-foot">
-              Concluídas de {evaluationSummary.total} abertas
+              {evaluationSummary.total === 0
+                ? "Nenhuma avaliação aberta"
+                : `${evaluationSummary.completed} de ${evaluationSummary.total} concluídas`}
             </span>
           </Card>
 
