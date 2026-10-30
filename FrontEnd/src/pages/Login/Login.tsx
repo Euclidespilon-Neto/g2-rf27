@@ -68,57 +68,60 @@ export function Login() {
           </div>
 
           <form className="login-form" onSubmit={handleSubmit} noValidate>
-            <div className="login-form__field">
-              <label className="login-form__label" htmlFor="login-email">
-                E-mail
-              </label>
-              <input
-                autoComplete="username"
-                className="login-form__input"
-                id="login-email"
-                name="email"
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                type="email"
-                value={email}
-                aria-describedby={error ? "login-error" : undefined}
-                aria-invalid={Boolean(error)}
-              />
-            </div>
-
-            <div className="login-form__field">
-              <label className="login-form__label" htmlFor="login-password">
-                Senha
-              </label>
-              <div className="login-form__password">
+            <fieldset className="login-form__fieldset" disabled={isSubmitting}>
+              <div className="login-form__field">
+                <label className="login-form__label" htmlFor="login-email">
+                  E-mail
+                </label>
                 <input
-                  autoComplete="current-password"
+                  autoComplete="username"
                   className="login-form__input"
-                  id="login-password"
-                  name="password"
-                  onChange={(event) => setPassword(event.target.value)}
+                  id="login-email"
+                  name="email"
+                  onChange={(event) => setEmail(event.target.value)}
                   required
-                  type={isPasswordVisible ? "text" : "password"}
-                  value={password}
+                  type="email"
+                  value={email}
                   aria-describedby={error ? "login-error" : undefined}
                   aria-invalid={Boolean(error)}
                 />
-                <button
-                  aria-label={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
-                  className="login-form__visibility"
-                  onClick={() => setIsPasswordVisible((visible) => !visible)}
-                  type="button"
-                >
-                  {isPasswordVisible ? "Ocultar" : "Mostrar"}
-                </button>
               </div>
-            </div>
 
-            <div className="login-form__options">
-              <Text variant="secondary" className="login-form__forgot">
-                Esqueci minha senha
-              </Text>
-            </div>
+              <div className="login-form__field">
+                <label className="login-form__label" htmlFor="login-password">
+                  Senha
+                </label>
+                <div className="login-form__password">
+                  <input
+                    autoComplete="current-password"
+                    className="login-form__input"
+                    id="login-password"
+                    name="password"
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    type={isPasswordVisible ? "text" : "password"}
+                    value={password}
+                    aria-describedby={error ? "login-error" : undefined}
+                    aria-invalid={Boolean(error)}
+                  />
+                  <button
+                    aria-label={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
+                    className="login-form__visibility"
+                    onClick={() => setIsPasswordVisible((visible) => !visible)}
+                    type="button"
+                  >
+                    {isPasswordVisible ? "Ocultar" : "Mostrar"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="login-form__options">
+                <Text variant="secondary" className="login-form__forgot">
+                  Esqueci minha senha
+                </Text>
+              </div>
+
+            </fieldset>
 
             {error && (
               <p className="login-form__error" id="login-error" role="alert">
@@ -126,7 +129,15 @@ export function Login() {
               </p>
             )}
 
-            <Button className="login-form__submit" disabled={isSubmitting} type="submit">
+            <Button
+              className="login-form__submit"
+              disabled={isSubmitting}
+              type="submit"
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting && (
+                <span className="login-form__spinner" aria-hidden="true" />
+              )}
               {isSubmitting ? "Entrando..." : "Entrar"}
             </Button>
           </form>
