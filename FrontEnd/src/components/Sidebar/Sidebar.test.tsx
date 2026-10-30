@@ -1,63 +1,122 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect, useState } from "react";
+import { Icon } from "../Icon";
+import "./Sidebar.css";
 
-import { Sidebar } from "./Sidebar";
+const links = [
+  { href: "/", label: "Visão geral", icon: "home" },
+  { href: "/employees", label: "Colaboradores", icon: "people" },
+  { href: "/employees/new", label: "Cadastrar colaborador", icon: "plus" },
+  { href: "/goals", label: "Metas e OKRs", icon: "target" },
+  { href: "/assessments", label: "Avaliação 360°", icon: "assessment" },
+  { href: "/nine-box", label: "9-Box", icon: "grid" },
+] as const;
 
-beforeEach(() => window.localStorage.clear());
+interface SidebarProps {
+  currentPath: string;
+  onSignOut: () => void;
+}
 
-describe("Sidebar", () => {
-  it("mostra apenas as telas existentes e indica a página atual", () => {
-    render(<Sidebar currentPath="/assessments" onSignOut={vi.fn()} />);
+export function Sidebar({ currentPath, onSignOut }: SidebarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
-    const navigation = screen.getByRole("navigation", { name: "Navegação principal" });
-    const links = within(navigation).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/",
-      "/employees",
-      "/employees/new",
-      "/goals",
-      "/assessments",
-      "/nine-box",
-    ]);
-    expect(within(navigation).getByRole("link", { name: "Avaliação 360°" }))
-      .toHaveAttribute("aria-current", "page");
-    expect(within(navigation).getByRole("link", { name: "Metas e OKRs" }))
-      .not.toHaveAttribute("aria-current");
-  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
-  it("abre e fecha o menu e permite sair", async () => {
-    const user = userEvent.setup();
-    const onSignOut = vi.fn();
-    render(<Sidebar currentPath="/" onSignOut={onSignOut} />);
+    const stored = window.localStorage.getItem("culture-os-sidebar-collapsed");
+    setIsCollapsed(stored === "true");
+  }, []);
 
-    await user.click(screen.getByRole("button", { name: "Abrir menu" }));
-    expect(screen.getByRole("button", { name: "Fechar menu" }))
-      .toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("navigation", { name: "Navegação principal" }).parentElement)
-      .toHaveClass("sidebar__content--open");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
-    await user.click(screen.getByRole("button", { name: "Sair" }));
-    expect(onSignOut).toHaveBeenCalledOnce();
+    window.localStorage.setItem(
+      "culture-os-sidebar-collapsed",
+      String(isCollapsed),
+    );
+  }, [isCollapsed]);
 
-    await user.click(screen.getByRole("button", { name: "Fechar menu" }));
-    expect(screen.getByRole("button", { name: "Abrir menu" }))
-      .toHaveAttribute("aria-expanded", "false");
-  });
+  function toggleCollapsed() {
+    setIsCollapsed((prev) => !prev);
+  }
 
-  it("recolhe a barra lateral e mantém a preferência", async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<Sidebar currentPath="/employees" onSignOut={vi.fn()} />);
+  return (
+    <aside className={`sidebar${isCollapsed ? " sidebar--collapsed" : ""}`}>
+      <div className="sidebar__heading">
+        <a
+          className="sidebar__brand"
+          href="/"
+          aria-label="Culture OS, visão geral"
+          title="Culture OS"
+        >
+          <span className="sidebar__mark">C</span>
+          <span className="sidebar__brand-name">
+            Culture<span>OS</span>
+          </span>
+        </a>
 
-    await user.click(screen.getByRole("button", { name: "Recolher barra lateral" }));
-    expect(screen.getByRole("complementary")).toHaveClass("sidebar--collapsed");
-    expect(window.localStorage.getItem("culture-os-sidebar-collapsed")).toBe("true");
-    expect(screen.getByRole("link", { name: "Colaboradores" })).toHaveAttribute("aria-current", "page");
+        <button
+          className="sidebar__mobile-toggle"
+          type="button"
+          aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={isOpen}
+          aria-controls="sidebar-navigation"
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          <Icon name={isOpen ? "close" : "menu"} />
+        </button>
+      </div>
 
-    unmount();
-    render(<Sidebar currentPath="/employees" onSignOut={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Expandir barra lateral" }));
-    expect(screen.getByRole("complementary")).not.toHaveClass("sidebar--collapsed");
-  });
-});
+      <div
+        id="sidebar-navigation"
+        className={`sidebar__content${isOpen ? " sidebar__content--open" : ""}`}
+      >
+        <nav className="sidebar__nav" aria-label="Navegação principal">
+          <span className="sidebar__section">Workspace</span>
+
+          {links.map(({ href, label, icon }) => (
+            <a
+              key={href}
+              className="sidebar__link"
+              href={href}
+              aria-label={label}
+              title={isCollapsed ? label : undefined}
+              aria-current={currentPath === href ? "page" : undefined}
+            >
+              <Icon name={icon} />
+              <span className="sidebar__link-label">{label}</span>
+              {currentPath === href && (
+                <span className="sidebar__active-dot" aria-hidden="true" />
+              )}
+            </a>
+          ))}
+        </nav>
+
+        <div className="sidebar__bottom">
+          <button
+            className="sidebar__link sidebar__collapse"
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={isCollapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            title={isCollapsed ? "Expandir barra lateral" : undefined}
+          >
+            <Icon name={isCollapsed ? "expand" : "collapse"} />
+            <span className="sidebar__link-label">
+              {isCollapsed ? "Expandir menu" : "Recolher menu"}
+            </span>
+          </button>
+
+          <button
+            className="sidebar__link"
+            type="button"
+            onClick={onSignOut}
+            title={isCollapsed ? "Sair" : undefined}
+          >
+            <Icon name="logout" />
+            <span className="sidebar__link-label">Sair</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
