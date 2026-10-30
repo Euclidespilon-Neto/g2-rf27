@@ -89,6 +89,8 @@
 :root[data-theme="dark"] .goal-card__progress { background: var(--color-border); }
 :root[data-theme="dark"] .goal-card__progress span { background: #78c2a4; }
 :root[data-theme="dark"] .employee-create__actions button { color: #fff; background: #286a55; }
+:root[data-theme="dark"] .employees-page__new { color: #fff; background: #286a55; }
+:root[data-theme="dark"] .employees-page__status--active { color: #b6edcf; background: #245447; }
 :root[data-theme="dark"] .login-form__error { color: #ffb4ba; }
 
 * {

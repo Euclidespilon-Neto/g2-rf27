@@ -15,6 +15,7 @@ import { Login } from "./pages/Login/Login";
 import { redirectTo } from "./routing/navigation";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
+import { EmployeesPage } from "./pages/EmployeesPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { AssessmentsPage } from "./pages/AssessmentsPage";
 import { NineBoxPage } from "./pages/NineBoxPage";
@@ -23,6 +24,7 @@ function App() {
   const { isAuthenticated, signOut } = useAuth();
   const currentPath = window.location.pathname;
   const isLoginRoute = currentPath === "/login";
+  const isEmployeesRoute = currentPath === "/employees";
   const isEmployeeCreateRoute = currentPath === "/employees/new";
   const isGoalsRoute = currentPath === "/goals";
   const isAssessmentsRoute = currentPath === "/assessments";
@@ -121,7 +123,9 @@ function App() {
       </div>
     );
   }
-  const page = isEmployeeCreateRoute ? (
+  const page = isEmployeesRoute ? (
+    <EmployeesPage />
+  ) : isEmployeeCreateRoute ? (
     <EmployeeCreatePage />
   ) : isGoalsRoute ? (
     <GoalsPage />
@@ -133,7 +137,8 @@ function App() {
     <HomePage />
   );
 
-  const pageTitle = isEmployeeCreateRoute ? "Cadastrar colaborador"
+  const pageTitle = isEmployeesRoute ? "Colaboradores"
+    : isEmployeeCreateRoute ? "Cadastrar colaborador"
     : isGoalsRoute ? "Metas e OKRs"
     : isAssessmentsRoute ? "Avaliação 360°"
     : isNineBoxRoute ? "9-Box" : "Visão geral";
