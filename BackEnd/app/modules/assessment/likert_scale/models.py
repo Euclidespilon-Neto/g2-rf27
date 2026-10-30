@@ -43,6 +43,7 @@ class Question(Base):
     description = Column(Text, nullable=True) # Explicação adicional para quem vai responder
     category = Column(String, nullable=True) # Ex: "Liderança", "Reconhecimento", "Bem-estar"
     is_active = Column(Boolean, default=True)
+    is_required = Column(Boolean, default=True, nullable=False)
 
     # Vínculo com a Escala Likert
     likert_scale_id = Column(String, ForeignKey("likert_scales.id"), nullable=False)

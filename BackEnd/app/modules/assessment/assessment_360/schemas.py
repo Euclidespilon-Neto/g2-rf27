@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class FeedbackType(str, Enum):
@@ -119,10 +119,28 @@ class PDCAPlan(BaseModel):
     )
 
 
+class Participant360(BaseModel):
+    evaluator_id: str = Field(
+        ...,
+        min_length=1,
+        example="employee-456",
+    )
+
+    feedback_type: FeedbackType = Field(
+        ...,
+        example=FeedbackType.MANAGER,
+    )
+
+
 class Evaluation360Create(BaseModel):
     employee_id: str = Field(
         ...,
         example="employee-123",
+    )
+
+    participants: list[Participant360] = Field(
+        ...,
+        min_length=1,
     )
 
     objectives: list[str] = Field(
@@ -133,8 +151,25 @@ class Evaluation360Create(BaseModel):
         ],
     )
 
+    @model_validator(mode="after")
+    def validate_participants(self):
+        evaluators = [item.evaluator_id for item in self.participants]
+        if len(set(evaluators)) != len(evaluators):
+            raise ValueError("Cada participante pode aparecer apenas uma vez.")
+
+        for participant in self.participants:
+            is_self_type = participant.feedback_type == FeedbackType.SELF
+            is_employee = participant.evaluator_id == self.employee_id
+            if is_self_type != is_employee:
+                raise ValueError(
+                    "A autoavaliação é feita somente pelo próprio colaborador."
+                )
+        return self
+
 
 class Evaluation360Response(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
 
     employee_id: str
@@ -144,10 +179,6 @@ class Evaluation360Response(BaseModel):
     pdca: PDCAPlan
 
     feedback_weights: FeedbackWeights
-
-    feedbacks: list[Feedback360] = Field(
-        default_factory=list,
-    )
 
     score: float | None = Field(
         None,

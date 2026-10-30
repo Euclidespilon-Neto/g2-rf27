@@ -4,6 +4,8 @@ import uuid
 from sqlalchemy import (
     Column,
     DateTime,
+    Float,
+    ForeignKey,
     Integer,
     String,
     UniqueConstraint,
@@ -11,6 +13,45 @@ from sqlalchemy import (
 )
 
 from app.shared.db import Base
+
+
+class Assessment360(Base):
+    """Ciclo de Avaliação 360° de um colaborador."""
+
+    __tablename__ = "evaluation_360_assessments"
+
+    id = Column(
+        String,
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+
+    employee_id = Column(
+        String,
+        ForeignKey("employees.id"),
+        nullable=False,
+        index=True,
+    )
+
+    status = Column(String(20), default="planning", nullable=False)
+    pdca = Column(JSON, nullable=False)
+    feedback_weights = Column(JSON, nullable=False)
+    participants = Column(JSON, nullable=False)
+    feedbacks = Column(JSON, default=list, nullable=False)
+    score = Column(Float, nullable=True)
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
 
 
 class EvaluationAnswer(Base):

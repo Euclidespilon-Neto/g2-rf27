@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional, List
+from typing import Literal, Optional, List
 
 # --- AUDITORIA ---
 class AuditUserResponse(BaseModel):
@@ -14,8 +14,9 @@ class AuditUserResponse(BaseModel):
 # --- SCHEMAS DE ESCALA LIKERT ---
 class LikertScaleCreate(BaseModel):
     name: str = Field(..., example="Escala Concordância 5 Pontos")
-    min_score: int = Field(1, example=1)
-    max_score: int = Field(5, example=5)
+    # O cálculo da Avaliação 360° converte a escala de 1 a 5 em percentual.
+    min_score: Literal[1] = Field(1, example=1)
+    max_score: Literal[5] = Field(5, example=5)
     min_label: str = Field("Discordo Totalmente", example="Discordo Totalmente")
     max_label: str = Field("Concordo Totalmente", example="Concordo Totalmente")
 
