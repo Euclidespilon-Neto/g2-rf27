@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BackEnd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: BackEnd/requirements.txt
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Testes
+        run: python -m unittest discover -s tests
+        env:
+          PYTHONPATH: .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FrontEnd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: FrontEnd/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      # Cada verificação roda mesmo se a anterior falhar, para o PR mostrar todas.
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Testes
+        if: ${{ !cancelled() }}
+        run: npm test
