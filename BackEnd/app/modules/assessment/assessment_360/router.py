@@ -1,16 +1,16 @@
 from datetime import datetime
-import uuid
-
-
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.shared.db import get_db
-from app.shared.dependencies import get_current_user
+from app.modules.assessment.likert_scale.models import Question
 from app.modules.assessment.likert_scale.router import fake_questions_db
+from app.modules.people.models import Employee
+from app.shared.db import get_db
+from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
 
+from .models import Assessment360
 from .schemas import (
     AnonymousPerspectiveResult,
     Evaluation360Create,
@@ -24,12 +24,14 @@ from .schemas import (
 )
 
 from .service import (
-    calculate_360_score,
-    save_or_update_likert_answer,
+    build_feedback_from_answers,
     consolidate_subordinate_feedback,
+    create_evaluation_submission,
     find_pending_required_questions,
     get_evaluation_submission,
-    create_evaluation_submission,
+    record_submission,
+    save_or_update_likert_answer,
+    stored_feedbacks,
 )
 
 
@@ -38,10 +40,97 @@ router = APIRouter(
     tags=["Avaliação 360°"],
 )
 
-
 # Banco temporário enquanto não temos banco de dados
 fake_assessments_db = []
 
+
+def is_hr(current_user: dict) -> bool:
+    return str(current_user.get("role", "")).lower() in HR_ROLES
+
+
+def get_assessment_or_404(db: Session, assessment_id: str) -> Assessment360:
+    assessment = db.get(Assessment360, assessment_id)
+    if assessment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Avaliação 360° não encontrada.",
+        )
+    return assessment
+
+
+def find_participant(assessment: Assessment360, user_id: str) -> dict | None:
+    return next(
+        (
+            participant
+            for participant in assessment.participants
+            if participant["evaluator_id"] == user_id
+        ),
+        None,
+    )
+
+
+def require_participant(assessment: Assessment360, user_id: str) -> dict:
+    participant = find_participant(assessment, user_id)
+    if participant is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não participa desta avaliação.",
+        )
+    return participant
+
+
+def can_view(assessment: Assessment360, current_user: dict) -> bool:
+    user_id = current_user["user_id"]
+    return (
+        is_hr(current_user)
+        or assessment.employee_id == user_id
+        or find_participant(assessment, user_id) is not None
+    )
+
+
+def submit(
+    db: Session,
+    assessment: Assessment360,
+    evaluator_id: str,
+    feedback: Feedback360 | None,
+):
+    try:
+        return record_submission(db, assessment, evaluator_id, feedback)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já enviada por este participante.",
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao enviar a avaliação.",
+        )
+
+
+def ensure_can_submit(
+    db: Session,
+    assessment: Assessment360,
+    evaluator_id: str,
+):
+    if assessment.status == "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já finalizada.",
+        )
+
+    try:
+        submitted = get_evaluation_submission(db, assessment.id, evaluator_id)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro ao consultar o envio da avaliação.",
+        )
+    if submitted:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Avaliação já enviada por este participante.",
+        )
 
 
 @router.post(
@@ -52,27 +141,39 @@ fake_assessments_db = []
 async def create_assessment(
     payload: Evaluation360Create,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_hr_user),
 ):
     """Cria e persiste uma avaliação 360°."""
 
-    now = datetime.utcnow()
-    weights = FeedbackWeights().model_dump()
+    expected_ids = {
+        payload.employee_id,
+        *(item.evaluator_id for item in payload.participants),
+    }
+    found_ids = {
+        employee_id
+        for (employee_id,) in db.query(Employee.id).filter(
+            Employee.id.in_(expected_ids)
+        )
+    }
+    if found_ids != expected_ids:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Colaborador ou participante não encontrado.",
+        )
 
     assessment = Assessment360(
-        id=str(uuid.uuid4()),
         employee_id=payload.employee_id,
         status="planning",
-        objectives=payload.objectives,
         pdca={
             "current_stage": "plan",
             "objectives": payload.objectives,
             "development_actions": [],
         },
-        feedback_weights=weights,
+        feedback_weights=FeedbackWeights().model_dump(),
+        participants=[
+            item.model_dump(mode="json") for item in payload.participants
+        ],
         feedbacks=[],
-        score=None,
-        created_at=now,
-        updated_at=now,
     )
 
     try:
@@ -86,19 +187,25 @@ async def create_assessment(
             detail="Erro ao salvar a avaliação 360°.",
         )
 
-    return {
-        "id": assessment.id,
-        "employee_id": assessment.employee_id,
-        "status": assessment.status,
-        "pdca": assessment.pdca,
-        "feedback_weights": assessment.feedback_weights,
-        "feedbacks": assessment.feedbacks,
-        "score": assessment.score,
-        "created_at": assessment.created_at,
-        "updated_at": assessment.updated_at,
-    }
+    return assessment
 
 
+@router.get(
+    "/",
+    response_model=list[Evaluation360Response],
+)
+async def list_assessments(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Lista as avaliações que o usuário pode consultar."""
+
+    assessments = (
+        db.query(Assessment360)
+        .order_by(Assessment360.created_at.desc())
+        .all()
+    )
+    return [item for item in assessments if can_view(item, current_user)]
 
 
 @router.get(
@@ -108,33 +215,17 @@ async def create_assessment(
 async def get_assessment(
     assessment_id: str,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Busca uma avaliação 360° persistida no PostgreSQL."""
 
-    assessment = (
-        db.query(Assessment360)
-        .filter(Assessment360.id == assessment_id)
-        .first()
-    )
-
-    if assessment is None:
+    assessment = get_assessment_or_404(db, assessment_id)
+    if not can_view(assessment, current_user):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para consultar esta avaliação.",
         )
-
-    return {
-        "id": assessment.id,
-        "employee_id": assessment.employee_id,
-        "status": assessment.status,
-        "pdca": assessment.pdca,
-        "feedback_weights": assessment.feedback_weights,
-        "feedbacks": assessment.feedbacks,
-        "score": assessment.score,
-        "created_at": assessment.created_at,
-        "updated_at": assessment.updated_at,
-    }
-
+    return assessment
 
 
 @router.post(
@@ -144,43 +235,28 @@ async def get_assessment(
 async def add_feedback(
     assessment_id: str,
     payload: Feedback360,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """
-    Adiciona um feedback à avaliação 360°.
+    Envia o feedback do participante à avaliação 360°.
+
+    O avaliador e a perspectiva vêm do cadastro da avaliação,
+    não do corpo da requisição.
     """
 
-    assessment = next(
-        (
-            item
-            for item in fake_assessments_db
-            if item["id"] == assessment_id
-        ),
-        None,
+    assessment = get_assessment_or_404(db, assessment_id)
+    evaluator_id = current_user["user_id"]
+    participant = require_participant(assessment, evaluator_id)
+    ensure_can_submit(db, assessment, evaluator_id)
+
+    feedback = payload.model_copy(
+        update={
+            "evaluator_id": evaluator_id,
+            "feedback_type": participant["feedback_type"],
+        }
     )
-
-    if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
-        )
-
-    assessment["feedbacks"].append(
-        payload.model_dump()
-    )
-
-    assessment["score"] = calculate_360_score(
-        feedbacks=[
-            Feedback360(**feedback)
-            for feedback in assessment["feedbacks"]
-        ],
-        weights=FeedbackWeights(
-            **assessment["feedback_weights"]
-        ),
-    )
-
-    assessment["status"] = "in_progress"
-    assessment["updated_at"] = datetime.now()
-
+    submit(db, assessment, evaluator_id, feedback)
     return assessment
 
 
