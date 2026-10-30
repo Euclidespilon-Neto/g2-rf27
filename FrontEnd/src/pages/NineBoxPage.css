@@ -1,0 +1,66 @@
+.nine-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.nine-box__axis {
+  grid-column: 2;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.nine-box__axis--y {
+  grid-column: 1;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.nine-box__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nine-box__cell {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.nine-box__cell span {
+  display: grid;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.nine-box__cell small {
+  color: #64748b;
+}
+
+.nine-box__missing {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nine-box__missing li {
+  display: grid;
+  gap: 2px;
+}
+
+.nine-box__missing span {
+  color: #64748b;
+  font-size: 14px;
+}

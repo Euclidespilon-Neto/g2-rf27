@@ -1,89 +1,26 @@
-import asyncio
 import unittest
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from assessment_support import AssessmentApiTestCase
 
-from app.main import app
 from app.modules.assessment.assessment_360.models import (
     EvaluationAnswer,
     EvaluationSubmission,
 )
-from app.modules.assessment.assessment_360.router import fake_assessments_db
-from app.modules.assessment.likert_scale.router import (
-    create_question,
-    fake_questions_db,
-)
-from app.modules.assessment.likert_scale.schemas import QuestionCreate
-from app.shared.db import get_db
-from app.shared.dependencies import get_current_user
+from app.modules.assessment.likert_scale.models import Question
 
 
-class TestUS03RequiredAnswers(unittest.TestCase):
+class TestUS03RequiredAnswers(AssessmentApiTestCase):
     def setUp(self):
-        self.engine = create_engine(
-            "sqlite://",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
+        super().setUp()
+        self.add_employees("employee-1", "evaluator-1", "evaluator-2")
+        self.assessment = self.create_assessment(
+            "employee-1",
+            {"evaluator-1": "peer", "evaluator-2": "peer"},
         )
-        EvaluationAnswer.__table__.create(bind=self.engine)
-        EvaluationSubmission.__table__.create(bind=self.engine)
-        self.session_factory = sessionmaker(bind=self.engine)
-
-        def override_get_db():
-            with self.session_factory() as db:
-                yield db
-
-        async def override_get_current_user():
-            return {"user_id": "evaluator-1"}
-
-        self.previous_db_override = app.dependency_overrides.get(get_db)
-        self.previous_user_override = app.dependency_overrides.get(get_current_user)
-        app.dependency_overrides[get_db] = override_get_db
-        app.dependency_overrides[get_current_user] = override_get_current_user
-        self.client = TestClient(app)
-
-        fake_assessments_db.clear()
-        fake_questions_db.clear()
-        self.assessment = self.client.post(
-            "/api/v1/assessment/360/",
-            json={"employee_id": "employee-1"},
-        ).json()
         self.base_url = f"/api/v1/assessment/360/{self.assessment['id']}"
-        fake_questions_db.extend(
-            [
-                {
-                    "id": "question-1",
-                    "title": "Comunicação",
-                    "is_active": True,
-                    "is_required": True,
-                    "options": [{"score_value": value} for value in range(1, 6)],
-                },
-                {
-                    "id": "question-2",
-                    "title": "Colaboração",
-                    "is_active": True,
-                    "is_required": True,
-                    "options": [{"score_value": value} for value in range(1, 6)],
-                },
-            ]
-        )
-
-    def tearDown(self):
-        self.client.close()
-        for dependency, previous in (
-            (get_db, self.previous_db_override),
-            (get_current_user, self.previous_user_override),
-        ):
-            if previous is None:
-                app.dependency_overrides.pop(dependency, None)
-            else:
-                app.dependency_overrides[dependency] = previous
-        fake_assessments_db.clear()
-        fake_questions_db.clear()
-        self.engine.dispose()
+        self.add_question("question-1", "Comunicação")
+        self.add_question("question-2", "Colaboração")
+        self.login("evaluator-1")
 
     def answer(self, question_id):
         return self.client.put(
@@ -149,7 +86,7 @@ class TestUS03RequiredAnswers(unittest.TestCase):
         self.assertEqual(complete.json()["assessment_id"], self.assessment["id"])
         self.assertEqual(
             self.client.get(self.base_url).json()["status"],
-            "planning",
+            "in_progress",
         )
         with self.session_factory() as db:
             self.assertIsNotNone(
@@ -158,10 +95,7 @@ class TestUS03RequiredAnswers(unittest.TestCase):
         self.assertEqual(self.answer("question-1").status_code, 409)
         self.assertEqual(self.finalize().status_code, 409)
 
-        async def other_participant():
-            return {"user_id": "evaluator-2"}
-
-        app.dependency_overrides[get_current_user] = other_participant
+        self.login("evaluator-2")
         self.assertEqual(self.answer("question-1").status_code, 200)
         self.assertEqual(self.finalize().status_code, 422)
         self.assertEqual(self.answer("question-2").status_code, 200)
@@ -172,32 +106,30 @@ class TestUS03RequiredAnswers(unittest.TestCase):
             )
 
     def test_optional_and_inactive_questions_do_not_block_submission(self):
-        fake_questions_db[1]["is_required"] = False
-        fake_questions_db.append(
-            {
-                "id": "question-3",
-                "title": "Inativa",
-                "is_active": False,
-                "is_required": True,
-            }
-        )
+        with self.session_factory() as db:
+            db.get(Question, "question-2").is_required = False
+            db.commit()
+        self.add_question("question-3", "Inativa", is_active=False)
 
         self.assertEqual(self.answer("question-1").status_code, 200)
         self.assertEqual(self.finalize().status_code, 200)
 
     def test_new_question_can_be_explicitly_optional(self):
-        question = asyncio.run(
-            create_question(
-                QuestionCreate(
-                    title="Comentário adicional",
-                    likert_scale_id="scale-1",
-                    is_required=False,
-                ),
-                current_user={"user_id": "admin"},
-            )
+        self.add_employees("hr-1")
+        self.login("hr-1", "admin")
+        self.add_question("question-3", "Base")
+
+        response = self.client.post(
+            "/api/v1/surveys/questions",
+            json={
+                "title": "Comentário adicional",
+                "likert_scale_id": "scale-1",
+                "is_required": False,
+            },
         )
 
-        self.assertFalse(question["is_required"])
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertFalse(response.json()["is_required"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { loadEvaluationSummary } from "../api/assessments";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { Button, Card, Footer, Header, Text } from "../components";
@@ -73,6 +74,11 @@ export function HomePage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loadingPeople, setLoadingPeople] = useState(true);
   const [peopleError, setPeopleError] = useState("");
+  const [evaluationSummary, setEvaluationSummary] = useState({
+    total: 0,
+    completed: 0,
+    positioned: 0,
+  });
 
   const [p2, setP2] = useState<P2Performance | null>(null);
   const [loadingP2, setLoadingP2] = useState(true);
@@ -224,6 +230,22 @@ useEffect(() => {
 
  
 
+  useEffect(() => {
+    let isActive = true;
+
+    loadEvaluationSummary()
+      .then((summary) => {
+        if (isActive) {
+          setEvaluationSummary(summary);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
   return (
     <div className="app home">
       <Header title="Visão geral" actionLabel="Sair" onAction={signOut} />
@@ -338,9 +360,11 @@ useEffect(() => {
               <span aria-hidden="true">◇</span>
             </span>
             <Text variant="secondary">Avaliações 360°</Text>
-            <strong className="home__metric-value">0</strong>
+            <strong className="home__metric-value">
+              {evaluationSummary.completed}
+            </strong>
             <span className="home__metric-foot">
-              Nenhum indicador consolidado
+              Concluídas de {evaluationSummary.total} abertas
             </span>
           </Card>
 
@@ -349,9 +373,11 @@ useEffect(() => {
               <span aria-hidden="true">▦</span>
             </span>
             <Text variant="secondary">Resultados 9-Box</Text>
-            <strong className="home__metric-value">0</strong>
+            <strong className="home__metric-value">
+              {evaluationSummary.positioned}
+            </strong>
             <span className="home__metric-foot">
-              Sem resultados consolidados
+              Colaboradores posicionados
             </span>
           </Card>
         </section>
@@ -380,6 +406,18 @@ useEffect(() => {
       <span aria-hidden="true">◎</span>
       <strong>Metas e OKRs</strong>
       <small>Cadastrar metas e acompanhar entregas técnicas</small>
+    </a>
+
+    <a className="home__quick-action" href="/assessments">
+      <span aria-hidden="true">◇</span>
+      <strong>Avaliação 360°</strong>
+      <small>Responder avaliações e acompanhar resultados</small>
+    </a>
+
+    <a className="home__quick-action" href="/nine-box">
+      <span aria-hidden="true">▦</span>
+      <strong>9-Box</strong>
+      <small>Cruzar desempenho e potencial</small>
     </a>
   </div>
 </section>

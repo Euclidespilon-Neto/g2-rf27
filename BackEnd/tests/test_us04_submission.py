@@ -1,76 +1,22 @@
 import unittest
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from assessment_support import AssessmentApiTestCase
 
-from app.main import app
-from app.modules.assessment.assessment_360.models import (
-    EvaluationAnswer,
-    EvaluationSubmission,
-)
-from app.modules.assessment.assessment_360.router import fake_assessments_db
-from app.modules.assessment.likert_scale.router import fake_questions_db
-from app.shared.db import get_db
-from app.shared.dependencies import get_current_user
+from app.modules.assessment.assessment_360.models import EvaluationSubmission
 
 
-class TestUS04Submission(unittest.TestCase):
+class TestUS04Submission(AssessmentApiTestCase):
     def setUp(self):
-        self.engine = create_engine(
-            "sqlite://",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
+        super().setUp()
+        self.add_employees("employee-1", "evaluator-1", "evaluator-2")
+        assessment = self.create_assessment(
+            "employee-1",
+            {"evaluator-1": "peer", "evaluator-2": "peer"},
         )
-        EvaluationAnswer.__table__.create(bind=self.engine)
-        EvaluationSubmission.__table__.create(bind=self.engine)
-        self.session_factory = sessionmaker(bind=self.engine)
-
-        def override_get_db():
-            with self.session_factory() as db:
-                yield db
-
-        async def override_get_current_user():
-            return {"user_id": "evaluator-1"}
-
-        self.previous_db_override = app.dependency_overrides.get(get_db)
-        self.previous_user_override = app.dependency_overrides.get(get_current_user)
-        app.dependency_overrides[get_db] = override_get_db
-        app.dependency_overrides[get_current_user] = override_get_current_user
-        self.client = TestClient(app)
-
-        fake_assessments_db.clear()
-        fake_questions_db.clear()
-        assessment = self.client.post(
-            "/api/v1/assessment/360/",
-            json={"employee_id": "employee-1"},
-        ).json()
         self.assessment_id = assessment["id"]
         self.base_url = f"/api/v1/assessment/360/{self.assessment_id}"
-        fake_questions_db.append(
-            {
-                "id": "question-1",
-                "title": "Comunicação",
-                "is_active": True,
-                "is_required": True,
-                "options": [{"score_value": value} for value in range(1, 6)],
-            }
-        )
-
-    def tearDown(self):
-        self.client.close()
-        for dependency, previous in (
-            (get_db, self.previous_db_override),
-            (get_current_user, self.previous_user_override),
-        ):
-            if previous is None:
-                app.dependency_overrides.pop(dependency, None)
-            else:
-                app.dependency_overrides[dependency] = previous
-        fake_assessments_db.clear()
-        fake_questions_db.clear()
-        self.engine.dispose()
+        self.add_question("question-1", "Comunicação")
+        self.login("evaluator-1")
 
     def submit(self):
         return self.client.post(f"{self.base_url}/finalize")
@@ -128,10 +74,7 @@ class TestUS04Submission(unittest.TestCase):
         self.assertEqual(self.answer().status_code, 200)
         self.assertEqual(self.submit().status_code, 200)
 
-        async def other_participant():
-            return {"user_id": "evaluator-2"}
-
-        app.dependency_overrides[get_current_user] = other_participant
+        self.login("evaluator-2")
         self.assertEqual(self.status().json()["status"], "pending")
         self.assertEqual(self.submit().status_code, 422)
         self.assertEqual(self.answer().status_code, 200)
