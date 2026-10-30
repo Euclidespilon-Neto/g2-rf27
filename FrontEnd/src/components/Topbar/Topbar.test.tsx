@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listNotifications } from "../../api/notifications";
@@ -35,5 +35,24 @@ describe("Topbar", () => {
     expect(onToggleTheme).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "Notificações" }));
     expect(await screen.findByText("Nenhuma pendência por enquanto.")).toBeInTheDocument();
+  });
+
+  it("remove avisos antigos quando uma atualização falha", async () => {
+    const notice = { id: "assessment-a1", text: "Avaliação de Ana pendente", detail: "Responder avaliação 360°", href: "/assessments" };
+    vi.mocked(listNotifications)
+      .mockResolvedValueOnce([notice])
+      .mockResolvedValueOnce([notice])
+      .mockRejectedValueOnce(new Error("Falha de rede"));
+    const user = userEvent.setup();
+    render(<Topbar title="Visão geral" userEmail="ana@example.com" theme="light" onToggleTheme={vi.fn()} />);
+
+    await waitFor(() => expect(listNotifications).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("button", { name: "Notificações" }));
+    expect(await screen.findByRole("link", { name: /Avaliação de Ana pendente/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fechar notificações" }));
+    await user.click(screen.getByRole("button", { name: "Notificações" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar as notificações");
+    expect(screen.queryByRole("link", { name: /Avaliação de Ana pendente/ })).not.toBeInTheDocument();
   });
 });
