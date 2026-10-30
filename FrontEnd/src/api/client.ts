@@ -25,8 +25,16 @@ function apiUrl(path: string): string {
 
 async function responseMessage(response: Response): Promise<string> {
   try {
-    const payload = (await response.json()) as { detail?: string };
-    return payload.detail || "Não foi possível concluir a operação.";
+    const payload = (await response.json()) as {
+      detail?: string | { message?: string };
+    };
+    const detail =
+      typeof payload.detail === "string"
+        ? payload.detail
+        : payload.detail && !Array.isArray(payload.detail)
+          ? payload.detail.message
+          : undefined;
+    return detail || "Não foi possível concluir a operação.";
   } catch {
     return "Não foi possível concluir a operação.";
   }
