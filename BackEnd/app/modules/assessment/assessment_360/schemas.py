@@ -225,6 +225,7 @@ class EvaluationAnswerResponse(BaseModel):
     question_id: str
     evaluator_id: str
     score_value: int
+    feedback_type: FeedbackType | None = None
     created_at: datetime
     updated_at: datetime
 

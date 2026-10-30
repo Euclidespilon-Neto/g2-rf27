@@ -99,6 +99,7 @@ def save_or_update_likert_answer(
     question_id: str,
     evaluator_id: str,
     score_value: int,
+    feedback_type: str,
 ) -> EvaluationAnswer:
     """
     Registra uma nova resposta Likert ou atualiza
@@ -120,6 +121,7 @@ def save_or_update_likert_answer(
             # Cenário 2 da US02:
             # substitui a resposta anterior.
             answer.score_value = score_value
+            answer.feedback_type = feedback_type
 
         else:
             # Cenário 1 da US02:
@@ -129,6 +131,7 @@ def save_or_update_likert_answer(
                 question_id=question_id,
                 evaluator_id=evaluator_id,
                 score_value=score_value,
+                feedback_type=feedback_type,
             )
 
             db.add(answer)
@@ -209,7 +212,7 @@ def build_feedback_from_answers(
 
     return Feedback360(
         evaluator_id=participant["evaluator_id"],
-        feedback_type=participant["feedback_type"],
+        feedback_type=rows[0][0].feedback_type or participant["feedback_type"],
         competencies=[
             CompetencyEvaluation(
                 competency=question.category or "Geral",

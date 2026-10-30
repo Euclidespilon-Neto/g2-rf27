@@ -272,7 +272,7 @@ async def answer_likert_question(
 
     assessment = get_assessment_or_404(db, assessment_id)
     evaluator_id = current_user["user_id"]
-    require_participant(assessment, evaluator_id)
+    participant = require_participant(assessment, evaluator_id)
 
     if assessment.status == "completed":
         raise HTTPException(
@@ -317,6 +317,7 @@ async def answer_likert_question(
             question_id=question_id,
             evaluator_id=evaluator_id,
             score_value=payload.score_value,
+            feedback_type=participant["feedback_type"],
         )
 
     except SQLAlchemyError:

@@ -100,6 +100,11 @@ class EvaluationAnswer(Base):
         nullable=False,
     )
 
+    feedback_type = Column(
+        String(20),
+        nullable=True,
+    )
+
     created_at = Column(
         DateTime,
         default=datetime.utcnow,

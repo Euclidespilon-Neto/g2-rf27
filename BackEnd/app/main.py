@@ -80,6 +80,11 @@ def initialize_storage():
     LikertOption.__table__.create(bind=engine, checkfirst=True)
     Assessment360.__table__.create(bind=engine, checkfirst=True)
     EvaluationAnswer.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE evaluation_360_answers "
+            "ADD COLUMN IF NOT EXISTS feedback_type VARCHAR(20)"
+        )
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
