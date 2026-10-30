@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.modules.assessment.likert_scale.models import Question
+from app.modules.people.models import Employee
 
 from .models import Assessment360, EvaluationAnswer, EvaluationSubmission
 from .schemas import (
@@ -19,6 +20,38 @@ from .schemas import (
 # Com menos respostas que isto, a média identificaria quem avaliou.
 MIN_ANONYMOUS_RESPONSES = 2
 ANONYMOUS_PERSPECTIVES = {FeedbackType.PEER, FeedbackType.SUBORDINATE}
+
+
+def pending_assessments_for_user(db: Session, user_id: str) -> list[dict]:
+    submitted_ids = {
+        assessment_id
+        for (assessment_id,) in db.query(EvaluationSubmission.assessment_id)
+        .filter(EvaluationSubmission.evaluator_id == user_id)
+    }
+    assessments = (
+        db.query(Assessment360)
+        .filter(Assessment360.status != "completed")
+        .order_by(Assessment360.created_at.desc())
+        .all()
+    )
+
+    pending = []
+    for assessment in assessments:
+        participant = next(
+            (item for item in assessment.participants if item["evaluator_id"] == user_id),
+            None,
+        )
+        if participant is None or assessment.id in submitted_ids:
+            continue
+        employee = db.get(Employee, assessment.employee_id)
+        pending.append({
+            "assessment_id": assessment.id,
+            "employee_id": assessment.employee_id,
+            "employee_name": employee.full_name if employee else "",
+            "feedback_type": participant["feedback_type"],
+            "status": assessment.status,
+        })
+    return pending
 
 
 def calculate_feedback_score(feedback: Feedback360) -> float:
