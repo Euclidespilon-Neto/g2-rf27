@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { loadEvaluationSummary } from "../api/assessments";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
-import { Button, Card, Footer, Header, Text } from "../components";
+import { Button, Card, Footer, Text } from "../components";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
 
@@ -248,8 +248,6 @@ useEffect(() => {
 
   return (
     <div className="app home">
-      <Header title="Visão geral" actionLabel="Sair" onAction={signOut} />
-
       <main className="home__main">
         <section className="home__welcome" aria-labelledby="welcome-title">
           <Card variant="primary" className="home__welcome-card">
