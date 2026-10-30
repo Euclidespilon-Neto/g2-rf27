@@ -7,6 +7,7 @@ import { useAuth } from "./auth/useAuth";
 import { Button } from "./components/Button/button";
 import { Footer } from "./components/Footer/footer";
 import { Header } from "./components/Header/header";
+import { Sidebar } from "./components/Sidebar/Sidebar";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
@@ -18,7 +19,7 @@ import { AssessmentsPage } from "./pages/AssessmentsPage";
 import { NineBoxPage } from "./pages/NineBoxPage";
 
 function App() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, signOut } = useAuth();
  const currentPath = window.location.pathname;
 const isLoginRoute = currentPath === "/login";
 const isEmployeeCreateRoute = currentPath === "/employees/new";
@@ -110,23 +111,24 @@ const isNineBoxRoute = currentPath === "/nine-box";
       </div>
     );
   }
-if (isEmployeeCreateRoute) {
-  return <EmployeeCreatePage />;
-}
+  const page = isEmployeeCreateRoute ? (
+    <EmployeeCreatePage />
+  ) : isGoalsRoute ? (
+    <GoalsPage />
+  ) : isAssessmentsRoute ? (
+    <AssessmentsPage />
+  ) : isNineBoxRoute ? (
+    <NineBoxPage />
+  ) : (
+    <HomePage />
+  );
 
-if (isGoalsRoute) {
-  return <GoalsPage />;
-}
-
-if (isAssessmentsRoute) {
-  return <AssessmentsPage />;
-}
-
-if (isNineBoxRoute) {
-  return <NineBoxPage />;
-}
-
-return <HomePage />;
+  return (
+    <div className="app-layout">
+      <Sidebar currentPath={currentPath} onSignOut={signOut} />
+      <div className="app-layout__page">{page}</div>
+    </div>
+  );
 
 }
 
