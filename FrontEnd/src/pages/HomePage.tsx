@@ -251,6 +251,18 @@ useEffect(() => {
       <Header title="Visão geral" actionLabel="Sair" onAction={signOut} />
 
       <main className="home__main">
+        {peopleError && (
+          <div className="home__error" role="alert">
+            <span>{peopleError}</span>
+            <Button
+              variant="outline"
+              onClick={() => window.location.reload()}
+            >
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+
         <section className="home__welcome" aria-labelledby="welcome-title">
           <Card variant="primary" className="home__welcome-card">
             <div className="home__welcome-copy">
@@ -422,18 +434,6 @@ useEffect(() => {
   </div>
 </section>
 
-
-        {peopleError && (
-          <div className="home__error" role="alert">
-            <span>{peopleError}</span>
-            <Button
-              variant="outline"
-              onClick={() => window.location.reload()}
-            >
-              Tentar novamente
-            </Button>
-          </div>
-        )}
 
         <section className="home__pillars" id="home-pillars">
           <div className="home__section-heading">
