@@ -46,24 +46,32 @@ const pillars = [
   {
     number: "01",
     title: "Presença e disciplina",
+    href: null,
+    linkLabel: "Módulo em breve",
     description: "Acompanhe os indicadores de presença e absenteísmo.",
     color: "primary",
   },
   {
     number: "02",
     title: "Entregas técnicas",
+    href: "/goals",
+    linkLabel: "Abrir Metas e OKRs",
     description: "Conecte metas, objetivos e resultados realizados.",
     color: "success",
   },
   {
     number: "03",
     title: "Comportamento e relacionamento",
+    href: "/assessments",
+    linkLabel: "Abrir Avaliação 360°",
     description: "Acompanhe avaliações e feedbacks de forma estruturada.",
     color: "vision",
   },
   {
     number: "04",
     title: "Potencial e direcionamento",
+    href: "/nine-box",
+    linkLabel: "Abrir 9-Box",
     description: "Organize o desenvolvimento e a evolução profissional.",
     color: "default",
   },
@@ -227,6 +235,22 @@ useEffect(() => {
   const activeEmployees = employees.filter(
     (employee) => employee.is_active,
   ).length;
+
+  const formatPercent = (value: number) =>
+    `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+
+  const pillarIndicators: Record<string, string> = {
+    "01": p1 ? `${formatPercent(p1.absenteeism_percentage)} de absenteísmo no mês` : "Sem dados no mês",
+    "02":
+      p2?.percentage != null
+        ? `${formatPercent(p2.percentage)} das entregas realizadas`
+        : "Sem metas com entregas",
+    "03":
+      evaluationSummary.total > 0
+        ? `${evaluationSummary.completed} de ${evaluationSummary.total} avaliações concluídas`
+        : "Nenhuma avaliação aberta",
+    "04": `${evaluationSummary.positioned} colaboradores no 9-Box`,
+  };
 
  
 
@@ -459,6 +483,18 @@ useEffect(() => {
                 </div>
                 <Text variant="subtitle">{pillar.title}</Text>
                 <Text variant="secondary">{pillar.description}</Text>
+                <span className="home__pillar-indicator">
+                  {pillarIndicators[pillar.number]}
+                </span>
+                {pillar.href ? (
+                  <a className="home__pillar-link" href={pillar.href}>
+                    {pillar.linkLabel} <span aria-hidden="true">→</span>
+                  </a>
+                ) : (
+                  <span className="home__pillar-link home__pillar-link--disabled">
+                    {pillar.linkLabel}
+                  </span>
+                )}
               </Card>
             ))}
           </div>

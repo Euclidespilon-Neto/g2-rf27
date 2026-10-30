@@ -242,6 +242,62 @@
   font-weight: 700;
 }
 
+.home__pillar-indicator {
+  padding: 6px 10px;
+  color: var(--color-text);
+  background: var(--color-background-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home__pillar-link {
+  margin-top: auto;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* O link cobre todo o card, deixando o pilar inteiro clicável. */
+.home__pillar-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.home__pillar-card:has(a.home__pillar-link) {
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.home__pillar-card:has(a.home__pillar-link):hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.home__pillar-card:has(a.home__pillar-link:focus-visible) {
+  outline: 3px solid var(--color-success);
+  outline-offset: 3px;
+}
+
+.home__pillar-link:focus-visible {
+  outline: none;
+}
+
+.home__pillar-link--disabled {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.home__pillar-link--disabled::after {
+  content: none;
+}
+
 /* Atividade e insights */
 .home__lower-grid {
   display: grid;
