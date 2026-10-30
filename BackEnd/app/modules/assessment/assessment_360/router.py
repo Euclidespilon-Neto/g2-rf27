@@ -1,11 +1,9 @@
-from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.modules.assessment.likert_scale.models import Question
-from app.modules.assessment.likert_scale.router import fake_questions_db
 from app.modules.people.models import Employee
 from app.shared.db import get_db
 from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
@@ -26,7 +24,6 @@ from .schemas import (
 from .service import (
     build_feedback_from_answers,
     consolidate_subordinate_feedback,
-    create_evaluation_submission,
     find_pending_required_questions,
     get_evaluation_submission,
     record_submission,
@@ -39,9 +36,6 @@ router = APIRouter(
     prefix="/assessment/360",
     tags=["Avaliação 360°"],
 )
-
-# Banco temporário enquanto não temos banco de dados
-fake_assessments_db = []
 
 
 def is_hr(current_user: dict) -> bool:
@@ -276,28 +270,16 @@ async def answer_likert_question(
     da Avaliação 360°.
     """
 
-    assessment = next(
-        (
-            item
-            for item in fake_assessments_db
-            if item["id"] == assessment_id
-        ),
-        None,
-    )
+    assessment = get_assessment_or_404(db, assessment_id)
+    evaluator_id = current_user["user_id"]
+    require_participant(assessment, evaluator_id)
 
-    if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
-        )
-
-    if assessment["status"] == "completed":
+    if assessment.status == "completed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Não é possível alterar uma avaliação finalizada.",
         )
 
-    evaluator_id = current_user["user_id"]
     try:
         submitted = get_evaluation_submission(db, assessment_id, evaluator_id)
     except SQLAlchemyError:
@@ -311,34 +293,22 @@ async def answer_likert_question(
             detail="Não é possível alterar uma avaliação enviada.",
         )
 
-    question = next(
-        (
-            item
-            for item in fake_questions_db
-            if item["id"] == question_id
-        ),
-        None,
-    )
-
-    if not question:
+    question = db.get(Question, question_id)
+    if not question or not question.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Questão não encontrada.",
         )
 
-    valid_scores = {
-        option["score_value"]
-        for option in question.get("options", [])
-    }
-
-    if (
-        valid_scores
-        and payload.score_value not in valid_scores
-    ):
+    valid_scores = {option.score_value for option in question.options}
+    if valid_scores and payload.score_value not in valid_scores:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Valor inválido para a escala Likert desta questão.",
         )
+
+    if assessment.status == "planning":
+        assessment.status = "in_progress"
 
     try:
         return save_or_update_likert_answer(
@@ -367,41 +337,21 @@ async def finalize_assessment(
 ):
     """Envia as respostas do participante após validar perguntas obrigatórias."""
 
-    assessment = next(
-        (item for item in fake_assessments_db if item["id"] == assessment_id),
-        None,
-    )
-    if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
-        )
-
-    if assessment["status"] == "completed":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Avaliação já finalizada.",
-        )
-
+    assessment = get_assessment_or_404(db, assessment_id)
     evaluator_id = current_user["user_id"]
+    participant = require_participant(assessment, evaluator_id)
+    ensure_can_submit(db, assessment, evaluator_id)
+
     try:
-        submitted = get_evaluation_submission(db, assessment_id, evaluator_id)
         pending = find_pending_required_questions(
             db=db,
             assessment_id=assessment_id,
             evaluator_id=evaluator_id,
-            questions=fake_questions_db,
         )
     except SQLAlchemyError:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erro ao validar as respostas da avaliação.",
-        )
-
-    if submitted:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Avaliação já enviada por este participante.",
         )
 
     if pending:
@@ -413,20 +363,9 @@ async def finalize_assessment(
             },
         )
 
-    try:
-        submission = create_evaluation_submission(db, assessment_id, evaluator_id)
-    except IntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Avaliação já enviada por este participante.",
-        )
-    except SQLAlchemyError:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erro ao enviar a avaliação.",
-        )
+    feedback = build_feedback_from_answers(db, assessment_id, participant)
+    submission = submit(db, assessment, evaluator_id, feedback)
 
-    assessment["updated_at"] = datetime.now()
     return {
         "assessment_id": assessment_id,
         "status": "completed",
@@ -445,15 +384,8 @@ async def get_submission_status(
     current_user: dict = Depends(get_current_user),
 ):
     """Consulta se o participante atual já enviou suas respostas."""
-    assessment = next(
-        (item for item in fake_assessments_db if item["id"] == assessment_id),
-        None,
-    )
-    if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
-        )
+
+    get_assessment_or_404(db, assessment_id)
 
     try:
         submission = get_evaluation_submission(
@@ -478,32 +410,13 @@ async def get_submission_status(
 )
 async def get_subordinate_results(
     assessment_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_hr_user),
 ):
     """
     Retorna o resultado consolidado e anônimo
     das avaliações realizadas por liderados.
     """
 
-    assessment = next(
-        (
-            item
-            for item in fake_assessments_db
-            if item["id"] == assessment_id
-        ),
-        None,
-    )
-
-    if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Avaliação 360° não encontrada.",
-        )
-
-    feedbacks = [
-        Feedback360(**feedback)
-        for feedback in assessment["feedbacks"]
-    ]
-
-    return consolidate_subordinate_feedback(
-        feedbacks
-    )
+    assessment = get_assessment_or_404(db, assessment_id)
+    return consolidate_subordinate_feedback(stored_feedbacks(assessment))

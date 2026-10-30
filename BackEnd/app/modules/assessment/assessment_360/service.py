@@ -147,16 +147,18 @@ def find_pending_required_questions(
     db: Session,
     assessment_id: str,
     evaluator_id: str,
-    questions: list[dict],
 ) -> list[dict]:
     """Lista perguntas obrigatórias ativas sem resposta deste participante."""
 
-    required = [
-        question
-        for question in questions
-        if question.get("is_active", True)
-        and question.get("is_required") is not False
-    ]
+    required = (
+        db.query(Question)
+        .filter(
+            Question.is_active.is_(True),
+            Question.is_required.is_(True),
+        )
+        .order_by(Question.created_at, Question.id)
+        .all()
+    )
     if not required:
         return []
 
@@ -166,15 +168,15 @@ def find_pending_required_questions(
             EvaluationAnswer.assessment_id == assessment_id,
             EvaluationAnswer.evaluator_id == evaluator_id,
             EvaluationAnswer.question_id.in_(
-                question["id"] for question in required
+                question.id for question in required
             ),
         ).all()
     }
 
     return [
-        {"id": question["id"], "title": question.get("title") or question["id"]}
+        {"id": question.id, "title": question.title}
         for question in required
-        if question["id"] not in answered_ids
+        if question.id not in answered_ids
     ]
 
 
@@ -184,25 +186,6 @@ def get_evaluation_submission(
     evaluator_id: str,
 ) -> EvaluationSubmission | None:
     return db.get(EvaluationSubmission, (assessment_id, evaluator_id))
-
-
-def create_evaluation_submission(
-    db: Session,
-    assessment_id: str,
-    evaluator_id: str,
-) -> EvaluationSubmission:
-    submission = EvaluationSubmission(
-        assessment_id=assessment_id,
-        evaluator_id=evaluator_id,
-    )
-    try:
-        db.add(submission)
-        db.commit()
-        db.refresh(submission)
-        return submission
-    except SQLAlchemyError:
-        db.rollback()
-        raise
 
 
 def build_feedback_from_answers(
