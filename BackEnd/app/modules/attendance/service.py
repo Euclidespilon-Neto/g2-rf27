@@ -66,3 +66,22 @@ def calculate_p1(
         "absenteeism_percentage": percentage,
         "occurrences_count": len(occurrences),
     }
+
+
+def count_unjustified_absences(
+    db: Session,
+    employee_id: str,
+    start_date: date,
+    end_date: date,
+) -> int:
+    return (
+        db.query(AttendanceOccurrence)
+        .filter(
+            AttendanceOccurrence.employee_id == employee_id,
+            AttendanceOccurrence.occurrence_date >= start_date,
+            AttendanceOccurrence.occurrence_date <= end_date,
+            AttendanceOccurrence.occurrence_type == "absence",
+            AttendanceOccurrence.is_justified.is_(False),
+        )
+        .count()
+    )
