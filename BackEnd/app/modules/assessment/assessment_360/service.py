@@ -1,11 +1,15 @@
+from datetime import datetime
 from typing import List
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .models import EvaluationAnswer, EvaluationSubmission
+from app.modules.assessment.likert_scale.models import Question
+
+from .models import Assessment360, EvaluationAnswer, EvaluationSubmission
 from .schemas import (
     AnonymousPerspectiveResult,
+    CompetencyEvaluation,
     Feedback360,
     FeedbackType,
     FeedbackWeights,
@@ -193,6 +197,96 @@ def create_evaluation_submission(
     )
     try:
         db.add(submission)
+        db.commit()
+        db.refresh(submission)
+        return submission
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+
+def build_feedback_from_answers(
+    db: Session,
+    assessment_id: str,
+    participant: dict,
+) -> Feedback360 | None:
+    """Monta o feedback do participante a partir das respostas Likert."""
+
+    rows = (
+        db.query(EvaluationAnswer, Question)
+        .join(Question, Question.id == EvaluationAnswer.question_id)
+        .filter(
+            EvaluationAnswer.assessment_id == assessment_id,
+            EvaluationAnswer.evaluator_id == participant["evaluator_id"],
+        )
+        .all()
+    )
+    if not rows:
+        return None
+
+    return Feedback360(
+        evaluator_id=participant["evaluator_id"],
+        feedback_type=participant["feedback_type"],
+        competencies=[
+            CompetencyEvaluation(
+                competency=question.category or "Geral",
+                question=question.title,
+                score=answer.score_value,
+            )
+            for answer, question in rows
+        ],
+    )
+
+
+def stored_feedbacks(assessment: Assessment360) -> list[Feedback360]:
+    return [Feedback360(**feedback) for feedback in assessment.feedbacks]
+
+
+def record_submission(
+    db: Session,
+    assessment: Assessment360,
+    evaluator_id: str,
+    feedback: Feedback360 | None,
+) -> EvaluationSubmission:
+    """
+    Registra o envio do participante e, quando todos tiverem enviado,
+    conclui a avaliação com a nota final.
+    """
+
+    submission = EvaluationSubmission(
+        assessment_id=assessment.id,
+        evaluator_id=evaluator_id,
+    )
+    try:
+        # Bloqueia a linha para dois envios simultâneos não perderem feedback.
+        db.refresh(assessment, with_for_update=True)
+        db.add(submission)
+        db.flush()
+
+        if feedback:
+            assessment.feedbacks = [
+                *assessment.feedbacks,
+                feedback.model_dump(mode="json"),
+            ]
+
+        submitted = (
+            db.query(EvaluationSubmission)
+            .filter(EvaluationSubmission.assessment_id == assessment.id)
+            .count()
+        )
+        if submitted >= len(assessment.participants):
+            feedbacks = stored_feedbacks(assessment)
+            assessment.status = "completed"
+            assessment.score = (
+                calculate_360_score(
+                    feedbacks,
+                    FeedbackWeights(**assessment.feedback_weights),
+                )
+                if feedbacks
+                else None
+            )
+
+        assessment.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(submission)
         return submission
