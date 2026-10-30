@@ -6,6 +6,8 @@ import { useAuth } from "../auth/useAuth";
 import { Button, Card, Footer, Header, Text } from "../components";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { firstNameFrom, formatLongDate, greetingFor } from "./greeting";
 
 interface Employee {
   id: string;
@@ -224,6 +226,16 @@ useEffect(() => {
 }, []);
 
 
+  const currentUser = useCurrentUser();
+  const currentEmployee = currentUser
+    ? employees.find((employee) => employee.id === currentUser.id)
+    : undefined;
+  const firstName = firstNameFrom(currentEmployee?.full_name, currentUser?.email);
+  const today = new Date();
+  const greeting = firstName
+    ? `${greetingFor(today)}, ${firstName}!`
+    : `${greetingFor(today)}!`;
+
   const activeEmployees = employees.filter(
     (employee) => employee.is_active,
   ).length;
@@ -254,17 +266,11 @@ useEffect(() => {
         <section className="home__welcome" aria-labelledby="welcome-title">
           <Card variant="primary" className="home__welcome-card">
             <div className="home__welcome-copy">
-              <Text variant="label">CULTURE OS · GESTÃO DE PESSOAS</Text>
+              <Text variant="label">{formatLongDate(today)}</Text>
               <Text variant="title" id="welcome-title">
-                Cultura forte. Pessoas no centro.
+                {greeting}
               </Text>
-              <Text variant="secondary">
-                Conecte cultura, desempenho e desenvolvimento em uma
-                visão integrada da sua organização.
-              </Text>
-              <div className="home__welcome-note">
-                Cultura se constrói todos os dias.
-              </div>
+              <Text variant="secondary">Cultura forte. Pessoas no centro.</Text>
             </div>
 
             <div className="home__welcome-symbol" aria-hidden="true">
