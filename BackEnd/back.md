@@ -52,22 +52,34 @@ Exemplo de corpo:
 O modelo retorna somente a intenção e as entidades. Ele não executa SQL e não
 recebe credenciais nem acesso ao PostgreSQL.
 
-## Envio da Avaliação 360°
+## Avaliação 360° e 9-Box
 
-Com um token de participante, envie as respostas pelo endpoint
-`PUT /api/v1/assessment/360/{assessment_id}/questions/{question_id}/response`.
-Depois, confirme o envio com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
+O RH cria a escala e as perguntas em `POST /api/v1/surveys/scales` e
+`POST /api/v1/surveys/questions`. Depois abre a avaliação em
+`POST /api/v1/assessment/360/`, informando o colaborador e os participantes com
+sua perspectiva (`manager`, `peer`, `self` ou `subordinate`).
+
+Cada participante responde pelo endpoint
+`PUT /api/v1/assessment/360/{assessment_id}/questions/{question_id}/response`
+e confirma com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
 
 - Se faltar resposta obrigatória, a API retorna `422` com `missing_questions`
   e não registra o envio.
-- Se todas estiverem respondidas, a API retorna `200`, `status: "completed"`,
-  `submitted_at` e a mensagem `Avaliação enviada com sucesso.`.
-- `GET /api/v1/assessment/360/{assessment_id}/submission` mostra `pending` ou
-  `completed` para o participante autenticado. Um segundo envio retorna `409`.
+- Quem não participa da avaliação recebe `403`. Um segundo envio retorna `409`.
+- Quando todos enviam, a avaliação fica `completed` e recebe a nota com os pesos
+  Gestor 50%, Pares 30% e Autoavaliação 20%.
+- As respostas de `GET /api/v1/assessment/360/` não expõem quem avaliou.
 
-O registro fica na tabela `evaluation_360_submissions`, separado por avaliação
-e participante. Os endpoints de avaliação e perguntas ainda usam as estruturas
-temporárias em memória existentes no projeto.
+A liderança registra o potencial em `POST /api/v1/performance/potential/{employee_id}`.
+O colaborador ou o RH consulta `GET /api/v1/performance/nine-box/{employee_id}`, e o
+RH vê todos em `GET /api/v1/performance/nine-box`.
+
+- Eixo X = 60% OKR + 40% 360° menos 5 pontos por falta não justificada nos últimos
+  12 meses, com desconto máximo de 20 pontos e nota mínima 0.
+- Cada meta conta no máximo 100% no OKR.
+- Eixo Y = média do questionário de potencial, convertida de 1 a 5 para 0 a 100.
+- Faixas dos eixos: baixo abaixo de 50, médio de 50 a 74,99 e alto a partir de 75.
+- Se faltar dado, `quadrant` vem nulo e `missing` informa o que falta.
 
 Para parar os serviços:
 
