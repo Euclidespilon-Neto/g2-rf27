@@ -12,6 +12,7 @@ import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
 import { redirectTo } from "./routing/navigation";
+import { pageTitle } from "./routing/pageTitle";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
 import { GoalsPage } from "./pages/GoalsPage";
@@ -35,6 +36,10 @@ const isNineBoxRoute = currentPath === "/nine-box";
       : { status: "idle" },
   );
   const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
+
+  useEffect(() => {
+    document.title = pageTitle(isAuthenticated ? currentPath : "/login");
+  }, [currentPath, isAuthenticated]);
 
   useEffect(() => {
   if (!isAuthenticated && !isLoginRoute) {

@@ -108,8 +108,46 @@
 }
 
 .login-form__submit {
+  display: inline-flex;
   width: 100%;
   min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.login-form__submit:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.login-form__fieldset {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.login-form__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-spin 0.7s linear infinite;
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-form__spinner {
+    animation-duration: 2s;
+  }
 }
 
 @media (max-width: 480px) {

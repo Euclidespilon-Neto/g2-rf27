@@ -85,6 +85,9 @@ describe('login', () => {
 
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(screen.getByRole('button', { name: 'Entrando...' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Entrando...' })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByLabelText('E-mail')).toBeDisabled()
+    expect(screen.getByLabelText('Senha')).toBeDisabled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:8000/api/v1/auth/login/json')
     expect(fetchMock.mock.calls[0][1]).toMatchObject({

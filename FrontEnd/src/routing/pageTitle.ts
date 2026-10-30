@@ -1,0 +1,16 @@
+const PAGE_TITLES: Record<string, string> = {
+  "/": "Visão geral",
+  "/login": "Entrar",
+  "/employees/new": "Cadastrar colaborador",
+  "/goals": "Metas e OKRs",
+  "/assessments": "Avaliação 360°",
+  "/nine-box": "9-Box",
+};
+
+export const APP_NAME = "CultureOS";
+
+export function pageTitle(path: string): string {
+  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  const title = PAGE_TITLES[normalized];
+  return title ? `${title} · ${APP_NAME}` : APP_NAME;
+}

@@ -1,16 +1,19 @@
 import { Button } from "../Button/button";
+import { UserMenu, type UserMenuProps } from "../UserMenu/UserMenu";
 import "./header.css";
 
 interface HeaderProps {
   title?: string;
   onAction?: () => void;
   actionLabel?: string;
+  user?: UserMenuProps;
 }
 
 export function Header({
   title = "CultureOS",
   onAction,
   actionLabel = "Criar objetivo",
+  user,
 }: HeaderProps) {
   return (
     <header className="header">
@@ -36,6 +39,8 @@ export function Header({
             </Button>
           )}
         </div>
+
+        {user && <UserMenu {...user} />}
       </div>
     </header>
   );

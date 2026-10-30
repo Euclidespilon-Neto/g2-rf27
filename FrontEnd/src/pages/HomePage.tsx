@@ -6,6 +6,8 @@ import { useAuth } from "../auth/useAuth";
 import { Button, Card, Footer, Header, Text } from "../components";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { firstNameFrom, formatLongDate, greetingFor } from "./greeting";
 
 interface Employee {
   id: string;
@@ -46,24 +48,32 @@ const pillars = [
   {
     number: "01",
     title: "Presença e disciplina",
+    href: null,
+    linkLabel: "Módulo em breve",
     description: "Acompanhe os indicadores de presença e absenteísmo.",
     color: "primary",
   },
   {
     number: "02",
     title: "Entregas técnicas",
+    href: "/goals",
+    linkLabel: "Abrir Metas e OKRs",
     description: "Conecte metas, objetivos e resultados realizados.",
     color: "success",
   },
   {
     number: "03",
     title: "Comportamento e relacionamento",
+    href: "/assessments",
+    linkLabel: "Abrir Avaliação 360°",
     description: "Acompanhe avaliações e feedbacks de forma estruturada.",
     color: "vision",
   },
   {
     number: "04",
     title: "Potencial e direcionamento",
+    href: "/nine-box",
+    linkLabel: "Abrir 9-Box",
     description: "Organize o desenvolvimento e a evolução profissional.",
     color: "default",
   },
@@ -224,9 +234,35 @@ useEffect(() => {
 }, []);
 
 
+  const currentUser = useCurrentUser();
+  const currentEmployee = currentUser
+    ? employees.find((employee) => employee.id === currentUser.id)
+    : undefined;
+  const firstName = firstNameFrom(currentEmployee?.full_name, currentUser?.email);
+  const today = new Date();
+  const greeting = firstName
+    ? `${greetingFor(today)}, ${firstName}!`
+    : `${greetingFor(today)}!`;
+
   const activeEmployees = employees.filter(
     (employee) => employee.is_active,
   ).length;
+
+  const formatPercent = (value: number) =>
+    `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+
+  const pillarIndicators: Record<string, string> = {
+    "01": p1 ? `${formatPercent(p1.absenteeism_percentage)} de absenteísmo no mês` : "Sem dados no mês",
+    "02":
+      p2?.percentage != null
+        ? `${formatPercent(p2.percentage)} das entregas realizadas`
+        : "Sem metas com entregas",
+    "03":
+      evaluationSummary.total > 0
+        ? `${evaluationSummary.completed} de ${evaluationSummary.total} avaliações concluídas`
+        : "Nenhuma avaliação aberta",
+    "04": `${evaluationSummary.positioned} colaboradores no 9-Box`,
+  };
 
  
 
@@ -248,23 +284,41 @@ useEffect(() => {
 
   return (
     <div className="app home">
-      <Header title="Visão geral" actionLabel="Sair" onAction={signOut} />
+      <Header
+        title="Visão geral"
+        user={
+          currentUser
+            ? {
+                name: currentEmployee?.full_name ?? "",
+                email: currentUser.email,
+                role: currentUser.role,
+                onSignOut: signOut,
+              }
+            : undefined
+        }
+      />
 
       <main className="home__main">
+        {peopleError && (
+          <div className="home__error" role="alert">
+            <span>{peopleError}</span>
+            <Button
+              variant="outline"
+              onClick={() => window.location.reload()}
+            >
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+
         <section className="home__welcome" aria-labelledby="welcome-title">
           <Card variant="primary" className="home__welcome-card">
             <div className="home__welcome-copy">
-              <Text variant="label">CULTURE OS · GESTÃO DE PESSOAS</Text>
+              <Text variant="label">{formatLongDate(today)}</Text>
               <Text variant="title" id="welcome-title">
-                Cultura forte. Pessoas no centro.
+                {greeting}
               </Text>
-              <Text variant="secondary">
-                Conecte cultura, desempenho e desenvolvimento em uma
-                visão integrada da sua organização.
-              </Text>
-              <div className="home__welcome-note">
-                Cultura se constrói todos os dias.
-              </div>
+              <Text variant="secondary">Cultura forte. Pessoas no centro.</Text>
             </div>
 
             <div className="home__welcome-symbol" aria-hidden="true">
@@ -425,18 +479,6 @@ useEffect(() => {
 </section>
 
 
-        {peopleError && (
-          <div className="home__error" role="alert">
-            <span>{peopleError}</span>
-            <Button
-              variant="outline"
-              onClick={() => window.location.reload()}
-            >
-              Tentar novamente
-            </Button>
-          </div>
-        )}
-
         <section className="home__pillars" id="home-pillars">
           <div className="home__section-heading">
             <div>
@@ -461,6 +503,18 @@ useEffect(() => {
                 </div>
                 <Text variant="subtitle">{pillar.title}</Text>
                 <Text variant="secondary">{pillar.description}</Text>
+                <span className="home__pillar-indicator">
+                  {pillarIndicators[pillar.number]}
+                </span>
+                {pillar.href ? (
+                  <a className="home__pillar-link" href={pillar.href}>
+                    {pillar.linkLabel} <span aria-hidden="true">→</span>
+                  </a>
+                ) : (
+                  <span className="home__pillar-link home__pillar-link--disabled">
+                    {pillar.linkLabel}
+                  </span>
+                )}
               </Card>
             ))}
           </div>

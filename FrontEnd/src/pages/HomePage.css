@@ -18,8 +18,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  min-height: 240px;
-  padding: 36px;
+  min-height: 0;
+  padding: 24px 32px;
   overflow: hidden;
   background: linear-gradient(120deg, var(--color-background) 35%, var(--color-background-soft) 100%);
   border: 1px solid rgba(120, 194, 164, 0.15);
@@ -31,13 +31,13 @@
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 14px;
+  gap: 8px;
   max-width: 650px;
 }
 
 .home__welcome-copy .text--title {
   max-width: 560px;
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: clamp(26px, 3vw, 34px);
   line-height: 1.12;
   letter-spacing: -1.4px;
 }
@@ -49,26 +49,20 @@
   letter-spacing: 0.08em;
 }
 
-.home__welcome-note {
-  color: var(--color-primary-dark);
-  font-size: 14px;
-  font-weight: 700;
-}
-
 .home__welcome-symbol {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 170px;
-  height: 170px;
+  width: 96px;
+  height: 96px;
   border: 1px solid rgba(120, 194, 164, 0.2);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.65);
   color: var(--color-primary);
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: -8px;
+  letter-spacing: -3px;
   box-shadow: var(--shadow-md);
 }
 
@@ -83,7 +77,7 @@
 /* Indicadores da organização */
 .home__metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   margin-top: 24px;
 }
@@ -147,7 +141,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 16px;
+  margin-bottom: 24px;
   padding: 16px;
   color: #8b1e3f;
   background: #fff0f3;
@@ -240,6 +234,62 @@
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 700;
+}
+
+.home__pillar-indicator {
+  padding: 6px 10px;
+  color: var(--color-text);
+  background: var(--color-background-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home__pillar-link {
+  margin-top: auto;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* O link cobre todo o card, deixando o pilar inteiro clicável. */
+.home__pillar-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.home__pillar-card:has(a.home__pillar-link) {
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.home__pillar-card:has(a.home__pillar-link):hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.home__pillar-card:has(a.home__pillar-link:focus-visible) {
+  outline: 3px solid var(--color-success);
+  outline-offset: 3px;
+}
+
+.home__pillar-link:focus-visible {
+  outline: none;
+}
+
+.home__pillar-link--disabled {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.home__pillar-link--disabled::after {
+  content: none;
 }
 
 /* Atividade e insights */
@@ -339,7 +389,7 @@
 
 .home__quick-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 280px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
 }
@@ -412,6 +462,12 @@
 }
 
 /* Responsividade */
+@media (max-width: 1200px) {
+  .home__metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1000px) {
   .home__metrics,
   .home__grid {
@@ -419,8 +475,8 @@
   }
 
   .home__welcome-symbol {
-    width: 125px;
-    height: 125px;
+    width: 80px;
+    height: 80px;
   }
 
   .home__quick-grid {
