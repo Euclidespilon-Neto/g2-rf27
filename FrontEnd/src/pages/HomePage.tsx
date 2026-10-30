@@ -394,10 +394,10 @@ useEffect(() => {
   </div>
 
   <div className="home__quick-grid">
-    <a className="home__quick-action" href="/employees/new">
-      <span aria-hidden="true">＋</span>
-      <strong>Cadastrar colaborador</strong>
-      <small>Adicionar uma pessoa à organização</small>
+    <a className="home__quick-action" href="/employees">
+      <span aria-hidden="true">♙</span>
+      <strong>Colaboradores</strong>
+      <small>Consultar e cadastrar pessoas</small>
     </a>
 
      <a className="home__quick-action" href="/goals">
