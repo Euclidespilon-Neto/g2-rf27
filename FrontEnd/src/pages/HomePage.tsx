@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { loadEvaluationSummary } from "../api/assessments";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
-import { Button, Card, Footer, Header, Text } from "../components";
+import { Button, Card, Footer, Text } from "../components";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
 import { useCurrentUser } from "../hooks/useCurrentUser";
@@ -284,19 +284,6 @@ useEffect(() => {
 
   return (
     <div className="app home">
-      <Header
-        title="Visão geral"
-        user={
-          currentUser
-            ? {
-                name: currentEmployee?.full_name ?? "",
-                email: currentUser.email,
-                role: currentUser.role,
-                onSignOut: signOut,
-              }
-            : undefined
-        }
-      />
 
       <main className="home__main">
         {peopleError && (
@@ -452,10 +439,10 @@ useEffect(() => {
   </div>
 
   <div className="home__quick-grid">
-    <a className="home__quick-action" href="/employees/new">
-      <span aria-hidden="true">＋</span>
-      <strong>Cadastrar colaborador</strong>
-      <small>Adicionar uma pessoa à organização</small>
+    <a className="home__quick-action" href="/employees">
+      <span aria-hidden="true">♙</span>
+      <strong>Colaboradores</strong>
+      <small>Consultar e cadastrar pessoas</small>
     </a>
 
      <a className="home__quick-action" href="/goals">
@@ -584,3 +571,4 @@ useEffect(() => {
     </div>
   );
 }
+

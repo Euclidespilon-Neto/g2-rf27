@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   window.history.replaceState(null, '', '/login')
   window.sessionStorage.clear()
+  window.localStorage.clear()
 })
 
 afterEach(() => {
@@ -158,6 +159,23 @@ describe('login', () => {
 })
 
 describe('acesso à Home', () => {
+  it('alterna o modo escuro e guarda a preferência', async () => {
+    storeSession(createSession({ access_token: tokenWithExpiration() }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
+      message: 'Acesso autorizado',
+      user: { user_id: 'user_123', email: 'admin@cultureos.com' },
+    })))
+    window.history.replaceState(null, '', '/')
+    render(<AuthProvider><App /></AuthProvider>)
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ativar modo escuro' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(window.localStorage.getItem('culture-os-theme')).toBe('dark')
+    await user.click(screen.getByRole('button', { name: 'Ativar modo claro' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+  })
+
   it('bloqueia visitante sem sessão e o encaminha ao Login', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

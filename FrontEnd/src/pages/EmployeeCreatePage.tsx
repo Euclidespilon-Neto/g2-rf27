@@ -1,7 +1,7 @@
 
 import { useState, type FormEvent } from "react";
 import { apiRequest, ApiError } from "../api/client";
-import { Footer, Header } from "../components";
+import { Footer } from "../components";
 import "./EmployeeCreatePage.css";
 
 interface EmployeeCreated {
@@ -89,8 +89,6 @@ export function EmployeeCreatePage() {
 
   return (
     <div className="app employee-create">
-      <Header title="Cadastrar colaborador" />
-
       <main className="employee-create__main">
         <a className="employee-create__back" href="/">
           ← Voltar para a visão geral

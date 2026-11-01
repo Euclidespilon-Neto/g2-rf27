@@ -8,27 +8,31 @@ import { Button } from "./components/Button/button";
 import { Footer } from "./components/Footer/footer";
 import { Header } from "./components/Header/header";
 import { Sidebar } from "./components/Sidebar/Sidebar";
+import { Topbar, type Theme } from "./components/Topbar/Topbar";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
 import { redirectTo } from "./routing/navigation";
-import { pageTitle } from "./routing/pageTitle";
+import { pageTitle as getPageTitle } from "./routing/pageTitle";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
+import { EmployeesPage } from "./pages/EmployeesPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { AssessmentsPage } from "./pages/AssessmentsPage";
 import { NineBoxPage } from "./pages/NineBoxPage";
 
 function App() {
   const { isAuthenticated, signOut } = useAuth();
- const currentPath = window.location.pathname;
-const isLoginRoute = currentPath === "/login";
-const isEmployeeCreateRoute = currentPath === "/employees/new";
-const isGoalsRoute = currentPath === "/goals";
-const isAssessmentsRoute = currentPath === "/assessments";
-const isNineBoxRoute = currentPath === "/nine-box";
+  const currentPath = window.location.pathname;
+  const isLoginRoute = currentPath === "/login";
+  const isEmployeesRoute = currentPath === "/employees";
+  const isEmployeeCreateRoute = currentPath === "/employees/new";
+  const isGoalsRoute = currentPath === "/goals";
+  const isAssessmentsRoute = currentPath === "/assessments";
+  const isNineBoxRoute = currentPath === "/nine-box";
   const [sessionState, setSessionState] = useState<
-    | { status: "idle" | "checking" | "valid" }
+    | { status: "idle" | "checking" }
+    | { status: "valid"; user: { user_id: string; email: string } }
     | { status: "error"; message: string }
   >(() =>
     isAuthenticated && !isLoginRoute
@@ -36,18 +40,23 @@ const isNineBoxRoute = currentPath === "/nine-box";
       : { status: "idle" },
   );
   const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
+  const [theme, setTheme] = useState<Theme>(() =>
+    window.localStorage.getItem("culture-os-theme") === "dark" ? "dark" : "light",
+  );
 
   useEffect(() => {
-    document.title = pageTitle(isAuthenticated ? currentPath : "/login");
+    document.title = getPageTitle(isAuthenticated ? currentPath : "/login");
   }, [currentPath, isAuthenticated]);
 
   useEffect(() => {
-  if (!isAuthenticated && !isLoginRoute) {
-    redirectTo("/login");
-  } else if (isAuthenticated && isLoginRoute) {
-    redirectTo("/");
-  }
-}, [isAuthenticated, isLoginRoute]);
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("culture-os-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!isAuthenticated && !isLoginRoute) redirectTo("/login");
+    else if (isAuthenticated && isLoginRoute) redirectTo("/");
+  }, [isAuthenticated, isLoginRoute]);
 
   useEffect(() => {
     if (!isAuthenticated || isLoginRoute) {
@@ -56,9 +65,9 @@ const isNineBoxRoute = currentPath === "/nine-box";
 
     let isActive = true;
     void getCurrentUser()
-      .then(() => {
+      .then((response) => {
         if (isActive) {
-          setSessionState({ status: "valid" });
+          setSessionState({ status: "valid", user: response.user });
         }
       })
       .catch((error: unknown) => {
@@ -116,7 +125,9 @@ const isNineBoxRoute = currentPath === "/nine-box";
       </div>
     );
   }
-  const page = isEmployeeCreateRoute ? (
+  const page = isEmployeesRoute ? (
+    <EmployeesPage />
+  ) : isEmployeeCreateRoute ? (
     <EmployeeCreatePage />
   ) : isGoalsRoute ? (
     <GoalsPage />
@@ -128,13 +139,25 @@ const isNineBoxRoute = currentPath === "/nine-box";
     <HomePage />
   );
 
+  const pageTitle = isEmployeesRoute ? "Colaboradores"
+    : isEmployeeCreateRoute ? "Cadastrar colaborador"
+    : isGoalsRoute ? "Metas e OKRs"
+    : isAssessmentsRoute ? "Avaliação 360°"
+    : isNineBoxRoute ? "9-Box" : "Visão geral";
+
   return (
     <div className="app-layout">
       <Sidebar currentPath={currentPath} onSignOut={signOut} />
-      <div className="app-layout__page">{page}</div>
+      <div className="app-layout__page">
+        {sessionState.status === "valid" && (
+          <Topbar title={pageTitle} userEmail={sessionState.user.email} theme={theme}
+            onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
+        )}
+        {page}
+      </div>
     </div>
   );
-
 }
 
 export default App;
+

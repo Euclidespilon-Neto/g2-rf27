@@ -19,6 +19,7 @@
   /* Estados */
   --color-primary-dark: #2D3A4A;
   --color-success-dark: #2D3A4A;
+  --color-error-text: #8b1e3f;
 
   /* Tipografia */
   --font-family: Arial, Helvetica, sans-serif;
@@ -32,6 +33,65 @@
   --shadow-sm: 0 2px 8px rgba(16, 24, 32, 0.08);
   --shadow-md: 0 4px 16px rgba(16, 24, 32, 0.1);
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #78c2a4;
+  --color-primary-dark: #9fdfc4;
+  --color-background: #1b2831;
+  --color-background-soft: #121d25;
+  --color-success: #78c2a4;
+  --color-vision: #78c2a4;
+  --color-text: #eef5f3;
+  --color-text-secondary: #c6d4d3;
+  --color-text-muted: #a8b9bb;
+  --color-border: #3a4c56;
+  --color-success-dark: #9fdfc4;
+  --color-error-text: #ffb4ba;
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / 16%);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 24%);
+}
+
+:root[data-theme="dark"] .home__welcome-symbol { background: rgb(255 255 255 / 6%); }
+:root[data-theme="dark"] .home__error,
+:root[data-theme="dark"] .employee-create__error,
+:root[data-theme="dark"] .goals-page__message--error { color: #ffb4ba; background: #422832; border-color: #70424d; }
+:root[data-theme="dark"] .goals-page__message--success { color: #b6edcf; background: #1e4138; border-color: #386e5c; }
+
+:root[data-theme="dark"] .goals-page { color: var(--color-text); }
+:root[data-theme="dark"] .goals-page__back,
+:root[data-theme="dark"] .goals-page__header p,
+:root[data-theme="dark"] .goals-page__list-header p,
+:root[data-theme="dark"] .goals-form label,
+:root[data-theme="dark"] .goals-page__hint,
+:root[data-theme="dark"] .goal-card p,
+:root[data-theme="dark"] .goal-card footer,
+:root[data-theme="dark"] .goals-page__empty,
+:root[data-theme="dark"] .nine-box__axis,
+:root[data-theme="dark"] .nine-box__cell small,
+:root[data-theme="dark"] .nine-box__missing span,
+:root[data-theme="dark"] .assessment-question small { color: var(--color-text-secondary); }
+:root[data-theme="dark"] .goals-page__panel,
+:root[data-theme="dark"] .goal-card,
+:root[data-theme="dark"] .assessment-question,
+:root[data-theme="dark"] .nine-box__cell { border-color: var(--color-border); background: var(--color-background); }
+:root[data-theme="dark"] .goals-form input,
+:root[data-theme="dark"] .goals-form select,
+:root[data-theme="dark"] .goals-form textarea,
+:root[data-theme="dark"] .goals-page__secondary,
+:root[data-theme="dark"] .nine-box__cell span,
+:root[data-theme="dark"] .assessment-results li { color: var(--color-text); border-color: var(--color-border); background: var(--color-background-soft); }
+:root[data-theme="dark"] .goals-form button { color: #fff; background: #286a55; }
+:root[data-theme="dark"] .goals-page__secondary { color: var(--color-text); }
+:root[data-theme="dark"] .goal-card__status { color: #bed5ff; background: #244268; }
+:root[data-theme="dark"] .goal-card__status--completed { color: #b6edcf; background: #245447; }
+:root[data-theme="dark"] .goal-card__status--cancelled { color: #c6d4d3; background: #34434b; }
+:root[data-theme="dark"] .goal-card__progress { background: var(--color-border); }
+:root[data-theme="dark"] .goal-card__progress span { background: #78c2a4; }
+:root[data-theme="dark"] .employee-create__actions button { color: #fff; background: #286a55; }
+:root[data-theme="dark"] .employees-page__new { color: #fff; background: #286a55; }
+:root[data-theme="dark"] .employees-page__status--active { color: #b6edcf; background: #245447; }
+:root[data-theme="dark"] .login-form__error { color: #ffb4ba; }
 
 * {
   box-sizing: border-box;
