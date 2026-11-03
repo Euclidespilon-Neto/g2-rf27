@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.modules.assessment.likert_scale.models import Question
 from app.modules.people.models import Employee
+from app.modules.permissions.dependencies import require_permission
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
-from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
+from app.shared.dependencies import get_current_user
 
 from .models import Assessment360, EvaluationAnswer
 from .schemas import (
@@ -44,8 +46,8 @@ router = APIRouter(
 )
 
 
-def is_hr(current_user: dict) -> bool:
-    return str(current_user.get("role", "")).lower() in HR_ROLES
+def sees_everyone(db: Session, current_user: dict) -> bool:
+    return has_permission(db, current_user, "assessments.view")
 
 
 def get_assessment_or_404(db: Session, assessment_id: str) -> Assessment360:
@@ -79,10 +81,10 @@ def require_participant(assessment: Assessment360, user_id: str) -> dict:
     return participant
 
 
-def can_view(assessment: Assessment360, current_user: dict) -> bool:
+def can_view(assessment: Assessment360, current_user: dict, see_all: bool) -> bool:
     user_id = current_user["user_id"]
     return (
-        is_hr(current_user)
+        see_all
         or assessment.employee_id == user_id
         or find_participant(assessment, user_id) is not None
     )
@@ -141,7 +143,7 @@ def ensure_can_submit(
 async def create_assessment(
     payload: Evaluation360Create,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessments.create")),
 ):
     """Cria e persiste uma avaliação 360°."""
 
@@ -205,7 +207,8 @@ async def list_assessments(
         .order_by(Assessment360.created_at.desc())
         .all()
     )
-    return [item for item in assessments if can_view(item, current_user)]
+    see_all = sees_everyone(db, current_user)
+    return [item for item in assessments if can_view(item, current_user, see_all)]
 
 
 @router.get(
@@ -233,7 +236,7 @@ async def get_assessment(
     """Busca uma avaliação 360° persistida no PostgreSQL."""
 
     assessment = get_assessment_or_404(db, assessment_id)
-    if not can_view(assessment, current_user):
+    if not can_view(assessment, current_user, sees_everyone(db, current_user)):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Você não tem permissão para consultar esta avaliação.",
@@ -254,13 +257,14 @@ async def get_assessment_results(
 
     assessment = get_assessment_or_404(db, assessment_id)
     is_evaluated = assessment.employee_id == current_user["user_id"]
-    if not is_hr(current_user) and not is_evaluated:
+    see_all = sees_everyone(db, current_user)
+    if not see_all and not is_evaluated:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Você não tem permissão para consultar estes resultados.",
         )
 
-    if not is_hr(current_user) and assessment.status != "completed":
+    if not see_all and assessment.status != "completed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Os resultados ficam disponíveis após a conclusão.",
@@ -304,7 +308,7 @@ async def list_my_responses(
 async def close_assessment(
     assessment_id: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessments.update")),
 ):
     """Encerra a avaliação com as respostas recebidas até o momento."""
 
@@ -525,7 +529,7 @@ async def get_submission_status(
 async def get_subordinate_results(
     assessment_id: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessments.view")),
 ):
     """
     Retorna o resultado consolidado e anônimo
