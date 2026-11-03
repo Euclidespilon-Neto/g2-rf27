@@ -1,0 +1,66 @@
+import { apiRequest } from "./client";
+
+export interface PermissionInfo {
+  key: string;
+  description: string;
+}
+
+export interface GroupMember {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+export interface PermissionGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+  members: GroupMember[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GroupInput {
+  name: string;
+  description: string | null;
+}
+
+const GROUPS = "/permissions/groups";
+const auth = { authenticated: true };
+
+export function listPermissionCatalog(): Promise<PermissionInfo[]> {
+  return apiRequest<PermissionInfo[]>("/permissions/", {}, auth);
+}
+
+export function listGroups(): Promise<PermissionGroup[]> {
+  return apiRequest<PermissionGroup[]>(GROUPS, {}, auth);
+}
+
+export function createGroup(input: GroupInput): Promise<PermissionGroup> {
+  return apiRequest<PermissionGroup>(GROUPS, { method: "POST", body: JSON.stringify(input) }, auth);
+}
+
+export function updateGroup(id: string, input: GroupInput): Promise<PermissionGroup> {
+  return apiRequest<PermissionGroup>(`${GROUPS}/${id}`, { method: "PATCH", body: JSON.stringify(input) }, auth);
+}
+
+export function deleteGroup(id: string): Promise<void> {
+  return apiRequest<void>(`${GROUPS}/${id}`, { method: "DELETE" }, auth);
+}
+
+export function setGroupPermissions(id: string, permissions: string[]): Promise<PermissionGroup> {
+  return apiRequest<PermissionGroup>(
+    `${GROUPS}/${id}/permissions`,
+    { method: "PUT", body: JSON.stringify({ permissions }) },
+    auth,
+  );
+}
+
+export function addGroupMember(id: string, employeeId: string): Promise<PermissionGroup> {
+  return apiRequest<PermissionGroup>(`${GROUPS}/${id}/members/${employeeId}`, { method: "POST" }, auth);
+}
+
+export function removeGroupMember(id: string, employeeId: string): Promise<PermissionGroup> {
+  return apiRequest<PermissionGroup>(`${GROUPS}/${id}/members/${employeeId}`, { method: "DELETE" }, auth);
+}
