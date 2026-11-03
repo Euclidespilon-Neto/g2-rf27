@@ -73,7 +73,7 @@ describe("Topbar", () => {
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Visão geral", "Colaboradores", "Metas e OKRs", "Avaliação 360°", "9-Box",
+      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação 360°", "9-Box",
     ]);
     expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");

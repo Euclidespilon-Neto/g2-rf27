@@ -68,6 +68,7 @@ function Notifications() {
 
 const links = [
   { href: "/", label: "Visão geral" },
+  { href: "/rotinas", label: "Rotinas" },
   { href: "/employees", label: "Colaboradores" },
   { href: "/goals", label: "Metas e OKRs" },
   { href: "/assessments", label: "Avaliação 360°" },
