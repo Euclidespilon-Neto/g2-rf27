@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
-from app.shared.dependencies import HR_ROLES
+from sqlalchemy.orm import Session
+
+from app.modules.permissions.service import effective_permissions
 
 
 @dataclass(frozen=True)
@@ -36,16 +38,7 @@ ROUTINES = (
             "/nine-box", "Avaliação de desempenho"),
 )
 
-EMPLOYEE_PERMISSIONS = frozenset({"answer_assessments", "track_goals"})
-HR_PERMISSIONS = frozenset(routine.key for routine in ROUTINES)
 
-
-def permissions_for(user: dict) -> frozenset[str]:
-    # Até existir a página de permissões, elas saem do papel do usuário.
-    role = str(user.get("role", "")).lower()
-    return HR_PERMISSIONS if role in HR_ROLES else EMPLOYEE_PERMISSIONS
-
-
-def routines_for(user: dict) -> list[Routine]:
-    allowed = permissions_for(user)
+def routines_for(db: Session, user: dict) -> list[Routine]:
+    allowed = effective_permissions(db, user)
     return [routine for routine in ROUTINES if routine.key in allowed]

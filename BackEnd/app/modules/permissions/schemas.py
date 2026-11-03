@@ -68,3 +68,12 @@ class GroupResponse(BaseModel):
     members: list[GroupMember]
     created_at: datetime
     updated_at: datetime
+
+
+class GroupPermissionsUpdate(BaseModel):
+    permissions: list[str]
+
+    @field_validator("permissions")
+    @classmethod
+    def check_permissions(cls, value: list[str]) -> list[str]:
+        return validate_permission_keys(value)
