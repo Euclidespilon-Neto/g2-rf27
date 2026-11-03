@@ -41,13 +41,25 @@
 .permissions-form__actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .permissions-form .permissions-form__danger { border: 1px solid #e3a3b1; color: var(--color-error-text); background: transparent; }
 
-.permissions-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
-.permissions-catalog legend { margin-bottom: 14px; padding: 0; font-size: 18px; font-weight: 700; }
-.permissions-catalog label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 14px; cursor: pointer; }
-.permissions-catalog label:has(input:checked) { border-color: var(--color-success); background: var(--color-background-soft); }
-.permissions-catalog input { width: 18px; height: 18px; accent-color: #2f8f6b; }
-.permissions-catalog button { grid-column: 1 / -1; justify-self: start; padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
-.permissions-catalog button:disabled { cursor: not-allowed; opacity: .55; }
+.permissions-catalog { display: grid; gap: 14px; }
+.permissions-catalog h2 { margin: 0; font-size: 18px; }
+.permissions-catalog > button { justify-self: start; padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.permissions-catalog > button:disabled { cursor: not-allowed; opacity: .55; }
+
+.permissions-table__wrapper { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; }
+.permissions-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.permissions-table th,
+.permissions-table td { padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-align: center; }
+.permissions-table thead th { color: var(--color-text-secondary); background: var(--color-background-soft); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.permissions-table th[scope="row"],
+.permissions-table thead th:first-child { text-align: left; }
+.permissions-table th[scope="row"] { font-weight: 700; }
+.permissions-table tbody tr:last-child th,
+.permissions-table tbody tr:last-child td { border-bottom: 0; }
+.permissions-table tbody tr:hover { background: var(--color-background-soft); }
+.permissions-table input { width: 18px; height: 18px; accent-color: #2f8f6b; cursor: pointer; }
+.permissions-table input:disabled { cursor: not-allowed; }
+.permissions-table__none { color: var(--color-border); }
 
 .permissions-members ul { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .permissions-members li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; }
@@ -60,7 +72,7 @@
 :root[data-theme="dark"] .permissions-page__notice--success { border-color: #386e5c; color: #b6edcf; background: #1e4138; }
 :root[data-theme="dark"] .permissions-form button,
 :root[data-theme="dark"] .permissions-members button,
-:root[data-theme="dark"] .permissions-catalog button { color: #101820; }
+:root[data-theme="dark"] .permissions-catalog > button { color: #101820; }
 :root[data-theme="dark"] .permissions-members .permissions-members__remove { color: #ffb4ba; }
 
 @media (max-width: 860px) {

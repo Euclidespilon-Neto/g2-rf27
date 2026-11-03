@@ -2,25 +2,42 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.modules.permissions import service
-from app.modules.permissions.catalog import PERMISSIONS
+from app.modules.permissions.catalog import ACTIONS, MODULES, PERMISSIONS
 from app.modules.permissions.dependencies import require_permission
 from app.modules.permissions.schemas import (
     GroupCreate,
     GroupPermissionsUpdate,
     GroupResponse,
     GroupUpdate,
-    PermissionInfo,
+    PermissionAction,
+    PermissionModuleInfo,
 )
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/permissions", tags=["Permissões"])
-can_manage = require_permission("manage_permissions")
+can_view = require_permission("permissions.view")
+can_create = require_permission("permissions.create")
+can_update = require_permission("permissions.update")
+can_delete = require_permission("permissions.delete")
 
 
-@router.get("/", response_model=list[PermissionInfo])
+@router.get("/", response_model=list[PermissionModuleInfo])
 def list_permissions(_user: dict = Depends(get_current_user)):
-    return [PermissionInfo(key=k, description=d) for k, d in PERMISSIONS.items()]
+    return [
+        PermissionModuleInfo(
+            key=module.key,
+            name=module.name,
+            actions=[
+                PermissionAction(
+                    key=f"{module.key}.{action}", action=action, description=description
+                )
+                for action in ACTIONS
+                if (description := module.actions.get(action))
+            ],
+        )
+        for module in MODULES
+    ]
 
 
 @router.get("/me", response_model=list[str])
@@ -32,7 +49,7 @@ def my_permissions(
 
 
 @router.get("/groups", response_model=list[GroupResponse])
-def list_groups(db: Session = Depends(get_db), _user: dict = Depends(can_manage)):
+def list_groups(db: Session = Depends(get_db), _user: dict = Depends(can_view)):
     return [service.to_response(db, group) for group in service.list_groups(db)]
 
 
@@ -40,13 +57,13 @@ def list_groups(db: Session = Depends(get_db), _user: dict = Depends(can_manage)
 def create_group(
     payload: GroupCreate,
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_create),
 ):
     return service.to_response(db, service.create_group(db, payload))
 
 
 @router.get("/groups/{group_id}", response_model=GroupResponse)
-def get_group(group_id: str, db: Session = Depends(get_db), _user: dict = Depends(can_manage)):
+def get_group(group_id: str, db: Session = Depends(get_db), _user: dict = Depends(can_view)):
     return service.to_response(db, service.get_group_or_404(db, group_id))
 
 
@@ -55,13 +72,13 @@ def update_group(
     group_id: str,
     payload: GroupUpdate,
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     return service.to_response(db, service.update_group(db, group_id, payload))
 
 
 @router.delete("/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_group(group_id: str, db: Session = Depends(get_db), _user: dict = Depends(can_manage)):
+def delete_group(group_id: str, db: Session = Depends(get_db), _user: dict = Depends(can_delete)):
     service.delete_group(db, group_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -77,7 +94,7 @@ def replace_group_permissions(
     group_id: str,
     payload: GroupPermissionsUpdate,
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     group = service.set_permissions(db, group_id, payload.permissions)
     return service.to_response(db, group)
@@ -88,7 +105,7 @@ def add_group_permission(
     group_id: str,
     key: str = Depends(known_permission),
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     return service.to_response(db, service.add_permission(db, group_id, key))
 
@@ -98,7 +115,7 @@ def remove_group_permission(
     group_id: str,
     key: str = Depends(known_permission),
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     return service.to_response(db, service.remove_permission(db, group_id, key))
 
@@ -108,7 +125,7 @@ def add_group_member(
     group_id: str,
     employee_id: str,
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     return service.to_response(db, service.add_member(db, group_id, employee_id))
 
@@ -118,6 +135,6 @@ def remove_group_member(
     group_id: str,
     employee_id: str,
     db: Session = Depends(get_db),
-    _user: dict = Depends(can_manage),
+    _user: dict = Depends(can_update),
 ):
     return service.to_response(db, service.remove_member(db, group_id, employee_id))

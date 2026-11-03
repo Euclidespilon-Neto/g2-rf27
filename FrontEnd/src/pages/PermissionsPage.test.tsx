@@ -7,6 +7,7 @@ import {
   addGroupMember,
   createGroup,
   deleteGroup,
+  getMyPermissions,
   listGroups,
   listPermissionCatalog,
   removeGroupMember,
@@ -21,6 +22,7 @@ vi.mock("../api/permissions", () => ({
   addGroupMember: vi.fn(),
   createGroup: vi.fn(),
   deleteGroup: vi.fn(),
+  getMyPermissions: vi.fn(),
   listGroups: vi.fn(),
   listPermissionCatalog: vi.fn(),
   removeGroupMember: vi.fn(),
@@ -30,7 +32,7 @@ vi.mock("../api/permissions", () => ({
 
 const carla = { id: "c1", full_name: "Carla Mendes", email: "carla@example.com" };
 const gestores: PermissionGroup = {
-  id: "g1", name: "Gestores", description: null, permissions: ["view_nine_box"], members: [],
+  id: "g1", name: "Gestores", description: null, permissions: ["nine_box.view"], members: [],
   created_at: "2026-11-03", updated_at: "2026-11-03",
 };
 
@@ -38,8 +40,17 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listGroups).mockResolvedValue([gestores]);
   vi.mocked(listPermissionCatalog).mockResolvedValue([
-    { key: "create_goals", description: "Cadastrar metas" },
-    { key: "view_nine_box", description: "Consultar o 9-Box" },
+    { key: "goals", name: "Metas e OKRs", actions: [
+      { key: "goals.view", action: "view", description: "Ver as metas de todos" },
+      { key: "goals.create", action: "create", description: "Cadastrar metas" },
+      { key: "goals.delete", action: "delete", description: "Excluir metas" },
+    ] },
+    { key: "nine_box", name: "9-Box", actions: [
+      { key: "nine_box.view", action: "view", description: "Consultar a matriz 9-Box" },
+    ] },
+  ]);
+  vi.mocked(getMyPermissions).mockResolvedValue([
+    "permissions.view", "permissions.create", "permissions.update", "permissions.delete",
   ]);
   vi.mocked(listEmployees).mockResolvedValue([
     { ...carla, department: null, position: null, is_active: true, created_at: "2026-01-01" },
@@ -48,13 +59,30 @@ beforeEach(() => {
 });
 
 describe("PermissionsPage", () => {
-  it("lista os grupos e mostra as permissões do selecionado", async () => {
+  it("mostra as permissões do grupo em tabela por rotina e ação", async () => {
     render(<PermissionsPage />);
 
     expect(await screen.findByRole("button", { name: /Gestores.*1 permissão · 0 pessoas/ })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByLabelText("Consultar o 9-Box")).toBeChecked();
-    expect(screen.getByLabelText("Cadastrar metas")).not.toBeChecked();
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent))
+      .toEqual(["Rotina", "Ver", "Cadastrar", "Alterar", "Excluir"]);
+    const goalsRow = within(table).getByRole("row", { name: /Metas e OKRs/ });
+    expect(within(goalsRow).getAllByRole("checkbox")).toHaveLength(3);
+    expect(within(goalsRow).getByTitle("Não se aplica")).toBeInTheDocument();
+    expect(screen.getByLabelText("9-Box: Ver")).toBeChecked();
+    expect(screen.getByLabelText("Metas e OKRs: Cadastrar")).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Salvar permissões" })).toBeDisabled();
+  });
+
+  it("deixa só leitura para quem pode apenas ver as permissões", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["permissions.view"]);
+    render(<PermissionsPage />);
+
+    expect(await screen.findByLabelText("9-Box: Ver")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Salvar permissões" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Criar grupo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir grupo" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Adicionar pessoa")).not.toBeInTheDocument();
   });
 
   it("cria um grupo e passa a editá-lo", async () => {
@@ -72,17 +100,18 @@ describe("PermissionsPage", () => {
   });
 
   it("salva permissões marcadas e desmarcadas", async () => {
-    vi.mocked(setGroupPermissions).mockResolvedValue({ ...gestores, permissions: ["create_goals"] });
+    vi.mocked(setGroupPermissions).mockResolvedValue({ ...gestores, permissions: ["goals.create", "goals.delete"] });
     const user = userEvent.setup();
     render(<PermissionsPage />);
 
-    await user.click(await screen.findByLabelText("Cadastrar metas"));
-    await user.click(screen.getByLabelText("Consultar o 9-Box"));
+    await user.click(await screen.findByLabelText("Metas e OKRs: Cadastrar"));
+    await user.click(screen.getByLabelText("Metas e OKRs: Excluir"));
+    await user.click(screen.getByLabelText("9-Box: Ver"));
     await user.click(screen.getByRole("button", { name: "Salvar permissões" }));
 
-    expect(setGroupPermissions).toHaveBeenCalledWith("g1", ["create_goals"]);
+    expect(setGroupPermissions).toHaveBeenCalledWith("g1", ["goals.create", "goals.delete"]);
     expect(await screen.findByText("Permissões salvas.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Gestores.*1 permissão/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gestores.*2 permissões/ })).toBeInTheDocument();
   });
 
   it("adiciona e remove pessoas só entre colaboradores ativos", async () => {
@@ -129,11 +158,11 @@ describe("PermissionsPage", () => {
     const user = userEvent.setup();
     render(<PermissionsPage />);
 
-    await user.click(await screen.findByLabelText("Cadastrar metas"));
+    await user.click(await screen.findByLabelText("Metas e OKRs: Cadastrar"));
     await user.click(screen.getByRole("button", { name: "Salvar permissões" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao salvar.");
-    expect(screen.getByLabelText("Cadastrar metas")).toBeChecked();
+    expect(screen.getByLabelText("Metas e OKRs: Cadastrar")).toBeChecked();
   });
 
   it("avisa quem não pode gerenciar permissões", async () => {

@@ -1,8 +1,17 @@
 import { apiRequest } from "./client";
 
-export interface PermissionInfo {
+export type PermissionActionName = "view" | "create" | "update" | "delete";
+
+export interface PermissionAction {
   key: string;
+  action: PermissionActionName;
   description: string;
+}
+
+export interface PermissionModule {
+  key: string;
+  name: string;
+  actions: PermissionAction[];
 }
 
 export interface GroupMember {
@@ -29,8 +38,12 @@ export interface GroupInput {
 const GROUPS = "/permissions/groups";
 const auth = { authenticated: true };
 
-export function listPermissionCatalog(): Promise<PermissionInfo[]> {
-  return apiRequest<PermissionInfo[]>("/permissions/", {}, auth);
+export function listPermissionCatalog(): Promise<PermissionModule[]> {
+  return apiRequest<PermissionModule[]>("/permissions/", {}, auth);
+}
+
+export function getMyPermissions(): Promise<string[]> {
+  return apiRequest<string[]>("/permissions/me", {}, auth);
 }
 
 export function listGroups(): Promise<PermissionGroup[]> {

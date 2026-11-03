@@ -2,7 +2,11 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.modules.people.models import Employee
-from app.modules.permissions.catalog import ALL_PERMISSIONS, default_permissions_for_role
+from app.modules.permissions.catalog import (
+    ALL_PERMISSIONS,
+    PERMISSIONS,
+    default_permissions_for_role,
+)
 from app.modules.permissions.models import (
     PermissionGroup,
     PermissionGroupMember,
@@ -37,7 +41,8 @@ def effective_permissions(db: Session, user: dict) -> frozenset[str]:
         .filter(PermissionGroupPermission.group_id.in_(group_ids))
         .all()
     )
-    return frozenset(key for (key,) in rows)
+    # Chaves que saíram do catálogo deixam de valer.
+    return frozenset(key for (key,) in rows if key in PERMISSIONS)
 
 
 def to_response(db: Session, group: PermissionGroup) -> GroupResponse:
@@ -50,7 +55,9 @@ def to_response(db: Session, group: PermissionGroup) -> GroupResponse:
         id=group.id,
         name=group.name,
         description=group.description,
-        permissions=sorted(p.permission_key for p in group.permissions),
+        permissions=sorted(
+            p.permission_key for p in group.permissions if p.permission_key in PERMISSIONS
+        ),
         members=[
             GroupMember(id=e.id, full_name=e.full_name, email=e.email)
             for e in sorted(employees, key=lambda e: e.full_name)
