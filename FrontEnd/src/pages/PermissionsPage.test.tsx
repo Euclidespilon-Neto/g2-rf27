@@ -65,10 +65,10 @@ describe("PermissionsPage", () => {
     expect(await screen.findByRole("button", { name: /Gestores.*1 permissão · 0 pessoas/ })).toHaveAttribute("aria-current", "true");
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent))
-      .toEqual(["Rotina", "Ver", "Cadastrar", "Alterar", "Excluir"]);
+      .toEqual(["Rotina", "Ver", "Cadastrar", "Alterar", "Excluir", "Responder"]);
     const goalsRow = within(table).getByRole("row", { name: /Metas e OKRs/ });
     expect(within(goalsRow).getAllByRole("checkbox")).toHaveLength(3);
-    expect(within(goalsRow).getByTitle("Não se aplica")).toBeInTheDocument();
+    expect(within(goalsRow).getAllByTitle("Não se aplica")).toHaveLength(2);
     expect(screen.getByLabelText("9-Box: Ver")).toBeChecked();
     expect(screen.getByLabelText("Metas e OKRs: Cadastrar")).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Salvar permissões" })).toBeDisabled();
@@ -94,7 +94,9 @@ describe("PermissionsPage", () => {
     await user.type(await screen.findByLabelText("Nome do grupo"), "  Avaliadores ");
     await user.click(screen.getByRole("button", { name: "Criar grupo" }));
 
-    expect(createGroup).toHaveBeenCalledWith({ name: "Avaliadores", description: null });
+    expect(createGroup).toHaveBeenCalledWith({
+      name: "Avaliadores", description: null, permissions: ["assessments.answer"],
+    });
     expect(await screen.findByRole("status")).toHaveTextContent('Grupo "Avaliadores" criado.');
     expect(screen.getByRole("region", { name: "Grupo Avaliadores" })).toBeInTheDocument();
   });

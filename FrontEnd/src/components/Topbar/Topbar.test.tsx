@@ -2,9 +2,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listNotifications } from "../../api/notifications";
+import { getMyPermissions } from "../../api/permissions";
 import { Topbar } from "./Topbar";
 
 vi.mock("../../api/notifications", () => ({ listNotifications: vi.fn() }));
+vi.mock("../../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 
 const defaultProps = {
   currentPath: "/",
@@ -17,6 +19,7 @@ const defaultProps = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listNotifications).mockResolvedValue([]);
+  vi.mocked(getMyPermissions).mockResolvedValue(["employees.view"]);
 });
 
 describe("Topbar", () => {
@@ -67,10 +70,11 @@ describe("Topbar", () => {
     expect(screen.queryByRole("link", { name: /Avaliação de Ana pendente/ })).not.toBeInTheDocument();
   });
 
-  it("mostra os links das páginas e destaca a página atual", () => {
+  it("mostra os links das páginas e destaca a página atual", async () => {
     render(<Topbar {...defaultProps} currentPath="/goals" />);
 
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    await within(nav).findByRole("link", { name: "Colaboradores" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação 360°", "9-Box",
@@ -79,10 +83,19 @@ describe("Topbar", () => {
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
   });
 
-  it("mantém Colaboradores ativo no cadastro de colaborador", () => {
+  it("mantém Colaboradores ativo no cadastro de colaborador", async () => {
     render(<Topbar {...defaultProps} currentPath="/employees/new" />);
 
-    expect(screen.getByRole("link", { name: "Colaboradores" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("link", { name: "Colaboradores" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("esconde Colaboradores de quem não pode consultar colaboradores", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue([]);
+    render(<Topbar {...defaultProps} />);
+
+    await waitFor(() => expect(getMyPermissions).toHaveBeenCalled());
+    expect(screen.getByRole("link", { name: "Metas e OKRs" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Colaboradores" })).not.toBeInTheDocument();
   });
 
   it("abre o menu no celular e sai pelo menu do usuário", async () => {

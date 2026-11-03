@@ -12,7 +12,19 @@ function token(): string {
   return `header.${payload}.signature`
 }
 
+const ALL_PERMISSIONS = [
+  'assessments.view', 'assessments.create', 'assessments.update', 'assessments.answer',
+  'assessment_questions.create', 'assessment_questions.update', 'nine_box.view', 'potential.create',
+]
+
+// Sem grupo, o back dá todas as permissões ao RH e só a de responder aos demais.
+function permissionsFor(routes: Record<string, unknown>) {
+  const role = (routes['GET /me'] as { user?: { role?: string } } | undefined)?.user?.role
+  return role === 'admin' ? ALL_PERMISSIONS : ['assessments.answer']
+}
+
 function mockApi(routes: Record<string, unknown>) {
+  routes = { 'GET /permissions/me': permissionsFor(routes), ...routes }
   storeSession(createSession({ access_token: token(), token_type: 'bearer' }))
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input).replace('http://localhost:8000/api/v1', '')
