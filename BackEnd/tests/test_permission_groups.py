@@ -13,7 +13,7 @@ class TestPermissionGroups(AssessmentApiTestCase):
         super().setUp()
         self.add_employees("hr-1", "carla", "ana")
 
-    def create_group(self, name="Gestores", permissions=("create_goals",)):
+    def create_group(self, name="Gestores", permissions=("goals.create",)):
         response = self.client.post(
             GROUPS, json={"name": name, "permissions": list(permissions)}
         )
@@ -26,14 +26,21 @@ class TestPermissionGroups(AssessmentApiTestCase):
         response = self.client.get("/api/v1/permissions/")
 
         self.assertEqual(response.status_code, 200)
-        keys = [item["key"] for item in response.json()]
-        self.assertIn("create_goals", keys)
-        self.assertIn("manage_permissions", keys)
+        modules = {module["key"]: module for module in response.json()}
+        self.assertEqual(
+            [action["action"] for action in modules["goals"]["actions"]],
+            ["view", "create", "update", "delete"],
+        )
+        self.assertEqual(
+            [action["key"] for action in modules["nine_box"]["actions"]],
+            ["nine_box.view"],
+        )
+        self.assertEqual(modules["goals"]["actions"][1]["description"], "Cadastrar metas")
 
     def test_creates_updates_and_deletes_group(self):
-        group = self.create_group("  Gestores  ", ["create_goals", "create_goals"])
+        group = self.create_group("  Gestores  ", ["goals.create", "goals.create"])
         self.assertEqual(group["name"], "Gestores")
-        self.assertEqual(group["permissions"], ["create_goals"])
+        self.assertEqual(group["permissions"], ["goals.create"])
 
         updated = self.client.patch(
             f"{GROUPS}/{group['id']}", json={"name": "Líderes", "description": "Time de gestão"}
@@ -54,7 +61,7 @@ class TestPermissionGroups(AssessmentApiTestCase):
         self.create_group("Gestores")
 
         duplicate = self.client.post(GROUPS, json={"name": "gestores"})
-        unknown = self.client.post(GROUPS, json={"name": "Outro", "permissions": ["voar"]})
+        unknown = self.client.post(GROUPS, json={"name": "Outro", "permissions": ["goals.voar"]})
         rename = self.client.patch(
             f"{GROUPS}/{self.create_group('RH')['id']}", json={"name": "Gestores"}
         )
@@ -66,18 +73,18 @@ class TestPermissionGroups(AssessmentApiTestCase):
     def test_adds_removes_and_replaces_permissions(self):
         group_url = f"{GROUPS}/{self.create_group()['id']}"
 
-        added = self.client.post(f"{group_url}/permissions/view_nine_box")
-        again = self.client.post(f"{group_url}/permissions/view_nine_box")
-        self.assertEqual(added.json()["permissions"], ["create_goals", "view_nine_box"])
-        self.assertEqual(again.json()["permissions"], ["create_goals", "view_nine_box"])
+        added = self.client.post(f"{group_url}/permissions/nine_box.view")
+        again = self.client.post(f"{group_url}/permissions/nine_box.view")
+        self.assertEqual(added.json()["permissions"], ["goals.create", "nine_box.view"])
+        self.assertEqual(again.json()["permissions"], ["goals.create", "nine_box.view"])
 
-        removed = self.client.delete(f"{group_url}/permissions/create_goals")
-        self.assertEqual(removed.json()["permissions"], ["view_nine_box"])
+        removed = self.client.delete(f"{group_url}/permissions/goals.create")
+        self.assertEqual(removed.json()["permissions"], ["nine_box.view"])
 
         replaced = self.client.put(
-            f"{group_url}/permissions", json={"permissions": ["track_goals", "view_nine_box"]}
+            f"{group_url}/permissions", json={"permissions": ["goals.delete", "nine_box.view"]}
         )
-        self.assertEqual(replaced.json()["permissions"], ["track_goals", "view_nine_box"])
+        self.assertEqual(replaced.json()["permissions"], ["goals.delete", "nine_box.view"])
         self.assertEqual(self.client.post(f"{group_url}/permissions/voar").status_code, 404)
         self.assertEqual(
             self.client.put(f"{group_url}/permissions", json={"permissions": ["voar"]}).status_code,
@@ -96,14 +103,25 @@ class TestPermissionGroups(AssessmentApiTestCase):
         self.assertEqual(self.client.delete(f"{group_url}/members/carla").json()["members"], [])
         self.assertEqual(self.client.delete(f"{group_url}/members/carla").status_code, 404)
 
+    def test_ignores_keys_removed_from_catalog(self):
+        group = self.create_group("Antigo", ["goals.create"])
+        with self.session_factory() as db:
+            db.add(PermissionGroupPermission(group_id=group["id"], permission_key="create_goals"))
+            db.add(PermissionGroupMember(group_id=group["id"], employee_id="carla"))
+            db.commit()
+
+        self.assertEqual(self.client.get(f"{GROUPS}/{group['id']}").json()["permissions"], ["goals.create"])
+        self.login("carla")
+        self.assertEqual(self.client.get("/api/v1/permissions/me").json(), ["goals.create"])
+
     def test_missing_group_returns_404(self):
         self.assertEqual(self.client.patch(f"{GROUPS}/x", json={"name": "Novo"}).status_code, 404)
         self.assertEqual(self.client.delete(f"{GROUPS}/x").status_code, 404)
         self.assertEqual(self.client.post(f"{GROUPS}/x/members/carla").status_code, 404)
 
     def test_effective_permissions_follow_groups(self):
-        gestores = self.create_group("Gestores", ["create_goals", "view_nine_box"])
-        avaliadores = self.create_group("Avaliadores", ["answer_assessments"])
+        gestores = self.create_group("Gestores", ["goals.create", "nine_box.view"])
+        avaliadores = self.create_group("Avaliadores", ["goals.delete"])
         self.client.post(f"{GROUPS}/{gestores['id']}/members/carla")
         self.client.post(f"{GROUPS}/{avaliadores['id']}/members/carla")
 
@@ -111,22 +129,24 @@ class TestPermissionGroups(AssessmentApiTestCase):
         mine = self.client.get("/api/v1/permissions/me").json()
         routines = self.client.get("/api/v1/routines/").json()["routines"]
 
-        self.assertEqual(mine, ["answer_assessments", "create_goals", "view_nine_box"])
+        self.assertEqual(mine, ["goals.create", "goals.delete", "nine_box.view"])
         self.assertEqual(
-            [r["key"] for r in routines], ["answer_assessments", "view_nine_box"]
+            [r["key"] for r in routines],
+            ["answer_assessments", "track_goals", "manage_goals", "view_nine_box"],
         )
 
     def test_without_group_uses_role_default_and_admin_keeps_everything(self):
         self.login("ana")
+        self.assertEqual(self.client.get("/api/v1/permissions/me").json(), [])
         self.assertEqual(
-            self.client.get("/api/v1/permissions/me").json(),
+            [r["key"] for r in self.client.get("/api/v1/routines/").json()["routines"]],
             ["answer_assessments", "track_goals"],
         )
 
         group = self.create_group_as_admin("Vazio", [])
         self.client.post(f"{GROUPS}/{group['id']}/members/hr-1")
         self.login("hr-1", "admin")
-        self.assertIn("manage_permissions", self.client.get("/api/v1/permissions/me").json())
+        self.assertIn("permissions.delete", self.client.get("/api/v1/permissions/me").json())
 
     def create_group_as_admin(self, name, permissions):
         self.login("hr-1", "admin")
@@ -143,7 +163,12 @@ class TestPermissionGroups(AssessmentApiTestCase):
         )
 
         self.login("hr-1", "admin")
-        admins = self.create_group("Permissões", ["manage_permissions"])
-        self.client.post(f"{GROUPS}/{admins['id']}/members/carla")
+        viewers = self.create_group("Leitura", ["permissions.view", "permissions.update"])
+        self.client.post(f"{GROUPS}/{viewers['id']}/members/carla")
         self.login("carla")
         self.assertEqual(self.client.get(GROUPS).status_code, 200)
+        self.assertEqual(
+            self.client.post(f"{GROUPS}/{group['id']}/members/ana").status_code, 200
+        )
+        self.assertEqual(self.client.post(GROUPS, json={"name": "Outro"}).status_code, 403)
+        self.assertEqual(self.client.delete(f"{GROUPS}/{group['id']}").status_code, 403)

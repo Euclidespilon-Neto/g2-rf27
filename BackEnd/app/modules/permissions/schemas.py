@@ -13,9 +13,16 @@ def validate_permission_keys(keys: list[str]) -> list[str]:
     return sorted(set(keys))
 
 
-class PermissionInfo(BaseModel):
+class PermissionAction(BaseModel):
     key: str
+    action: str
     description: str
+
+
+class PermissionModuleInfo(BaseModel):
+    key: str
+    name: str
+    actions: list[PermissionAction]
 
 
 class GroupCreate(BaseModel):

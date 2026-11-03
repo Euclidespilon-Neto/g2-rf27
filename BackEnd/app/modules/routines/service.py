@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,8 @@ class Routine:
     description: str
     href: str
     group: str
+    # None: vale para todos, porque mexe só nos próprios dados.
+    permission: Optional[str] = None
 
 
 ROUTINES = (
@@ -23,25 +26,31 @@ ROUTINES = (
             "/goals", "Minhas rotinas"),
     Routine("view_employees", "Consultar colaboradores",
             "Busque e filtre as pessoas cadastradas.",
-            "/employees", "Gestão de pessoas"),
+            "/employees", "Gestão de pessoas", "employees.view"),
     Routine("create_employees", "Cadastrar colaborador",
             "Inclua uma nova pessoa no Culture OS.",
-            "/employees/new", "Gestão de pessoas"),
+            "/employees/new", "Gestão de pessoas", "employees.create"),
+    Routine("manage_goals", "Cadastrar metas",
+            "Defina metas e OKRs para os colaboradores.",
+            "/goals", "Gestão de pessoas", "goals.create"),
     Routine("manage_assessments", "Gerenciar ciclos 360°",
             "Abra ciclos de avaliação e encerre os concluídos.",
-            "/assessments", "Avaliação de desempenho"),
+            "/assessments", "Avaliação de desempenho", "assessments.create"),
     Routine("view_nine_box", "Consultar o 9-Box",
             "Veja a posição de cada colaborador na matriz.",
-            "/nine-box", "Avaliação de desempenho"),
+            "/nine-box", "Avaliação de desempenho", "nine_box.view"),
     Routine("assess_potential", "Avaliar potencial",
             "Registre o questionário de potencial da liderança.",
-            "/nine-box", "Avaliação de desempenho"),
+            "/nine-box", "Avaliação de desempenho", "potential.create"),
     Routine("manage_permissions", "Gerenciar permissões",
             "Crie grupos e defina o que cada pessoa pode fazer.",
-            "/permissoes", "Administração"),
+            "/permissoes", "Administração", "permissions.view"),
 )
 
 
 def routines_for(db: Session, user: dict) -> list[Routine]:
     allowed = effective_permissions(db, user)
-    return [routine for routine in ROUTINES if routine.key in allowed]
+    return [
+        routine for routine in ROUTINES
+        if routine.permission is None or routine.permission in allowed
+    ]
