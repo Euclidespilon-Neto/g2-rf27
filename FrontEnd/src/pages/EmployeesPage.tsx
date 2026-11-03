@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
 import { listEmployees, type Employee } from "../api/people";
 import { Icon } from "../components/Icon";
+import { usePermissions } from "../hooks/usePermissions";
 import "./EmployeesPage.css";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -17,6 +18,7 @@ export function EmployeesPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [attempt, setAttempt] = useState(0);
+  const permissions = usePermissions();
 
   useEffect(() => {
     let active = true;
@@ -56,7 +58,9 @@ export function EmployeesPage() {
           <h1>Colaboradores</h1>
           <p>Consulte as pessoas cadastradas na organização.</p>
         </div>
-        <a className="employees-page__new" href="/employees/new"><Icon name="plus" size={18} /> Novo colaborador</a>
+        {permissions?.has("employees.create") && (
+          <a className="employees-page__new" href="/employees/new"><Icon name="plus" size={18} /> Novo colaborador</a>
+        )}
       </div>
 
       <div className="employees-page__summary" aria-label="Resumo dos colaboradores">

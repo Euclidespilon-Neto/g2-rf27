@@ -1,6 +1,6 @@
 import { apiRequest } from "./client";
 
-export type PermissionActionName = "view" | "create" | "update" | "delete";
+export type PermissionActionName = "view" | "create" | "update" | "delete" | "answer";
 
 export interface PermissionAction {
   key: string;
@@ -33,6 +33,7 @@ export interface PermissionGroup {
 export interface GroupInput {
   name: string;
   description: string | null;
+  permissions?: string[];
 }
 
 const GROUPS = "/permissions/groups";

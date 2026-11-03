@@ -24,7 +24,11 @@ const ACTION_COLUMNS: { action: PermissionActionName; label: string }[] = [
   { action: "create", label: "Cadastrar" },
   { action: "update", label: "Alterar" },
   { action: "delete", label: "Excluir" },
+  { action: "answer", label: "Responder" },
 ];
+
+// Grupo novo já nasce podendo responder, para ninguém perder isso ao entrar nele.
+const NEW_GROUP_PERMISSIONS = ["assessments.answer"];
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -280,7 +284,11 @@ export function PermissionsPage() {
     setCreating(true);
     setNotice(null);
     try {
-      const group = await createGroup({ name: newName.trim(), description: newDescription.trim() || null });
+      const group = await createGroup({
+        name: newName.trim(),
+        description: newDescription.trim() || null,
+        permissions: NEW_GROUP_PERMISSIONS,
+      });
       setGroups((current) => [...current, group].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")));
       setSelectedId(group.id);
       setNewName("");

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import { getCurrentUser } from "../api/auth";
 import { apiRequest } from "../api/client";
+import { getMyPermissions } from "../api/permissions";
 import {
   getAssessmentResults,
-  isHrRole,
   listAssessments,
   listPendingAssessments,
   listQuestions,
@@ -21,7 +21,7 @@ import "./GoalsPage.css";
 import "./AssessmentsPage.css";
 
 interface PageData {
-  isHr: boolean;
+  permissions: string[];
   pending: PendingAssessment[];
   assessments: Assessment[];
   questions: LikertQuestion[];
@@ -30,7 +30,7 @@ interface PageData {
 }
 
 const emptyData: PageData = {
-  isHr: false,
+  permissions: [],
   pending: [],
   assessments: [],
   questions: [],
@@ -39,8 +39,9 @@ const emptyData: PageData = {
 };
 
 async function fetchPageData(): Promise<PageData> {
-  const [me, pending, assessments, questions, employees] = await Promise.all([
+  const [me, permissions, pending, assessments, questions, employees] = await Promise.all([
     getCurrentUser(),
+    getMyPermissions(),
     listPendingAssessments(),
     listAssessments(),
     listQuestions(),
@@ -56,8 +57,9 @@ async function fetchPageData(): Promise<PageData> {
   );
 
   return {
-    isHr: isHrRole(me.user.role),
-    pending,
+    permissions,
+    // Sem permissão de responder, as pendências não podem ser respondidas.
+    pending: permissions.includes("assessments.answer") ? pending : [],
     assessments,
     questions: questions.filter((item) => item.is_active),
     employees,
@@ -72,7 +74,13 @@ export function AssessmentsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const { isHr, pending, assessments, questions, employees, myResults } = data;
+  const { permissions, pending, assessments, questions, employees, myResults } = data;
+  const can = {
+    manageQuestions: permissions.includes("assessment_questions.create"),
+    openCycles: permissions.includes("assessments.create"),
+    closeCycles: permissions.includes("assessments.update"),
+    seeAll: permissions.includes("assessments.view"),
+  };
 
   useEffect(() => {
     let isActive = true;
@@ -184,8 +192,9 @@ export function AssessmentsPage() {
             </section>
           )}
 
-          {isHr && (
+          {Object.values(can).some(Boolean) && (
             <AssessmentAdminPanel
+              can={can}
               assessments={assessments}
               employees={employees}
               questions={questions}
