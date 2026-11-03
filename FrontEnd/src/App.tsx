@@ -7,7 +7,6 @@ import { useAuth } from "./auth/useAuth";
 import { Button } from "./components/Button/button";
 import { Footer } from "./components/Footer/footer";
 import { Header } from "./components/Header/header";
-import { Sidebar } from "./components/Sidebar/Sidebar";
 import { Topbar, type Theme } from "./components/Topbar/Topbar";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
@@ -32,7 +31,7 @@ function App() {
   const isNineBoxRoute = currentPath === "/nine-box";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
-    | { status: "valid"; user: { user_id: string; email: string } }
+    | { status: "valid"; user: { user_id: string; email: string; role?: string } }
     | { status: "error"; message: string }
   >(() =>
     isAuthenticated && !isLoginRoute
@@ -139,22 +138,14 @@ function App() {
     <HomePage />
   );
 
-  const pageTitle = isEmployeesRoute ? "Colaboradores"
-    : isEmployeeCreateRoute ? "Cadastrar colaborador"
-    : isGoalsRoute ? "Metas e OKRs"
-    : isAssessmentsRoute ? "Avaliação 360°"
-    : isNineBoxRoute ? "9-Box" : "Visão geral";
-
   return (
     <div className="app-layout">
-      <Sidebar currentPath={currentPath} onSignOut={signOut} />
-      <div className="app-layout__page">
-        {sessionState.status === "valid" && (
-          <Topbar title={pageTitle} userEmail={sessionState.user.email} theme={theme}
-            onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
-        )}
-        {page}
-      </div>
+      {sessionState.status === "valid" && (
+        <Topbar currentPath={currentPath} user={sessionState.user} theme={theme} onSignOut={signOut}
+          onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
+      )}
+      <div className="app-layout__page">{page}</div>
+      <Footer />
     </div>
   );
 }

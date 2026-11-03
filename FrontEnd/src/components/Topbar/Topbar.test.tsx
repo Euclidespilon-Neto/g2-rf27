@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listNotifications } from "../../api/notifications";
@@ -6,7 +6,18 @@ import { Topbar } from "./Topbar";
 
 vi.mock("../../api/notifications", () => ({ listNotifications: vi.fn() }));
 
-beforeEach(() => vi.resetAllMocks());
+const defaultProps = {
+  currentPath: "/",
+  user: { email: "ana@example.com", role: "employee" },
+  theme: "light" as const,
+  onToggleTheme: vi.fn(),
+  onSignOut: vi.fn(),
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(listNotifications).mockResolvedValue([]);
+});
 
 describe("Topbar", () => {
   it("mostra avaliações pendentes e metas próximas com links úteis", async () => {
@@ -15,7 +26,7 @@ describe("Topbar", () => {
       { id: "goal-g1", text: "Meta com prazo próximo: Concluir plano", detail: "Prazo: 01/11/2026", href: "/goals" },
     ]);
     const user = userEvent.setup();
-    render(<Topbar title="Visão geral" userEmail="ana@example.com" theme="light" onToggleTheme={vi.fn()} />);
+    render(<Topbar {...defaultProps} onToggleTheme={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "Notificações" }));
     expect(await screen.findByRole("link", { name: /Avaliação de Ana Souza pendente/ })).toHaveAttribute("href", "/assessments");
@@ -29,7 +40,7 @@ describe("Topbar", () => {
     vi.mocked(listNotifications).mockResolvedValue([]);
     const onToggleTheme = vi.fn();
     const user = userEvent.setup();
-    render(<Topbar title="Colaboradores" userEmail="ana@example.com" theme="light" onToggleTheme={onToggleTheme} />);
+    render(<Topbar {...defaultProps} onToggleTheme={onToggleTheme} />);
 
     await user.click(screen.getByRole("button", { name: "Ativar modo escuro" }));
     expect(onToggleTheme).toHaveBeenCalledOnce();
@@ -44,7 +55,7 @@ describe("Topbar", () => {
       .mockResolvedValueOnce([notice])
       .mockRejectedValueOnce(new Error("Falha de rede"));
     const user = userEvent.setup();
-    render(<Topbar title="Visão geral" userEmail="ana@example.com" theme="light" onToggleTheme={vi.fn()} />);
+    render(<Topbar {...defaultProps} onToggleTheme={vi.fn()} />);
 
     await waitFor(() => expect(listNotifications).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("button", { name: "Notificações" }));
@@ -54,5 +65,38 @@ describe("Topbar", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar as notificações");
     expect(screen.queryByRole("link", { name: /Avaliação de Ana pendente/ })).not.toBeInTheDocument();
+  });
+
+  it("mostra os links das páginas e destaca a página atual", () => {
+    render(<Topbar {...defaultProps} currentPath="/goals" />);
+
+    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Visão geral", "Colaboradores", "Metas e OKRs", "Avaliação 360°", "9-Box",
+    ]);
+    expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("mantém Colaboradores ativo no cadastro de colaborador", () => {
+    render(<Topbar {...defaultProps} currentPath="/employees/new" />);
+
+    expect(screen.getByRole("link", { name: "Colaboradores" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("abre o menu no celular e sai pelo menu do usuário", async () => {
+    const onSignOut = vi.fn();
+    const user = userEvent.setup();
+    render(<Topbar {...defaultProps} onSignOut={onSignOut} />);
+
+    const toggle = screen.getByRole("button", { name: "Abrir menu" });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Fechar menu" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /ana@example.com/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Sair" }));
+    expect(onSignOut).toHaveBeenCalledOnce();
   });
 });
