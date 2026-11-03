@@ -5,17 +5,26 @@ import {
   addGroupMember,
   createGroup,
   deleteGroup,
+  getMyPermissions,
   listGroups,
   listPermissionCatalog,
   removeGroupMember,
   setGroupPermissions,
   updateGroup,
+  type PermissionActionName,
   type PermissionGroup,
-  type PermissionInfo,
+  type PermissionModule,
 } from "../api/permissions";
 import "./PermissionsPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
+
+const ACTION_COLUMNS: { action: PermissionActionName; label: string }[] = [
+  { action: "view", label: "Ver" },
+  { action: "create", label: "Cadastrar" },
+  { action: "update", label: "Alterar" },
+  { action: "delete", label: "Excluir" },
+];
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -33,14 +42,16 @@ function sameKeys(a: string[], b: Set<string>) {
 
 interface EditorProps {
   group: PermissionGroup;
-  catalog: PermissionInfo[];
+  catalog: PermissionModule[];
   employees: Employee[];
+  canUpdate: boolean;
+  canDelete: boolean;
   onChange: (group: PermissionGroup) => void;
   onDelete: (group: PermissionGroup) => void;
   onNotice: (notice: Notice) => void;
 }
 
-function GroupEditor({ group, catalog, employees, onChange, onDelete, onNotice }: EditorProps) {
+function GroupEditor({ group, catalog, employees, canUpdate, canDelete, onChange, onDelete, onNotice }: EditorProps) {
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description ?? "");
   const [checked, setChecked] = useState(() => new Set(group.permissions));
@@ -118,30 +129,58 @@ function GroupEditor({ group, catalog, employees, onChange, onDelete, onNotice }
         <h2>Dados do grupo</h2>
         <label>
           Nome
-          <input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required />
+          <input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required readOnly={!canUpdate} />
         </label>
         <label>
           Descrição
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={2} />
+          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={2} readOnly={!canUpdate} />
         </label>
         <div className="permissions-form__actions">
-          <button type="submit" disabled={busy || name.trim().length < 2}>Salvar dados</button>
-          <button type="button" className="permissions-form__danger" onClick={remove} disabled={busy}>Excluir grupo</button>
+          {canUpdate && <button type="submit" disabled={busy || name.trim().length < 2}>Salvar dados</button>}
+          {canDelete && <button type="button" className="permissions-form__danger" onClick={remove} disabled={busy}>Excluir grupo</button>}
         </div>
       </form>
 
-      <fieldset className="permissions-catalog" disabled={busy}>
-        <legend>Permissões</legend>
-        {catalog.map((permission) => (
-          <label key={permission.key}>
-            <input type="checkbox" checked={checked.has(permission.key)} onChange={() => togglePermission(permission.key)} />
-            <span>{permission.description}</span>
-          </label>
-        ))}
-        <button type="button" onClick={savePermissions} disabled={busy || sameKeys(group.permissions, checked)}>
-          Salvar permissões
-        </button>
-      </fieldset>
+      <div className="permissions-catalog">
+        <h2>Permissões</h2>
+        <div className="permissions-table__wrapper">
+          <table className="permissions-table">
+            <thead>
+              <tr>
+                <th scope="col">Rotina</th>
+                {ACTION_COLUMNS.map(({ action, label }) => <th key={action} scope="col">{label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {catalog.map((module) => (
+                <tr key={module.key}>
+                  <th scope="row">{module.name}</th>
+                  {ACTION_COLUMNS.map(({ action, label }) => {
+                    const permission = module.actions.find((item) => item.action === action);
+                    return (
+                      <td key={action}>
+                        {permission ? (
+                          <input type="checkbox" checked={checked.has(permission.key)}
+                            disabled={busy || !canUpdate} title={permission.description}
+                            aria-label={`${module.name}: ${label}`}
+                            onChange={() => togglePermission(permission.key)} />
+                        ) : (
+                          <span className="permissions-table__none" title="Não se aplica">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {canUpdate && (
+          <button type="button" onClick={savePermissions} disabled={busy || sameKeys(group.permissions, checked)}>
+            Salvar permissões
+          </button>
+        )}
+      </div>
 
       <div className="permissions-members">
         <h2>Membros</h2>
@@ -152,27 +191,31 @@ function GroupEditor({ group, catalog, employees, onChange, onDelete, onNotice }
             {group.members.map((member) => (
               <li key={member.id}>
                 <span><strong>{member.full_name}</strong><small>{member.email}</small></span>
-                <button type="button" className="permissions-members__remove" disabled={busy}
-                  aria-label={`Remover ${member.full_name} do grupo`}
-                  onClick={() => removeMember(member.id, member.full_name)}>
-                  Remover
-                </button>
+                {canUpdate && (
+                  <button type="button" className="permissions-members__remove" disabled={busy}
+                    aria-label={`Remover ${member.full_name} do grupo`}
+                    onClick={() => removeMember(member.id, member.full_name)}>
+                    Remover
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
-        <form className="permissions-form permissions-members__add" onSubmit={addMember}>
-          <label>
-            Adicionar pessoa
-            <select value={newMemberId} onChange={(event) => setNewMemberId(event.target.value)} disabled={busy}>
-              <option value="">Selecione um colaborador</option>
-              {candidates.map((employee) => (
-                <option key={employee.id} value={employee.id}>{employee.full_name} — {employee.email}</option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" disabled={busy || !newMemberId}>Adicionar</button>
-        </form>
+        {canUpdate && (
+          <form className="permissions-form permissions-members__add" onSubmit={addMember}>
+            <label>
+              Adicionar pessoa
+              <select value={newMemberId} onChange={(event) => setNewMemberId(event.target.value)} disabled={busy}>
+                <option value="">Selecione um colaborador</option>
+                {candidates.map((employee) => (
+                  <option key={employee.id} value={employee.id}>{employee.full_name} — {employee.email}</option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" disabled={busy || !newMemberId}>Adicionar</button>
+          </form>
+        )}
       </div>
     </section>
   );
@@ -180,7 +223,8 @@ function GroupEditor({ group, catalog, employees, onChange, onDelete, onNotice }
 
 export function PermissionsPage() {
   const [groups, setGroups] = useState<PermissionGroup[]>([]);
-  const [catalog, setCatalog] = useState<PermissionInfo[]>([]);
+  const [catalog, setCatalog] = useState<PermissionModule[]>([]);
+  const [mine, setMine] = useState<Set<string>>(new Set());
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -194,11 +238,12 @@ export function PermissionsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listGroups(), listPermissionCatalog(), listEmployees()])
-      .then(([data, permissions, people]) => {
+    Promise.all([listGroups(), listPermissionCatalog(), listEmployees(), getMyPermissions()])
+      .then(([data, permissions, people, myPermissions]) => {
         if (!active) return;
         setGroups(data);
         setCatalog(permissions);
+        setMine(new Set(myPermissions));
         setEmployees(people.filter((person) => person.is_active));
         setLoadError("");
         setSelectedId((current) => current ?? data[0]?.id ?? null);
@@ -299,24 +344,27 @@ export function PermissionsPage() {
               </ul>
             )}
 
-            <form className="permissions-form" onSubmit={submitNewGroup}>
-              <h3>Novo grupo</h3>
-              <label>
-                Nome do grupo
-                <input value={newName} onChange={(event) => setNewName(event.target.value)} minLength={2} maxLength={80} required />
-              </label>
-              <label>
-                Descrição (opcional)
-                <input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={500} />
-              </label>
-              <button type="submit" disabled={creating || newName.trim().length < 2}>
-                {creating ? "Criando..." : "Criar grupo"}
-              </button>
-            </form>
+            {mine.has("permissions.create") && (
+              <form className="permissions-form" onSubmit={submitNewGroup}>
+                <h3>Novo grupo</h3>
+                <label>
+                  Nome do grupo
+                  <input value={newName} onChange={(event) => setNewName(event.target.value)} minLength={2} maxLength={80} required />
+                </label>
+                <label>
+                  Descrição (opcional)
+                  <input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={500} />
+                </label>
+                <button type="submit" disabled={creating || newName.trim().length < 2}>
+                  {creating ? "Criando..." : "Criar grupo"}
+                </button>
+              </form>
+            )}
           </aside>
 
           {selected ? (
             <GroupEditor key={selected.id} group={selected} catalog={catalog} employees={employees}
+              canUpdate={mine.has("permissions.update")} canDelete={mine.has("permissions.delete")}
               onChange={replaceGroup} onDelete={removeGroup} onNotice={setNotice} />
           ) : (
             <p className="permissions-page__empty">Crie um grupo para definir permissões.</p>
