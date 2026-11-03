@@ -25,6 +25,11 @@ from app.modules.assessment.likert_scale.models import (
 import app.modules.goals.models
 from app.modules.attendance.models import AttendanceOccurrence
 from app.modules.performance.models import PotentialAssessment
+from app.modules.permissions.models import (
+    PermissionGroup,
+    PermissionGroupMember,
+    PermissionGroupPermission,
+)
 
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
@@ -44,6 +49,7 @@ from app.modules.performance.router import router as performance_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
+from app.modules.permissions.router import router as permissions_router
 
 
 app = FastAPI(title="Culture OS API")
@@ -67,6 +73,7 @@ app.include_router(performance_router, prefix="/api/v1")
 app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(routines_router, prefix="/api/v1")
+app.include_router(permissions_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
@@ -97,6 +104,9 @@ def initialize_storage():
     bind=engine,
     checkfirst=True,
 )
+    PermissionGroup.__table__.create(bind=engine, checkfirst=True)
+    PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
+    PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
     
 
     
