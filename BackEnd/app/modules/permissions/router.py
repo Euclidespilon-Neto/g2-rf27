@@ -23,6 +23,14 @@ def list_permissions(_user: dict = Depends(get_current_user)):
     return [PermissionInfo(key=k, description=d) for k, d in PERMISSIONS.items()]
 
 
+@router.get("/me", response_model=list[str])
+def my_permissions(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    return sorted(service.effective_permissions(db, current_user))
+
+
 @router.get("/groups", response_model=list[GroupResponse])
 def list_groups(db: Session = Depends(get_db), _user: dict = Depends(can_manage)):
     return [service.to_response(db, group) for group in service.list_groups(db)]

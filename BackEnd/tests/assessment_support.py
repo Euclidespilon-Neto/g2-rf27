@@ -20,6 +20,11 @@ from app.modules.attendance.models import AttendanceOccurrence
 from app.modules.goals.models import Goal
 from app.modules.people.models import Employee
 from app.modules.performance.models import PotentialAssessment
+from app.modules.permissions.models import (
+    PermissionGroup,
+    PermissionGroupMember,
+    PermissionGroupPermission,
+)
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -34,6 +39,9 @@ TABLES = (
     Goal,
     AttendanceOccurrence,
     PotentialAssessment,
+    PermissionGroup,
+    PermissionGroupPermission,
+    PermissionGroupMember,
 )
 
 
