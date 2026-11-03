@@ -11,6 +11,7 @@ from app.modules.performance.schemas import (
     PotentialResponse,
 )
 from app.modules.performance.service import calculate_nine_box, calculate_p2
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
 
@@ -47,13 +48,10 @@ def get_employee_p2(
             detail="Colaborador não encontrado.",
         )
 
-    role = str(current_user.get("role", "")).lower()
-
-    # Colaboradores só podem consultar o próprio P2.
-    # RH e administradores podem consultar outros colaboradores.
+    # Sem goals.view, cada pessoa consulta só o próprio P2.
     if (
         current_user["user_id"] != employee_id
-        and role not in {"admin", "hr", "rh"}
+        and not has_permission(db, current_user, "goals.view")
     ):
         raise HTTPException(
             status_code=403,
