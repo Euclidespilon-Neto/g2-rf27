@@ -19,6 +19,7 @@ import { EmployeesPage } from "./pages/EmployeesPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { AssessmentsPage } from "./pages/AssessmentsPage";
 import { NineBoxPage } from "./pages/NineBoxPage";
+import { RoutinesPage } from "./pages/RoutinesPage";
 
 function App() {
   const { isAuthenticated, signOut } = useAuth();
@@ -29,6 +30,7 @@ function App() {
   const isGoalsRoute = currentPath === "/goals";
   const isAssessmentsRoute = currentPath === "/assessments";
   const isNineBoxRoute = currentPath === "/nine-box";
+  const isRoutinesRoute = currentPath === "/rotinas";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -134,6 +136,8 @@ function App() {
     <AssessmentsPage />
   ) : isNineBoxRoute ? (
     <NineBoxPage />
+  ) : isRoutinesRoute ? (
+    <RoutinesPage />
   ) : (
     <HomePage />
   );
