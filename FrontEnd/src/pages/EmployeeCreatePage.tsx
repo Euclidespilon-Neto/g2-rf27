@@ -1,7 +1,6 @@
 
 import { useState, type FormEvent } from "react";
 import { apiRequest, ApiError } from "../api/client";
-import { Footer } from "../components";
 import "./EmployeeCreatePage.css";
 
 interface EmployeeCreated {
@@ -222,7 +221,6 @@ export function EmployeeCreatePage() {
         </section>
       </main>
 
-      <Footer>Culture OS · Pessoas, cultura e evolução</Footer>
     </div>
   );
 }

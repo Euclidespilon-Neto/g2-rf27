@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { loadEvaluationSummary } from "../api/assessments";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
-import { Button, Card, Footer, Text } from "../components";
+import { Button, Card, Text } from "../components";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
 import { useCurrentUser } from "../hooks/useCurrentUser";
@@ -567,7 +567,6 @@ useEffect(() => {
         </section>
       </main>
 
-      <Footer>Culture OS · Pessoas, cultura e evolução</Footer>
     </div>
   );
 }
