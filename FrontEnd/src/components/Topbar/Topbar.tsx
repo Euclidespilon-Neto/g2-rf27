@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listNotifications, type Notification } from "../../api/notifications";
 import { Icon } from "../Icon";
+import { UserMenu } from "../UserMenu/UserMenu";
 import "./Topbar.css";
 
 export type Theme = "light" | "dark";
@@ -65,17 +66,49 @@ function Notifications() {
   );
 }
 
-interface TopbarProps {
-  title: string;
-  userEmail: string;
-  theme: Theme;
-  onToggleTheme: () => void;
+const links = [
+  { href: "/", label: "Visão geral" },
+  { href: "/employees", label: "Colaboradores" },
+  { href: "/goals", label: "Metas e OKRs" },
+  { href: "/assessments", label: "Avaliação 360°" },
+  { href: "/nine-box", label: "9-Box" },
+] as const;
+
+function isActive(href: string, currentPath: string) {
+  return href === "/employees" ? currentPath.startsWith("/employees") : currentPath === href;
 }
 
-export function Topbar({ title, userEmail, theme, onToggleTheme }: TopbarProps) {
+interface TopbarProps {
+  currentPath: string;
+  user: { email: string; role?: string };
+  theme: Theme;
+  onToggleTheme: () => void;
+  onSignOut: () => void;
+}
+
+export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: TopbarProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   return (
     <header className="topbar">
-      <div className="topbar__title"><span>Culture OS</span><strong>{title}</strong></div>
+      <a className="topbar__brand" href="/" aria-label="Culture OS, visão geral">
+        <img src="/favicon.svg" alt="" width="34" height="34" />
+        <span>Culture<strong>OS</strong></span>
+      </a>
+      <button className="topbar__menu-toggle" type="button"
+        aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMenuOpen}
+        aria-controls="topbar-navigation" onClick={() => setIsMenuOpen((open) => !open)}>
+        <Icon name={isMenuOpen ? "close" : "menu"} />
+      </button>
+      <nav id="topbar-navigation" className={`topbar__nav${isMenuOpen ? " topbar__nav--open" : ""}`}
+        aria-label="Navegação principal">
+        {links.map(({ href, label }) => (
+          <a key={href} className="topbar__link" href={href}
+            aria-current={isActive(href, currentPath) ? "page" : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
       <div className="topbar__actions">
         <button className="topbar__icon-button" type="button" onClick={onToggleTheme}
           aria-label={theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"}
@@ -83,10 +116,7 @@ export function Topbar({ title, userEmail, theme, onToggleTheme }: TopbarProps) 
           <Icon name={theme === "light" ? "moon" : "sun"} />
         </button>
         <Notifications />
-        <div className="topbar__user" title={userEmail}>
-          <span className="topbar__avatar" aria-hidden="true">{userEmail.charAt(0).toUpperCase()}</span>
-          <span>{userEmail}</span>
-        </div>
+        <UserMenu name="" email={user.email} role={user.role ?? ""} onSignOut={onSignOut} />
       </div>
     </header>
   );

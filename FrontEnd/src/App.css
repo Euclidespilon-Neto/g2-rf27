@@ -1,5 +1,6 @@
 .app-layout {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: var(--color-background-soft);
 }
@@ -7,12 +8,6 @@
 .app-layout__page {
   min-width: 0;
   flex: 1;
-}
-
-@media (max-width: 800px) {
-  .app-layout {
-    flex-direction: column;
-  }
 }
 
 .app {
