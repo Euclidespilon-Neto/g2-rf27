@@ -11,12 +11,13 @@ from app.modules.performance.schemas import (
     PotentialResponse,
 )
 from app.modules.performance.service import calculate_nine_box, calculate_p2
+from app.modules.permissions.dependencies import require_permission
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
-from app.shared.dependencies import HR_ROLES, get_current_user, get_hr_user
+from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/performance", tags=["Desempenho"])
 
-LEADERSHIP_ROLES = HR_ROLES | {"manager"}
 
 
 def get_employee_or_404(db: Session, employee_id: str) -> Employee:
@@ -47,13 +48,10 @@ def get_employee_p2(
             detail="Colaborador não encontrado.",
         )
 
-    role = str(current_user.get("role", "")).lower()
-
-    # Colaboradores só podem consultar o próprio P2.
-    # RH e administradores podem consultar outros colaboradores.
+    # Sem goals.view, cada pessoa consulta só o próprio P2.
     if (
         current_user["user_id"] != employee_id
-        and role not in {"admin", "hr", "rh"}
+        and not has_permission(db, current_user, "goals.view")
     ):
         raise HTTPException(
             status_code=403,
@@ -72,16 +70,10 @@ def create_potential_assessment(
     employee_id: str,
     payload: PotentialCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("potential.create")),
 ):
     """Registra o questionário de potencial preenchido pela liderança."""
 
-    role = str(current_user.get("role", "")).lower()
-    if role not in LEADERSHIP_ROLES:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Somente a liderança pode avaliar o potencial.",
-        )
     if current_user["user_id"] == employee_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -112,7 +104,7 @@ def create_potential_assessment(
 @router.get("/nine-box", response_model=list[NineBoxResponse])
 def list_nine_box(
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("nine_box.view")),
 ):
     """Retorna a posição no 9-Box de todos os colaboradores ativos."""
 
@@ -133,8 +125,10 @@ def get_employee_nine_box(
 ):
     get_employee_or_404(db, employee_id)
 
-    role = str(current_user.get("role", "")).lower()
-    if current_user["user_id"] != employee_id and role not in HR_ROLES:
+    if (
+        current_user["user_id"] != employee_id
+        and not has_permission(db, current_user, "nine_box.view")
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Você não tem permissão para consultar este 9-Box.",

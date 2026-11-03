@@ -103,6 +103,17 @@ class TestPermissionGroups(AssessmentApiTestCase):
         self.assertEqual(self.client.delete(f"{group_url}/members/carla").json()["members"], [])
         self.assertEqual(self.client.delete(f"{group_url}/members/carla").status_code, 404)
 
+    def test_group_without_answer_blocks_answering(self):
+        group = self.create_group("Sem resposta", ["goals.view"])
+        self.client.post(f"{GROUPS}/{group['id']}/members/ana")
+
+        self.login("ana")
+        routines = self.client.get("/api/v1/routines/").json()["routines"]
+        response = self.client.post("/api/v1/assessment/360/qualquer/finalize")
+
+        self.assertNotIn("answer_assessments", [r["key"] for r in routines])
+        self.assertEqual(response.status_code, 403)
+
     def test_ignores_keys_removed_from_catalog(self):
         group = self.create_group("Antigo", ["goals.create"])
         with self.session_factory() as db:
@@ -121,7 +132,7 @@ class TestPermissionGroups(AssessmentApiTestCase):
 
     def test_effective_permissions_follow_groups(self):
         gestores = self.create_group("Gestores", ["goals.create", "nine_box.view"])
-        avaliadores = self.create_group("Avaliadores", ["goals.delete"])
+        avaliadores = self.create_group("Avaliadores", ["goals.delete", "assessments.answer"])
         self.client.post(f"{GROUPS}/{gestores['id']}/members/carla")
         self.client.post(f"{GROUPS}/{avaliadores['id']}/members/carla")
 
@@ -129,7 +140,9 @@ class TestPermissionGroups(AssessmentApiTestCase):
         mine = self.client.get("/api/v1/permissions/me").json()
         routines = self.client.get("/api/v1/routines/").json()["routines"]
 
-        self.assertEqual(mine, ["goals.create", "goals.delete", "nine_box.view"])
+        self.assertEqual(
+            mine, ["assessments.answer", "goals.create", "goals.delete", "nine_box.view"]
+        )
         self.assertEqual(
             [r["key"] for r in routines],
             ["answer_assessments", "track_goals", "manage_goals", "view_nine_box"],
@@ -137,7 +150,9 @@ class TestPermissionGroups(AssessmentApiTestCase):
 
     def test_without_group_uses_role_default_and_admin_keeps_everything(self):
         self.login("ana")
-        self.assertEqual(self.client.get("/api/v1/permissions/me").json(), [])
+        self.assertEqual(
+            self.client.get("/api/v1/permissions/me").json(), ["assessments.answer"]
+        )
         self.assertEqual(
             [r["key"] for r in self.client.get("/api/v1/routines/").json()["routines"]],
             ["answer_assessments", "track_goals"],

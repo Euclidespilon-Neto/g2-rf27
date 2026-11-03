@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.modules.goals.models import Goal
 from app.modules.goals.schemas import GoalCreate, GoalResponse
 from app.modules.people.models import Employee
+from app.modules.permissions.dependencies import require_permission
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -20,7 +22,7 @@ router = APIRouter(prefix="/goals", tags=["Metas e OKRs"])
 def create_goal(
     payload: GoalCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("goals.create")),
 ):
     employee = (
         db.query(Employee)
@@ -57,6 +59,10 @@ def list_goals(
     current_user: dict = Depends(get_current_user),
 ):
     query = db.query(Goal)
+
+    # Sem goals.view, cada pessoa vê só as próprias metas.
+    if not has_permission(db, current_user, "goals.view"):
+        query = query.filter(Goal.employee_id == current_user["user_id"])
 
     if employee_id:
         query = query.filter(Goal.employee_id == employee_id)

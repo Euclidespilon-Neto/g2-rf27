@@ -20,7 +20,7 @@ class Routine:
 ROUTINES = (
     Routine("answer_assessments", "Responder avaliações 360°",
             "Responda as avaliações em que você foi convidado.",
-            "/assessments", "Minhas rotinas"),
+            "/assessments", "Minhas rotinas", "assessments.answer"),
     Routine("track_goals", "Acompanhar metas",
             "Veja o progresso das suas metas e OKRs.",
             "/goals", "Minhas rotinas"),
@@ -36,6 +36,9 @@ ROUTINES = (
     Routine("manage_assessments", "Gerenciar ciclos 360°",
             "Abra ciclos de avaliação e encerre os concluídos.",
             "/assessments", "Avaliação de desempenho", "assessments.create"),
+    Routine("manage_questions", "Cadastrar perguntas da 360°",
+            "Monte as escalas e as perguntas usadas nas avaliações.",
+            "/assessments", "Avaliação de desempenho", "assessment_questions.create"),
     Routine("view_nine_box", "Consultar o 9-Box",
             "Veja a posição de cada colaborador na matriz.",
             "/nine-box", "Avaliação de desempenho", "nine_box.view"),

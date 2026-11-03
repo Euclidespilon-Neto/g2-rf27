@@ -8,6 +8,7 @@ ACTIONS = {
     "create": "Cadastrar",
     "update": "Alterar",
     "delete": "Excluir",
+    "answer": "Responder",
 }
 
 
@@ -19,8 +20,8 @@ class PermissionModule:
     actions: dict[str, str]
 
 
-# Responder às próprias avaliações e ver as próprias metas valem para todos
-# e não dependem destas permissões.
+# Ver as próprias metas e o próprio 9-Box vale para todos e não depende
+# destas permissões.
 MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
@@ -38,6 +39,11 @@ MODULES = (
         "view": "Ver os resultados de todos",
         "create": "Abrir ciclos 360°",
         "update": "Encerrar ciclos 360°",
+        "answer": "Responder as avaliações em que foi convidado",
+    }),
+    PermissionModule("assessment_questions", "Perguntas da 360°", {
+        "create": "Cadastrar escalas e perguntas",
+        "update": "Alterar perguntas",
     }),
     PermissionModule("nine_box", "9-Box", {
         "view": "Consultar a matriz 9-Box",
@@ -62,6 +68,12 @@ PERMISSIONS = {
 ALL_PERMISSIONS = frozenset(PERMISSIONS)
 
 
+# Quem não está em nenhum grupo ainda pode responder às avaliações.
+DEFAULT_EMPLOYEE_PERMISSIONS = frozenset({"assessments.answer"})
+
+
 def default_permissions_for_role(role: str) -> frozenset[str]:
     """Vale para quem ainda não está em nenhum grupo."""
-    return ALL_PERMISSIONS if role.lower() in HR_ROLES else frozenset()
+    if role.lower() in HR_ROLES:
+        return ALL_PERMISSIONS
+    return DEFAULT_EMPLOYEE_PERMISSIONS

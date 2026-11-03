@@ -17,7 +17,8 @@ from app.modules.assessment.likert_scale.schemas import (
     QuestionResponse
 )
 from app.shared.db import get_db
-from app.shared.dependencies import get_current_user, get_hr_user
+from app.modules.permissions.dependencies import require_permission
+from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/surveys", tags=["Pesquisas / Escala Likert"])
 
@@ -49,7 +50,7 @@ def get_scale_or_404(db: Session, scale_id: str) -> LikertScale:
 async def create_likert_scale(
     payload: LikertScaleCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessment_questions.create")),
 ):
     scale = LikertScale(
         **payload.model_dump(),
@@ -86,7 +87,7 @@ def generate_options(scale: LikertScale) -> list[LikertOption]:
 async def create_question(
     payload: QuestionCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessment_questions.create")),
 ):
     scale = get_scale_or_404(db, payload.likert_scale_id)
     question = Question(
@@ -114,7 +115,7 @@ async def update_question(
     question_id: str,
     payload: QuestionUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_hr_user),
+    current_user: dict = Depends(require_permission("assessment_questions.update")),
 ):
     question = db.get(Question, question_id)
     if not question:

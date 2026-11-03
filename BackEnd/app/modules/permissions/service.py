@@ -168,3 +168,7 @@ def remove_member(db: Session, group_id: str, employee_id: str) -> PermissionGro
     db.commit()
     db.refresh(group)
     return group
+
+
+def has_permission(db: Session, user: dict, key: str) -> bool:
+    return key in effective_permissions(db, user)
