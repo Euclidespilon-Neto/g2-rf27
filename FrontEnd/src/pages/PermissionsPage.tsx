@@ -1,11 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
+import { listEmployees, type Employee } from "../api/people";
 import {
+  addGroupMember,
   createGroup,
   deleteGroup,
   listGroups,
+  listPermissionCatalog,
+  removeGroupMember,
+  setGroupPermissions,
   updateGroup,
   type PermissionGroup,
+  type PermissionInfo,
 } from "../api/permissions";
 import "./PermissionsPage.css";
 
@@ -21,17 +27,28 @@ function summary(group: PermissionGroup) {
   return `${permissions} · ${members}`;
 }
 
+function sameKeys(a: string[], b: Set<string>) {
+  return a.length === b.size && a.every((key) => b.has(key));
+}
+
 interface EditorProps {
   group: PermissionGroup;
+  catalog: PermissionInfo[];
+  employees: Employee[];
   onChange: (group: PermissionGroup) => void;
   onDelete: (group: PermissionGroup) => void;
   onNotice: (notice: Notice) => void;
 }
 
-function GroupEditor({ group, onChange, onDelete, onNotice }: EditorProps) {
+function GroupEditor({ group, catalog, employees, onChange, onDelete, onNotice }: EditorProps) {
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description ?? "");
+  const [checked, setChecked] = useState(() => new Set(group.permissions));
+  const [newMemberId, setNewMemberId] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const memberIds = new Set(group.members.map((member) => member.id));
+  const candidates = employees.filter((employee) => !memberIds.has(employee.id));
 
   async function run(action: () => Promise<void>, fallback: string) {
     setBusy(true);
@@ -51,6 +68,40 @@ function GroupEditor({ group, onChange, onDelete, onNotice }: EditorProps) {
       onChange(await updateGroup(group.id, { name: name.trim(), description: description.trim() || null }));
       onNotice({ type: "success", text: "Grupo atualizado." });
     }, "Não foi possível salvar o grupo.");
+  }
+
+  function togglePermission(key: string) {
+    setChecked((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function savePermissions() {
+    void run(async () => {
+      const updated = await setGroupPermissions(group.id, [...checked]);
+      setChecked(new Set(updated.permissions));
+      onChange(updated);
+      onNotice({ type: "success", text: "Permissões salvas." });
+    }, "Não foi possível salvar as permissões.");
+  }
+
+  function addMember(event: FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      onChange(await addGroupMember(group.id, newMemberId));
+      setNewMemberId("");
+      onNotice({ type: "success", text: "Pessoa adicionada ao grupo." });
+    }, "Não foi possível adicionar a pessoa.");
+  }
+
+  function removeMember(memberId: string, memberName: string) {
+    void run(async () => {
+      onChange(await removeGroupMember(group.id, memberId));
+      onNotice({ type: "success", text: `${memberName} saiu do grupo.` });
+    }, "Não foi possível remover a pessoa.");
   }
 
   function remove() {
@@ -78,12 +129,59 @@ function GroupEditor({ group, onChange, onDelete, onNotice }: EditorProps) {
           <button type="button" className="permissions-form__danger" onClick={remove} disabled={busy}>Excluir grupo</button>
         </div>
       </form>
+
+      <fieldset className="permissions-catalog" disabled={busy}>
+        <legend>Permissões</legend>
+        {catalog.map((permission) => (
+          <label key={permission.key}>
+            <input type="checkbox" checked={checked.has(permission.key)} onChange={() => togglePermission(permission.key)} />
+            <span>{permission.description}</span>
+          </label>
+        ))}
+        <button type="button" onClick={savePermissions} disabled={busy || sameKeys(group.permissions, checked)}>
+          Salvar permissões
+        </button>
+      </fieldset>
+
+      <div className="permissions-members">
+        <h2>Membros</h2>
+        {group.members.length === 0 ? (
+          <p className="permissions-page__empty">Ninguém neste grupo ainda.</p>
+        ) : (
+          <ul>
+            {group.members.map((member) => (
+              <li key={member.id}>
+                <span><strong>{member.full_name}</strong><small>{member.email}</small></span>
+                <button type="button" className="permissions-members__remove" disabled={busy}
+                  aria-label={`Remover ${member.full_name} do grupo`}
+                  onClick={() => removeMember(member.id, member.full_name)}>
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="permissions-form permissions-members__add" onSubmit={addMember}>
+          <label>
+            Adicionar pessoa
+            <select value={newMemberId} onChange={(event) => setNewMemberId(event.target.value)} disabled={busy}>
+              <option value="">Selecione um colaborador</option>
+              {candidates.map((employee) => (
+                <option key={employee.id} value={employee.id}>{employee.full_name} — {employee.email}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={busy || !newMemberId}>Adicionar</button>
+        </form>
+      </div>
     </section>
   );
 }
 
 export function PermissionsPage() {
   const [groups, setGroups] = useState<PermissionGroup[]>([]);
+  const [catalog, setCatalog] = useState<PermissionInfo[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -96,10 +194,12 @@ export function PermissionsPage() {
 
   useEffect(() => {
     let active = true;
-    listGroups()
-      .then((data) => {
+    Promise.all([listGroups(), listPermissionCatalog(), listEmployees()])
+      .then(([data, permissions, people]) => {
         if (!active) return;
         setGroups(data);
+        setCatalog(permissions);
+        setEmployees(people.filter((person) => person.is_active));
         setLoadError("");
         setSelectedId((current) => current ?? data[0]?.id ?? null);
       })
@@ -216,7 +316,8 @@ export function PermissionsPage() {
           </aside>
 
           {selected ? (
-            <GroupEditor key={selected.id} group={selected} onChange={replaceGroup} onDelete={removeGroup} onNotice={setNotice} />
+            <GroupEditor key={selected.id} group={selected} catalog={catalog} employees={employees}
+              onChange={replaceGroup} onDelete={removeGroup} onNotice={setNotice} />
           ) : (
             <p className="permissions-page__empty">Crie um grupo para definir permissões.</p>
           )}
