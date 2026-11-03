@@ -43,6 +43,7 @@ from app.modules.goals.router import router as goals_router
 from app.modules.performance.router import router as performance_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.routines.router import router as routines_router
 
 
 app = FastAPI(title="Culture OS API")
@@ -65,6 +66,7 @@ app.include_router(goals_router, prefix="/api/v1")
 app.include_router(performance_router, prefix="/api/v1")
 app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(routines_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
