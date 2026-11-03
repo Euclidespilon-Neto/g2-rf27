@@ -36,6 +36,9 @@ ROUTINES = (
     Routine("assess_potential", "Avaliar potencial",
             "Registre o questionário de potencial da liderança.",
             "/nine-box", "Avaliação de desempenho"),
+    Routine("manage_permissions", "Gerenciar permissões",
+            "Crie grupos e defina o que cada pessoa pode fazer.",
+            "/permissoes", "Administração"),
 )
 
 
