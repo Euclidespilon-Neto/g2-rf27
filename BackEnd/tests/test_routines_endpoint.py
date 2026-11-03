@@ -25,7 +25,8 @@ class TestRoutinesEndpoint(AssessmentApiTestCase):
 
                 keys = self.keys(self.client.get("/api/v1/routines/"))
 
-                self.assertEqual(len(keys), 7)
+                self.assertEqual(len(keys), 8)
+                self.assertIn("manage_permissions", keys)
                 self.assertIn("create_employees", keys)
                 self.assertIn("view_nine_box", keys)
 
