@@ -18,7 +18,15 @@ export interface EmployeeOption {
   full_name: string;
 }
 
+export interface AdminPermissions {
+  manageQuestions: boolean;
+  openCycles: boolean;
+  closeCycles: boolean;
+  seeAll: boolean;
+}
+
 interface AssessmentAdminPanelProps {
+  can: AdminPermissions;
   assessments: Assessment[];
   employees: EmployeeOption[];
   questions: LikertQuestion[];
@@ -33,6 +41,7 @@ const ROLE_OPTIONS: { value: Perspective | ""; label: string }[] = [
 ];
 
 export function AssessmentAdminPanel({
+  can,
   assessments,
   employees,
   questions,
@@ -123,154 +132,162 @@ export function AssessmentAdminPanel({
         </div>
       )}
 
-      <section className="goals-page__panel">
-        <h2>Perguntas da avaliação</h2>
-        {questions.length === 0 ? (
-          <p className="goals-page__empty">Nenhuma pergunta cadastrada.</p>
-        ) : (
-          <ol className="assessment-list">
-            {questions.map((question) => (
-              <li key={question.id}>{question.title}</li>
-            ))}
-          </ol>
-        )}
-
-        <form className="goals-form" onSubmit={handleCreateQuestion}>
-          <div className="goals-form__grid">
-            <label>
-              Pergunta
-              <input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-                placeholder="Ex.: Comunica-se com clareza?"
-              />
-            </label>
-            <label>
-              Categoria
-              <input
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                placeholder="Ex.: Comunicação"
-              />
-            </label>
-          </div>
-          <button type="submit" disabled={busy}>
-            Adicionar pergunta
-          </button>
-        </form>
-      </section>
-
-      <section className="goals-page__panel">
-        <h2>Abrir avaliação</h2>
-        <form className="goals-form" onSubmit={handleCreateAssessment}>
-          <label>
-            Colaborador avaliado
-            <select
-              value={employeeId}
-              onChange={(event) => setEmployeeId(event.target.value)}
-              required
-            >
-              <option value="">Selecione um colaborador</option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.full_name}
-                </option>
+      {can.manageQuestions && (
+        <section className="goals-page__panel">
+          <h2>Perguntas da avaliação</h2>
+          {questions.length === 0 ? (
+            <p className="goals-page__empty">Nenhuma pergunta cadastrada.</p>
+          ) : (
+            <ol className="assessment-list">
+              {questions.map((question) => (
+                <li key={question.id}>{question.title}</li>
               ))}
-            </select>
-          </label>
+            </ol>
+          )}
 
-          <label className="assessment-check">
-            <input
-              type="checkbox"
-              checked={includeSelf}
-              onChange={(event) => setIncludeSelf(event.target.checked)}
-            />
-            Incluir autoavaliação
-          </label>
-
-          {employees
-            .filter((employee) => employee.id !== employeeId)
-            .map((employee) => (
-              <label key={employee.id}>
-                {employee.full_name}
-                <select
-                  value={roles[employee.id] ?? ""}
-                  onChange={(event) =>
-                    setRoles((current) => ({
-                      ...current,
-                      [employee.id]: event.target.value as Perspective | "",
-                    }))
-                  }
-                >
-                  {ROLE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+          <form className="goals-form" onSubmit={handleCreateQuestion}>
+            <div className="goals-form__grid">
+              <label>
+                Pergunta
+                <input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  required
+                  placeholder="Ex.: Comunica-se com clareza?"
+                />
               </label>
-            ))}
+              <label>
+                Categoria
+                <input
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder="Ex.: Comunicação"
+                />
+              </label>
+            </div>
+            <button type="submit" disabled={busy}>
+              Adicionar pergunta
+            </button>
+          </form>
+        </section>
+      )}
 
-          <button
-            type="submit"
-            disabled={busy || !employeeId || !hasParticipants}
-          >
-            Abrir avaliação
-          </button>
-        </form>
-      </section>
+      {can.openCycles && (
+        <section className="goals-page__panel">
+          <h2>Abrir avaliação</h2>
+          <form className="goals-form" onSubmit={handleCreateAssessment}>
+            <label>
+              Colaborador avaliado
+              <select
+                value={employeeId}
+                onChange={(event) => setEmployeeId(event.target.value)}
+                required
+              >
+                <option value="">Selecione um colaborador</option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-      <section className="goals-page__panel">
-        <h2>Avaliações abertas e concluídas</h2>
-        {assessments.length === 0 ? (
-          <p className="goals-page__empty">Nenhuma avaliação aberta.</p>
-        ) : (
-          <div className="goals-list">
-            {assessments.map((assessment) => {
-              const employee = employees.find(
-                (item) => item.id === assessment.employee_id,
-              );
+            <label className="assessment-check">
+              <input
+                type="checkbox"
+                checked={includeSelf}
+                onChange={(event) => setIncludeSelf(event.target.checked)}
+              />
+              Incluir autoavaliação
+            </label>
 
-              return (
-                <article className="goal-card" key={assessment.id}>
-                  <div className="goal-card__top">
-                    <h3>{employee?.full_name ?? "Colaborador não identificado"}</h3>
-                    <span className="goal-card__status">
-                      {STATUS_LABELS[assessment.status]}
-                    </span>
-                  </div>
+            {employees
+              .filter((employee) => employee.id !== employeeId)
+              .map((employee) => (
+                <label key={employee.id}>
+                  {employee.full_name}
+                  <select
+                    value={roles[employee.id] ?? ""}
+                    onChange={(event) =>
+                      setRoles((current) => ({
+                        ...current,
+                        [employee.id]: event.target.value as Perspective | "",
+                      }))
+                    }
+                  >
+                    {ROLE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
 
-                  {results[assessment.id] && (
-                    <AssessmentResultsCard results={results[assessment.id]} />
-                  )}
+            <button
+              type="submit"
+              disabled={busy || !employeeId || !hasParticipants}
+            >
+              Abrir avaliação
+            </button>
+          </form>
+        </section>
+      )}
 
-                  <div className="assessment-actions">
-                    <button
-                      type="button"
-                      className="goals-page__secondary"
-                      disabled={busy}
-                      onClick={() => handleResults(assessment.id)}
-                    >
-                      Ver notas
-                    </button>
-                    {assessment.status !== "completed" && (
-                      <button
-                        type="button"
-                        className="goals-page__secondary"
-                        disabled={busy}
-                        onClick={() => handleClose(assessment.id)}
-                      >
-                        Encerrar
-                      </button>
+      {(can.seeAll || can.closeCycles) && (
+        <section className="goals-page__panel">
+          <h2>Avaliações abertas e concluídas</h2>
+          {assessments.length === 0 ? (
+            <p className="goals-page__empty">Nenhuma avaliação aberta.</p>
+          ) : (
+            <div className="goals-list">
+              {assessments.map((assessment) => {
+                const employee = employees.find(
+                  (item) => item.id === assessment.employee_id,
+                );
+
+                return (
+                  <article className="goal-card" key={assessment.id}>
+                    <div className="goal-card__top">
+                      <h3>{employee?.full_name ?? "Colaborador não identificado"}</h3>
+                      <span className="goal-card__status">
+                        {STATUS_LABELS[assessment.status]}
+                      </span>
+                    </div>
+
+                    {results[assessment.id] && (
+                      <AssessmentResultsCard results={results[assessment.id]} />
                     )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+
+                    <div className="assessment-actions">
+                      {can.seeAll && (
+                        <button
+                          type="button"
+                          className="goals-page__secondary"
+                          disabled={busy}
+                          onClick={() => handleResults(assessment.id)}
+                        >
+                          Ver notas
+                        </button>
+                      )}
+                      {can.closeCycles && assessment.status !== "completed" && (
+                        <button
+                          type="button"
+                          className="goals-page__secondary"
+                          disabled={busy}
+                          onClick={() => handleClose(assessment.id)}
+                        >
+                          Encerrar
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 
 import { getCurrentUser } from "../api/auth";
 import { apiRequest } from "../api/client";
+import { getMyPermissions } from "../api/permissions";
 import {
   createPotential,
   getNineBox,
-  isHrRole,
   listNineBox,
   NINE_BOX_GRID,
   type NineBoxEntry,
@@ -35,27 +35,28 @@ function formatAxis(value: number | null): string {
 }
 
 interface PageData {
-  isHr: boolean;
+  canAssess: boolean;
   entries: NineBoxEntry[];
   employees: EmployeeOption[];
 }
 
 async function fetchPageData(): Promise<PageData> {
-  const me = await getCurrentUser();
-  const isHr = isHrRole(me.user.role);
+  const [me, permissions] = await Promise.all([getCurrentUser(), getMyPermissions()]);
+  const canViewAll = permissions.includes("nine_box.view");
+  const canAssess = permissions.includes("potential.create");
   const [entries, employees] = await Promise.all([
-    isHr
+    canViewAll
       ? listNineBox()
       : getNineBox(me.user.user_id).then((entry) => [entry]),
     apiRequest<EmployeeOption[]>("/people/", {}, { authenticated: true }),
   ]);
 
-  return { isHr, entries, employees };
+  return { canAssess, entries, employees };
 }
 
 export function NineBoxPage() {
   const [data, setData] = useState<PageData>({
-    isHr: false,
+    canAssess: false,
     entries: [],
     employees: [],
   });
@@ -66,7 +67,7 @@ export function NineBoxPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const { isHr, entries, employees } = data;
+  const { canAssess, entries, employees } = data;
 
   useEffect(() => {
     let isActive = true;
@@ -192,7 +193,7 @@ export function NineBoxPage() {
         </section>
       )}
 
-      {isHr && (
+      {canAssess && (
         <section className="goals-page__panel">
           <h2>Registrar potencial</h2>
           <form className="goals-form" onSubmit={handleSubmit}>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import { createGoal, listGoals, type Goal, type GoalCreate } from "../api/goals";
 import { apiRequest } from "../api/client";
+import { usePermissions } from "../hooks/usePermissions";
 import "./GoalsPage.css";
 
 interface EmployeeOption {
@@ -49,6 +50,8 @@ export function GoalsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const permissions = usePermissions();
+  const canCreate = permissions?.has("goals.create") ?? false;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -152,7 +155,7 @@ export function GoalsPage() {
             ← Voltar ao início
           </a>
           <h1>Metas e OKRs</h1>
-          <p>Cadastre metas e acompanhe o progresso dos colaboradores.</p>
+          <p>{canCreate ? "Cadastre metas e acompanhe o progresso dos colaboradores." : "Acompanhe o progresso das suas metas."}</p>
         </div>
       </header>
 
@@ -168,115 +171,117 @@ export function GoalsPage() {
         </div>
       )}
 
-      <section className="goals-page__panel">
-        <h2>Cadastrar meta</h2>
+      {canCreate && (
+        <section className="goals-page__panel">
+          <h2>Cadastrar meta</h2>
 
-        <form className="goals-form" onSubmit={handleSubmit}>
-          <label>
-            Colaborador
-            <select
-              value={form.employee_id}
-              onChange={(event) => updateField("employee_id", event.target.value)}
-              required
-            >
-              <option value="">Selecione um colaborador</option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.full_name} — {employee.email}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Título da meta
-            <input
-              value={form.title}
-              onChange={(event) => updateField("title", event.target.value)}
-              minLength={3}
-              maxLength={150}
-              required
-              placeholder="Ex.: Concluir entrega do projeto"
-            />
-          </label>
-
-          <label>
-            Descrição
-            <textarea
-              value={form.description}
-              onChange={(event) => updateField("description", event.target.value)}
-              rows={3}
-              placeholder="Descreva o resultado esperado"
-            />
-          </label>
-
-          <div className="goals-form__grid">
+          <form className="goals-form" onSubmit={handleSubmit}>
             <label>
-              Valor-alvo
-              <input
-                type="number"
-                min="0.01"
-                step="any"
-                value={form.target_value}
-                onChange={(event) => updateField("target_value", event.target.value)}
+              Colaborador
+              <select
+                value={form.employee_id}
+                onChange={(event) => updateField("employee_id", event.target.value)}
                 required
-              />
+              >
+                <option value="">Selecione um colaborador</option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.full_name} — {employee.email}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
-              Valor atual
+              Título da meta
               <input
-                type="number"
-                min="0"
-                step="any"
-                value={form.current_value}
-                onChange={(event) => updateField("current_value", event.target.value)}
+                value={form.title}
+                onChange={(event) => updateField("title", event.target.value)}
+                minLength={3}
+                maxLength={150}
                 required
+                placeholder="Ex.: Concluir entrega do projeto"
               />
             </label>
 
             <label>
-              Unidade
-              <input
-                value={form.unit}
-                onChange={(event) => updateField("unit", event.target.value)}
-                maxLength={50}
-                placeholder="%, tarefas, pontos..."
-              />
-            </label>
-          </div>
-
-          <div className="goals-form__grid">
-            <label>
-              Data inicial
-              <input
-                type="date"
-                value={form.start_date}
-                onChange={(event) => updateField("start_date", event.target.value)}
+              Descrição
+              <textarea
+                value={form.description}
+                onChange={(event) => updateField("description", event.target.value)}
+                rows={3}
+                placeholder="Descreva o resultado esperado"
               />
             </label>
 
-            <label>
-              Prazo final
-              <input
-                type="date"
-                value={form.due_date}
-                onChange={(event) => updateField("due_date", event.target.value)}
-              />
-            </label>
-          </div>
+            <div className="goals-form__grid">
+              <label>
+                Valor-alvo
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={form.target_value}
+                  onChange={(event) => updateField("target_value", event.target.value)}
+                  required
+                />
+              </label>
 
-          <button type="submit" disabled={saving || loading || employees.length === 0}>
-            {saving ? "Salvando..." : "Cadastrar meta"}
-          </button>
+              <label>
+                Valor atual
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={form.current_value}
+                  onChange={(event) => updateField("current_value", event.target.value)}
+                  required
+                />
+              </label>
 
-          {!loading && employees.length === 0 && (
-            <p className="goals-page__hint">
-              Nenhum colaborador encontrado. Cadastre um colaborador antes de criar uma meta.
-            </p>
-          )}
-        </form>
-      </section>
+              <label>
+                Unidade
+                <input
+                  value={form.unit}
+                  onChange={(event) => updateField("unit", event.target.value)}
+                  maxLength={50}
+                  placeholder="%, tarefas, pontos..."
+                />
+              </label>
+            </div>
+
+            <div className="goals-form__grid">
+              <label>
+                Data inicial
+                <input
+                  type="date"
+                  value={form.start_date}
+                  onChange={(event) => updateField("start_date", event.target.value)}
+                />
+              </label>
+
+              <label>
+                Prazo final
+                <input
+                  type="date"
+                  value={form.due_date}
+                  onChange={(event) => updateField("due_date", event.target.value)}
+                />
+              </label>
+            </div>
+
+            <button type="submit" disabled={saving || loading || employees.length === 0}>
+              {saving ? "Salvando..." : "Cadastrar meta"}
+            </button>
+
+            {!loading && employees.length === 0 && (
+              <p className="goals-page__hint">
+                Nenhum colaborador encontrado. Cadastre um colaborador antes de criar uma meta.
+              </p>
+            )}
+          </form>
+        </section>
+      )}
 
       <section className="goals-page__panel">
         <div className="goals-page__list-header">

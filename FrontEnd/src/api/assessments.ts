@@ -1,5 +1,5 @@
-import { getCurrentUser } from "./auth";
 import { apiRequest } from "./client";
+import { getMyPermissions } from "./permissions";
 
 export type Perspective = "self" | "manager" | "peer" | "subordinate";
 export type AssessmentStatus = "planning" | "in_progress" | "completed";
@@ -103,10 +103,6 @@ function send<T>(path: string, method: string, body?: unknown): Promise<T> {
   );
 }
 
-export function isHrRole(role: string): boolean {
-  return ["admin", "hr", "rh"].includes(role.toLowerCase());
-}
-
 export function listAssessments(): Promise<Assessment[]> {
   return get(`${ASSESSMENTS}/`);
 }
@@ -183,12 +179,12 @@ export function createPotential(
 }
 
 export async function loadEvaluationSummary() {
-  const [me, assessments] = await Promise.all([
-    getCurrentUser(),
+  const [permissions, assessments] = await Promise.all([
+    getMyPermissions(),
     listAssessments(),
   ]);
-  // Só o RH vê a matriz completa; para os demais, o card fica zerado.
-  const nineBox = isHrRole(me.user.role) ? await listNineBox() : [];
+  // Só quem vê o 9-Box de todos recebe a matriz; para os demais, o card fica zerado.
+  const nineBox = permissions.includes("nine_box.view") ? await listNineBox() : [];
 
   return {
     total: assessments.length,

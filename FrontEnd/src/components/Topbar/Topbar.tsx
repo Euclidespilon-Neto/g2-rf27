@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listNotifications, type Notification } from "../../api/notifications";
 import { Icon } from "../Icon";
+import { usePermissions } from "../../hooks/usePermissions";
 import { UserMenu } from "../UserMenu/UserMenu";
 import "./Topbar.css";
 
@@ -66,14 +67,14 @@ function Notifications() {
   );
 }
 
-const links = [
+const links: { href: string; label: string; permission?: string }[] = [
   { href: "/", label: "Visão geral" },
   { href: "/rotinas", label: "Rotinas" },
-  { href: "/employees", label: "Colaboradores" },
+  { href: "/employees", label: "Colaboradores", permission: "employees.view" },
   { href: "/goals", label: "Metas e OKRs" },
   { href: "/assessments", label: "Avaliação 360°" },
   { href: "/nine-box", label: "9-Box" },
-] as const;
+];
 
 function isActive(href: string, currentPath: string) {
   return href === "/employees" ? currentPath.startsWith("/employees") : currentPath === href;
@@ -89,6 +90,8 @@ interface TopbarProps {
 
 export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: TopbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const permissions = usePermissions();
+  const visibleLinks = links.filter(({ permission }) => !permission || permissions?.has(permission));
 
   return (
     <header className="topbar">
@@ -103,7 +106,7 @@ export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: T
       </button>
       <nav id="topbar-navigation" className={`topbar__nav${isMenuOpen ? " topbar__nav--open" : ""}`}
         aria-label="Navegação principal">
-        {links.map(({ href, label }) => (
+        {visibleLinks.map(({ href, label }) => (
           <a key={href} className="topbar__link" href={href}
             aria-current={isActive(href, currentPath) ? "page" : undefined}>
             {label}
