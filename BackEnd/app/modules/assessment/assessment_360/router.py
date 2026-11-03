@@ -347,7 +347,7 @@ async def add_feedback(
     assessment_id: str,
     payload: Feedback360,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("assessments.answer")),
 ):
     """
     Envia o feedback do participante à avaliação 360°.
@@ -380,7 +380,7 @@ async def answer_likert_question(
     question_id: str,
     payload: EvaluationAnswerCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("assessments.answer")),
 ):
     """
     Registra ou altera a resposta Likert de uma pergunta
@@ -451,7 +451,7 @@ async def answer_likert_question(
 async def finalize_assessment(
     assessment_id: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("assessments.answer")),
 ):
     """Envia as respostas do participante após validar perguntas obrigatórias."""
 

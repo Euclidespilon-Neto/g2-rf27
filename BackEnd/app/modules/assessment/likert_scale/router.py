@@ -50,7 +50,7 @@ def get_scale_or_404(db: Session, scale_id: str) -> LikertScale:
 async def create_likert_scale(
     payload: LikertScaleCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("assessments.create")),
+    current_user: dict = Depends(require_permission("assessment_questions.create")),
 ):
     scale = LikertScale(
         **payload.model_dump(),
@@ -87,7 +87,7 @@ def generate_options(scale: LikertScale) -> list[LikertOption]:
 async def create_question(
     payload: QuestionCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("assessments.create")),
+    current_user: dict = Depends(require_permission("assessment_questions.create")),
 ):
     scale = get_scale_or_404(db, payload.likert_scale_id)
     question = Question(
@@ -115,7 +115,7 @@ async def update_question(
     question_id: str,
     payload: QuestionUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("assessments.update")),
+    current_user: dict = Depends(require_permission("assessment_questions.update")),
 ):
     question = db.get(Question, question_id)
     if not question:

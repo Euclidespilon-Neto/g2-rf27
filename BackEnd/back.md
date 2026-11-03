@@ -97,16 +97,18 @@ RH vê todos em `GET /api/v1/performance/nine-box`.
 As permissões são organizadas por rotina e ação, no catálogo de
 `app/modules/permissions/catalog.py`. A chave segue o formato `rotina.ação`, por
 exemplo `goals.create`. As ações são `view` (Ver), `create` (Cadastrar),
-`update` (Alterar) e `delete` (Excluir), e cada rotina só tem as que fazem sentido:
+`update` (Alterar), `delete` (Excluir) e `answer` (Responder), e cada rotina só
+tem as que fazem sentido:
 
-| Rotina | Ver | Cadastrar | Alterar | Excluir |
-|---|---|---|---|---|
-| `employees` Colaboradores | sim | sim | sim | sim |
-| `goals` Metas e OKRs | sim | sim | sim | sim |
-| `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — |
-| `nine_box` 9-Box | sim | — | — | — |
-| `potential` Avaliação de potencial | — | registrar | — | — |
-| `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos |
+| Rotina | Ver | Cadastrar | Alterar | Excluir | Responder |
+|---|---|---|---|---|---|
+| `employees` Colaboradores | sim | sim | sim | sim | — |
+| `goals` Metas e OKRs | sim | sim | sim | sim | — |
+| `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — | sim |
+| `assessment_questions` Perguntas da 360° | — | escalas e perguntas | perguntas | — | — |
+| `nine_box` 9-Box | sim | — | — | — | — |
+| `potential` Avaliação de potencial | — | registrar | — | — | — |
+| `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos | — |
 
 `GET /api/v1/permissions/` devolve essa tabela. O RH organiza as pessoas em grupos:
 
@@ -126,9 +128,11 @@ As permissões de cada pessoa são calculadas assim:
 - Papel `admin` tem todas, sempre, para ninguém ficar trancado fora do sistema.
 - Quem está em grupos tem a soma das permissões desses grupos.
 - Quem não está em nenhum grupo fica com o padrão do papel: RH tem todas, e os
-  demais nenhuma.
-- Responder às próprias avaliações e ver as próprias metas valem para todos e
-  não dependem de permissão.
+  demais só `assessments.answer`.
+- Quem está em um grupo só responde às avaliações se algum grupo dele tiver
+  `assessments.answer`.
+- Ver as próprias metas e o próprio 9-Box vale para todos e não depende de
+  permissão.
 - Chaves salvas que saíram do catálogo são ignoradas.
 
 `GET /api/v1/permissions/me` devolve as permissões do usuário logado, e
