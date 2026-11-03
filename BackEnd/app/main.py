@@ -25,6 +25,11 @@ from app.modules.assessment.likert_scale.models import (
 import app.modules.goals.models
 from app.modules.attendance.models import AttendanceOccurrence
 from app.modules.performance.models import PotentialAssessment
+from app.modules.permissions.models import (
+    PermissionGroup,
+    PermissionGroupMember,
+    PermissionGroupPermission,
+)
 
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
@@ -97,6 +102,9 @@ def initialize_storage():
     bind=engine,
     checkfirst=True,
 )
+    PermissionGroup.__table__.create(bind=engine, checkfirst=True)
+    PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
+    PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
     
 
     
