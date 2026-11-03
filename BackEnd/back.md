@@ -94,9 +94,21 @@ RH vê todos em `GET /api/v1/performance/nine-box`.
 
 ## Permissões e rotinas
 
-As permissões ficam em um catálogo fixo em
-`app/modules/permissions/catalog.py`, e `GET /api/v1/permissions/` lista as
-chaves e descrições. O RH organiza as pessoas em grupos:
+As permissões são organizadas por rotina e ação, no catálogo de
+`app/modules/permissions/catalog.py`. A chave segue o formato `rotina.ação`, por
+exemplo `goals.create`. As ações são `view` (Ver), `create` (Cadastrar),
+`update` (Alterar) e `delete` (Excluir), e cada rotina só tem as que fazem sentido:
+
+| Rotina | Ver | Cadastrar | Alterar | Excluir |
+|---|---|---|---|---|
+| `employees` Colaboradores | sim | sim | sim | sim |
+| `goals` Metas e OKRs | sim | sim | sim | sim |
+| `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — |
+| `nine_box` 9-Box | sim | — | — | — |
+| `potential` Avaliação de potencial | — | registrar | — | — |
+| `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos |
+
+`GET /api/v1/permissions/` devolve essa tabela. O RH organiza as pessoas em grupos:
 
 - `GET` e `POST /api/v1/permissions/groups` listam e criam grupos.
   `GET`, `PATCH` e `DELETE /api/v1/permissions/groups/{group_id}` consultam,
@@ -105,19 +117,26 @@ chaves e descrições. O RH organiza as pessoas em grupos:
   permissões do grupo. `POST` e `DELETE .../permissions/{chave}` adicionam ou
   retiram uma só. Chave fora do catálogo retorna `422` no corpo e `404` na URL.
 - `POST` e `DELETE .../members/{employee_id}` adicionam ou removem uma pessoa.
-- Essas rotas exigem a permissão `manage_permissions`; sem ela a API retorna `403`.
+- Ver grupos exige `permissions.view`; criar, `permissions.create`; alterar
+  dados, permissões e membros, `permissions.update`; excluir, `permissions.delete`.
+  Sem a ação, a API retorna `403`.
 
 As permissões de cada pessoa são calculadas assim:
 
 - Papel `admin` tem todas, sempre, para ninguém ficar trancado fora do sistema.
 - Quem está em grupos tem a soma das permissões desses grupos.
 - Quem não está em nenhum grupo fica com o padrão do papel: RH tem todas, e os
-  demais só `answer_assessments` e `track_goals`.
+  demais nenhuma.
+- Responder às próprias avaliações e ver as próprias metas valem para todos e
+  não dependem de permissão.
+- Chaves salvas que saíram do catálogo são ignoradas.
 
 `GET /api/v1/permissions/me` devolve as permissões do usuário logado, e
 `GET /api/v1/routines/` devolve só as rotinas liberadas para ele. Para proteger
-uma rota nova, use `Depends(require_permission("chave"))`, de
+uma rota nova, use `Depends(require_permission("rotina.ação"))`, de
 `app/modules/permissions/dependencies.py`.
+
+A tela fica em `/permissoes`.
 
 Para parar os serviços:
 
