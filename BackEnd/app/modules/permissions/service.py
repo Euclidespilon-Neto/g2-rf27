@@ -113,3 +113,51 @@ def update_group(db: Session, group_id: str, payload: GroupUpdate) -> Permission
 def delete_group(db: Session, group_id: str) -> None:
     db.delete(get_group_or_404(db, group_id))
     db.commit()
+
+
+def set_permissions(db: Session, group_id: str, keys: list[str]) -> PermissionGroup:
+    group = get_group_or_404(db, group_id)
+    group.permissions = [PermissionGroupPermission(permission_key=key) for key in keys]
+    db.commit()
+    db.refresh(group)
+    return group
+
+
+def add_permission(db: Session, group_id: str, key: str) -> PermissionGroup:
+    group = get_group_or_404(db, group_id)
+    if key not in {p.permission_key for p in group.permissions}:
+        group.permissions.append(PermissionGroupPermission(permission_key=key))
+        db.commit()
+        db.refresh(group)
+    return group
+
+
+def remove_permission(db: Session, group_id: str, key: str) -> PermissionGroup:
+    group = get_group_or_404(db, group_id)
+    group.permissions = [p for p in group.permissions if p.permission_key != key]
+    db.commit()
+    db.refresh(group)
+    return group
+
+
+def add_member(db: Session, group_id: str, employee_id: str) -> PermissionGroup:
+    group = get_group_or_404(db, group_id)
+    if db.get(Employee, employee_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Colaborador não encontrado.")
+    if employee_id not in {m.employee_id for m in group.members}:
+        group.members.append(PermissionGroupMember(employee_id=employee_id))
+        db.commit()
+        db.refresh(group)
+    return group
+
+
+def remove_member(db: Session, group_id: str, employee_id: str) -> PermissionGroup:
+    group = get_group_or_404(db, group_id)
+    if employee_id not in {m.employee_id for m in group.members}:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Colaborador não faz parte deste grupo."
+        )
+    group.members = [m for m in group.members if m.employee_id != employee_id]
+    db.commit()
+    db.refresh(group)
+    return group
