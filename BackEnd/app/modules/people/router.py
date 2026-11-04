@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash
+from app.modules.areas.models import Area
 from app.modules.people.models import Employee
 from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
 from app.modules.permissions.dependencies import require_permission
@@ -38,6 +39,11 @@ async def create_employee(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Já existe um colaborador cadastrado com este CPF."
         )
+    if payload.area_id and db.get(Area, payload.area_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Área não encontrada.",
+        )
 
     employee = Employee(
         full_name=payload.full_name,
@@ -49,6 +55,7 @@ async def create_employee(
         position=payload.position,
         birth_date=payload.birth_date,
         monthly_working_hours=payload.monthly_working_hours,
+        area_id=payload.area_id,
         role="employee",
         is_active=True,
     )

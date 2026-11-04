@@ -35,6 +35,7 @@ class EmployeeBase(BaseModel):
     le=744,
     description="Carga horária contratual mensal em horas.",
 )
+    area_id: Optional[str] = Field(None, description="Área da empresa.")
 
 
 class EmployeeCreate(EmployeeBase):
@@ -50,6 +51,7 @@ class EmployeeCreate(EmployeeBase):
 
 class EmployeeResponse(EmployeeBase):
     id: str
+    area_name: Optional[str] = None
     role: str
     is_active: bool
     created_at: datetime
