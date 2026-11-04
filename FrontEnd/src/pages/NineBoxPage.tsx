@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { getCurrentUser } from "../api/auth";
-import { apiRequest } from "../api/client";
+import { Icon } from "../components/Icon";
+import { getOrgChart } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
-import { createPotential, getNineBox, listNineBox, type NineBoxEntry } from "../api/assessments";
-import type { EmployeeOption } from "./AssessmentAdminPanel";
+import { createPotential, listNineBox, type NineBoxEntry } from "../api/assessments";
 import {
   BAND_LABELS,
   BAND_RANGES,
@@ -38,6 +38,11 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
 }
 
+interface EmployeeOption {
+  id: string;
+  full_name: string;
+}
+
 interface PageData {
   canAssess: boolean;
   seesEveryone: boolean;
@@ -46,14 +51,25 @@ interface PageData {
   employees: EmployeeOption[];
 }
 
+// O back já devolve só quem a pessoa pode ver: ela e a equipe abaixo dela,
+// ou a empresa inteira com a permissão nine_box.view.
 async function fetchPageData(): Promise<PageData> {
-  const [me, permissions] = await Promise.all([getCurrentUser(), getMyPermissions()]);
-  const seesEveryone = permissions.includes("nine_box.view");
-  const [entries, employees] = await Promise.all([
-    seesEveryone ? listNineBox() : getNineBox(me.user.user_id).then((entry) => [entry]),
-    apiRequest<EmployeeOption[]>("/people/", {}, { authenticated: true }),
+  const [me, permissions, entries, people] = await Promise.all([
+    getCurrentUser(), getMyPermissions(), listNineBox(), getOrgChart(),
   ]);
-  return { canAssess: permissions.includes("potential.create"), seesEveryone, myId: me.user.user_id, entries, employees };
+  return {
+    canAssess: permissions.includes("potential.create"),
+    seesEveryone: permissions.includes("nine_box.view"),
+    myId: me.user.user_id,
+    entries,
+    employees: people,
+  };
+}
+
+function scopeText(seesEveryone: boolean, count: number) {
+  if (seesEveryone) return "Você vê o 9-Box da empresa inteira.";
+  if (count > 1) return "Você vê a sua posição e a de quem está abaixo de você no organograma.";
+  return "Você vê só a sua posição. O 9-Box da equipe aparece para quem é supervisor.";
 }
 
 function HowItWorks() {
@@ -282,10 +298,14 @@ export function NineBoxPage() {
     }
   }
 
+  const seesOthers = entries.length > 1;
+  const visibleIds = new Set(entries.map((entry) => entry.employee_id));
+  // Só dá para avaliar quem está no alcance e nunca a si mesmo.
+  const assessable = employees.filter((employee) => visibleIds.has(employee.id) && employee.id !== myId);
   const placed = entries.filter((entry) => entry.quadrant);
   const incomplete = entries.filter((entry) => !entry.quadrant);
   // Quem só vê o próprio 9-Box já abre com o detalhe dele.
-  const detailId = selectedId ?? (seesEveryone ? null : myId);
+  const detailId = selectedId ?? (seesOthers ? null : myId);
   const detail = entries.find((entry) => entry.employee_id === detailId);
   const potentialAverage = ((potential.learning_agility + potential.leadership + potential.ambition) / 3 - 1) / 4 * 100;
 
@@ -295,6 +315,7 @@ export function NineBoxPage() {
         <a className="goals-page__back" href="/">← Voltar para o início</a>
         <h1>9-Box</h1>
         <p>Cruza o desempenho (o que a pessoa entrega) com o potencial (até onde ela pode crescer).</p>
+        {!loading && <p className="nine-scope"><Icon name="lock" size={14} /> {scopeText(seesEveryone, entries.length)}</p>}
       </header>
 
       {error && <div className="goals-page__message goals-page__message--error" role="alert">{error}</div>}
@@ -309,10 +330,10 @@ export function NineBoxPage() {
             <p className="nine-board__summary">
               {placed.length} {placed.length === 1 ? "pessoa posicionada" : "pessoas posicionadas"}
               {incomplete.length > 0 && ` · ${incomplete.length} sem posição`}
-              {seesEveryone && " · clique em alguém para ver a conta"}
+              {seesOthers && " · clique em alguém para ver a conta"}
             </p>
           </div>
-          {seesEveryone && entries.length > 1 && (
+          {seesOthers && (
             <label className="nine-board__search">
               Buscar pessoa
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome" />
@@ -350,13 +371,13 @@ export function NineBoxPage() {
             </div>
             {detail && (
               <Detail entry={detail} name={employeeName(detail.employee_id)}
-                onClose={seesEveryone ? () => setSelectedId(null) : undefined} />
+                onClose={seesOthers ? () => setSelectedId(null) : undefined} />
             )}
           </div>
         )}
       </section>
 
-      {seesEveryone && incomplete.length > 0 && (
+      {seesOthers && incomplete.length > 0 && (
         <section className="goals-page__panel">
           <h2>Sem posição na matriz</h2>
           <p className="nine-board__summary">Para entrar na matriz, a pessoa precisa de metas, uma 360° concluída e o potencial.</p>
@@ -375,7 +396,7 @@ export function NineBoxPage() {
         </section>
       )}
 
-      {canAssess && (
+      {canAssess && assessable.length > 0 && (
         <section className="goals-page__panel">
           <h2>Registrar potencial</h2>
           <p className="nine-board__summary">Dê uma nota de 1 (muito abaixo) a 5 (muito acima) em cada critério.</p>
@@ -384,7 +405,7 @@ export function NineBoxPage() {
               Colaborador
               <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} required>
                 <option value="">Selecione um colaborador</option>
-                {employees.filter((employee) => employee.id !== myId).map((employee) => (
+                {assessable.map((employee) => (
                   <option key={employee.id} value={employee.id}>{employee.full_name}</option>
                 ))}
               </select>

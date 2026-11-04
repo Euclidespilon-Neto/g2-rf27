@@ -175,3 +175,6 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 :root[data-theme="dark"] .nine-potential fieldset,
 :root[data-theme="dark"] .nine-potential__scale span { border-color: var(--color-border); color: var(--color-text); }
 :root[data-theme="dark"] .nine-how__formula { color: #b6edcf; background: #1e4138; }
+
+.nine-scope { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px !important; padding: 6px 12px; border-radius: 999px; color: #1e5c45 !important; background: #e9f7f0; font-size: 13px; font-weight: 600; }
+:root[data-theme="dark"] .nine-scope { color: #b6edcf !important; background: #1e4138; }

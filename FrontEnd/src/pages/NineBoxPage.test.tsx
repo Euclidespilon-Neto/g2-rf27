@@ -1,23 +1,19 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPotential, getNineBox, listNineBox, type NineBoxEntry } from "../api/assessments";
+import { createPotential, listNineBox, type NineBoxEntry } from "../api/assessments";
 import { getCurrentUser } from "../api/auth";
-import { apiRequest } from "../api/client";
+import { getOrgChart } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import { NineBoxPage } from "./NineBoxPage";
 import { QUADRANTS, bandOf } from "./nineBox";
 
 vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
-vi.mock("../api/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/client")>()),
-  apiRequest: vi.fn(),
-}));
+vi.mock("../api/people", () => ({ getOrgChart: vi.fn() }));
 vi.mock("../api/assessments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/assessments")>()),
   createPotential: vi.fn(),
-  getNineBox: vi.fn(),
   listNineBox: vi.fn(),
 }));
 
@@ -39,18 +35,20 @@ beforeEach(() => {
   vi.mocked(getCurrentUser).mockResolvedValue({ message: "ok", user: { user_id: "hr", email: "hr@x.com", role: "hr" } } as never);
   vi.mocked(getMyPermissions).mockResolvedValue(["nine_box.view", "potential.create"]);
   vi.mocked(listNineBox).mockResolvedValue([juliana, thiago, gabriel]);
-  vi.mocked(apiRequest).mockResolvedValue([
+  vi.mocked(getOrgChart).mockResolvedValue([
     { id: "hr", full_name: "Helena Prado" },
     { id: "e1", full_name: "Juliana Rocha" },
     { id: "e2", full_name: "Thiago Ramos" },
     { id: "e3", full_name: "Gabriel Costa" },
-  ]);
+    { id: "e9", full_name: "Fora do alcance" },
+  ].map((person) => ({ ...person, email: "", position: null, area_id: null, area_name: null, manager_id: null })));
 });
 
 describe("NineBoxPage", () => {
   it("explica como a pessoa é avaliada e põe cada uma no quadrante", async () => {
     render(<NineBoxPage />);
 
+    expect(await screen.findByText("Você vê o 9-Box da empresa inteira.")).toBeInTheDocument();
     const star = await screen.findByRole("region", { name: "Estrela" });
     expect(screen.getByText("Como cada pessoa é avaliada")).toBeInTheDocument();
     expect(screen.getByText("60% Metas + 40% Avaliação 360° − faltas")).toBeInTheDocument();
@@ -103,6 +101,7 @@ describe("NineBoxPage", () => {
 
     const select = await screen.findByLabelText("Colaborador");
     expect(within(select).queryByRole("option", { name: "Helena Prado" })).not.toBeInTheDocument();
+    expect(within(select).queryByRole("option", { name: "Fora do alcance" })).not.toBeInTheDocument();
     await userEvent.selectOptions(select, "e3");
     const leadership = screen.getByRole("group", { name: "Liderança" });
     await userEvent.click(within(leadership).getByLabelText("5"));
@@ -118,13 +117,26 @@ describe("NineBoxPage", () => {
   it("quem só vê o próprio 9-Box já abre com a própria conta", async () => {
     vi.mocked(getMyPermissions).mockResolvedValue(["assessments.answer"]);
     vi.mocked(getCurrentUser).mockResolvedValue({ message: "ok", user: { user_id: "e1", email: "j@x.com", role: "employee" } } as never);
-    vi.mocked(getNineBox).mockResolvedValue(juliana);
+    vi.mocked(listNineBox).mockResolvedValue([juliana]);
     render(<NineBoxPage />);
 
     expect(await screen.findByRole("complementary", { name: "Como Juliana Rocha foi avaliado" })).toBeInTheDocument();
+    expect(screen.getByText(/Você vê só a sua posição/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Buscar pessoa")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Fechar detalhe" })).not.toBeInTheDocument();
     expect(screen.queryByText("Registrar potencial")).not.toBeInTheDocument();
+  });
+
+  it("supervisor sem permissão vê ele e a equipe, sem o resto da empresa", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["potential.create"]);
+    vi.mocked(getCurrentUser).mockResolvedValue({ message: "ok", user: { user_id: "e1", email: "j@x.com", role: "employee" } } as never);
+    vi.mocked(listNineBox).mockResolvedValue([juliana, thiago]);
+    render(<NineBoxPage />);
+
+    expect(await screen.findByText(/Você vê a sua posição e a de quem está abaixo de você/)).toBeInTheDocument();
+    const select = screen.getByLabelText("Colaborador");
+    expect(within(select).getAllByRole("option").map((option) => option.textContent))
+      .toEqual(["Selecione um colaborador", "Thiago Ramos"]);
   });
 
   it("tem os nove quadrantes com as faixas certas", () => {
