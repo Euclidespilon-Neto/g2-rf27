@@ -67,15 +67,22 @@ function Notifications() {
   );
 }
 
+// Quem gerencia metas (gestor, RH) vê "Metas e OKRs"; o colaborador vê só "Metas".
+const GOAL_MANAGEMENT = ["goals.view", "goals.create", "goals.update", "goals.delete"];
+
 const links: { href: string; label: string; permission?: string }[] = [
   { href: "/", label: "Visão geral" },
   { href: "/rotinas", label: "Rotinas" },
   { href: "/employees", label: "Colaboradores", permission: "employees.view" },
-  { href: "/goals", label: "Metas e OKRs" },
-  { href: "/assessments", label: "Avaliação 360°" },
-  { href: "/nine-box", label: "9-Box" },
+  { href: "/goals", label: "Metas" },
+  { href: "/assessments", label: "Avaliação" },
   { href: "/documentos", label: "Documentação" },
 ];
+
+function linkLabel(href: string, label: string, permissions: Set<string> | null) {
+  if (href === "/goals" && GOAL_MANAGEMENT.some((key) => permissions?.has(key))) return "Metas e OKRs";
+  return label;
+}
 
 function isActive(href: string, currentPath: string) {
   return href === "/employees" ? currentPath.startsWith("/employees") : currentPath === href;
@@ -110,7 +117,7 @@ export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: T
         {visibleLinks.map(({ href, label }) => (
           <a key={href} className="topbar__link" href={href}
             aria-current={isActive(href, currentPath) ? "page" : undefined}>
-            {label}
+            {linkLabel(href, label, permissions)}
           </a>
         ))}
       </nav>

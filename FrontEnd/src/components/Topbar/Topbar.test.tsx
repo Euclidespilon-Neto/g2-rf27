@@ -71,13 +71,14 @@ describe("Topbar", () => {
   });
 
   it("mostra os links das páginas e destaca a página atual", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["employees.view", "goals.create"]);
     render(<Topbar {...defaultProps} currentPath="/goals" />);
 
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
     await within(nav).findByRole("link", { name: "Colaboradores" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação 360°", "9-Box", "Documentação",
+      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação",
     ]);
     expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
@@ -94,8 +95,11 @@ describe("Topbar", () => {
     render(<Topbar {...defaultProps} />);
 
     await waitFor(() => expect(getMyPermissions).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: "Metas e OKRs" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Metas" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Metas e OKRs" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Colaboradores" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Avaliação" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Documentação" })).toBeInTheDocument();
   });
 
   it("abre o menu no celular e sai pelo menu do usuário", async () => {
