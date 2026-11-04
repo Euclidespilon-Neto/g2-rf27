@@ -41,6 +41,25 @@ def ensure_valid_manager(db: Session, employee_id: str | None, manager_id: str |
         current = db.get(Employee, current.manager_id) if current.manager_id else None
 
 
+def team_ids(db: Session, manager_id: str) -> set[str]:
+    """Todos os ativos abaixo da pessoa no organograma, em qualquer nível."""
+    reports: dict[str, list[str]] = {}
+    for employee_id, boss_id in (
+        db.query(Employee.id, Employee.manager_id)
+        .filter(Employee.is_active.is_(True), Employee.manager_id.isnot(None))
+    ):
+        reports.setdefault(boss_id, []).append(employee_id)
+
+    team: set[str] = set()
+    pending = [manager_id]
+    while pending:
+        for employee_id in reports.get(pending.pop(), []):
+            if employee_id not in team and employee_id != manager_id:
+                team.add(employee_id)
+                pending.append(employee_id)
+    return team
+
+
 def org_chart(db: Session) -> list[Employee]:
     return (
         db.query(Employee)

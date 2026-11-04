@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.modules.people.models import Employee
+from app.modules.people.organization import team_ids
 from app.modules.performance.models import PotentialAssessment
 from app.modules.performance.schemas import (
     NineBoxResponse,
@@ -17,6 +18,17 @@ from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/performance", tags=["Desempenho"])
+
+# Quem tem esta permissão vê o 9-Box da empresa inteira (CEO, RH). Os demais
+# veem só o próprio e o de quem está abaixo deles no organograma.
+NINE_BOX_ALL = "nine_box.view"
+
+
+def nine_box_scope(db: Session, user: dict) -> set[str] | None:
+    """None: vê todos. Senão, os ids que a pessoa pode ver."""
+    if has_permission(db, user, NINE_BOX_ALL):
+        return None
+    return {user["user_id"], *team_ids(db, user["user_id"])}
 
 
 
@@ -81,6 +93,12 @@ def create_potential_assessment(
         )
 
     get_employee_or_404(db, employee_id)
+    scope = nine_box_scope(db, current_user)
+    if scope is not None and employee_id not in scope:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você só pode avaliar o potencial da sua equipe.",
+        )
     assessment = PotentialAssessment(
         **payload.model_dump(),
         employee_id=employee_id,
@@ -104,16 +122,15 @@ def create_potential_assessment(
 @router.get("/nine-box", response_model=list[NineBoxResponse])
 def list_nine_box(
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("nine_box.view")),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Retorna a posição no 9-Box de todos os colaboradores ativos."""
+    """9-Box de quem a pessoa pode ver: todos, ou ela e a equipe abaixo dela."""
 
-    employees = (
-        db.query(Employee)
-        .filter(Employee.is_active.is_(True))
-        .order_by(Employee.full_name)
-        .all()
-    )
+    query = db.query(Employee).filter(Employee.is_active.is_(True))
+    scope = nine_box_scope(db, current_user)
+    if scope is not None:
+        query = query.filter(Employee.id.in_(scope))
+    employees = query.order_by(Employee.full_name).all()
     return [calculate_nine_box(db, employee.id) for employee in employees]
 
 
@@ -125,10 +142,8 @@ def get_employee_nine_box(
 ):
     get_employee_or_404(db, employee_id)
 
-    if (
-        current_user["user_id"] != employee_id
-        and not has_permission(db, current_user, "nine_box.view")
-    ):
+    scope = nine_box_scope(db, current_user)
+    if scope is not None and employee_id not in scope:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Você não tem permissão para consultar este 9-Box.",

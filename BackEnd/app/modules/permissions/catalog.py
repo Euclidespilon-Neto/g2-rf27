@@ -20,8 +20,9 @@ class PermissionModule:
     actions: dict[str, str]
 
 
-# Ver as próprias metas, o próprio 9-Box e a documentação da própria área
-# vale para todos e não depende destas permissões.
+# Ver as próprias metas, a documentação da própria área e o 9-Box próprio e
+# da equipe abaixo no organograma vale para todos e não depende destas
+# permissões.
 MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
@@ -56,10 +57,10 @@ MODULES = (
         "update": "Alterar perguntas",
     }),
     PermissionModule("nine_box", "9-Box", {
-        "view": "Consultar a matriz 9-Box",
+        "view": "Ver o 9-Box da empresa inteira",
     }),
     PermissionModule("potential", "Avaliação de potencial", {
-        "create": "Registrar o questionário de potencial",
+        "create": "Registrar o potencial da própria equipe",
     }),
     PermissionModule("permissions", "Permissões", {
         "view": "Ver grupos e permissões",

@@ -156,7 +156,10 @@ class TestNineBoxApi(AssessmentApiTestCase):
             self.client.get(f"{URL}/nine-box/employee-1").status_code,
             403,
         )
-        self.assertEqual(self.client.get(f"{URL}/nine-box").status_code, 403)
+        self.assertEqual(
+            [item["employee_id"] for item in self.client.get(f"{URL}/nine-box").json()],
+            ["other-1"],
+        )
 
     def test_only_leadership_rates_potential_and_never_their_own(self):
         payload = {"learning_agility": 5, "leadership": 5, "ambition": 5}
