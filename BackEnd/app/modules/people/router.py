@@ -48,6 +48,7 @@ async def create_employee(
         department=payload.department,
         position=payload.position,
         birth_date=payload.birth_date,
+        monthly_working_hours=payload.monthly_working_hours,
         role="employee",
         is_active=True,
     )
