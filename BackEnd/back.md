@@ -171,6 +171,22 @@ A documentação fica em `/api/v1/documents/`:
 - Quem tem `documents.view` vê a documentação de todas as áreas. Os demais veem
   só a da própria área, e quem não tem área não vê nenhum documento.
 
+### Organograma
+
+Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`).
+
+- `GET /api/v1/people/org-chart` devolve os colaboradores ativos com nome,
+  e-mail, cargo, área e supervisor, sem CPF nem outros dados pessoais. Todos os
+  logados podem consultar. A árvore sai do `manager_id`: quem não tem
+  supervisor ativo fica na raiz.
+- `PATCH /api/v1/people/{employee_id}/organization` altera `area_id` e
+  `manager_id` (só os campos enviados) e exige `employees.update`. Enviar `null`
+  tira a área ou o supervisor.
+- O supervisor precisa existir e estar ativo, não pode ser a própria pessoa e
+  não pode estar abaixo dela na árvore, para não formar ciclo. Nesses casos a
+  API retorna `422`.
+- O cadastro de colaborador também aceita `manager_id`.
+
 O modelo é baixado na primeira vez e fica no volume `fastembed_cache`, para não
 baixar de novo quando o container é recriado.
 
