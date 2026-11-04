@@ -26,7 +26,7 @@ MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
         "create": "Cadastrar colaboradores",
-        "update": "Alterar dados de colaboradores",
+        "update": "Alterar dados, área e supervisor de colaboradores",
         "delete": "Excluir colaboradores",
     }),
     PermissionModule("areas", "Áreas da empresa", {

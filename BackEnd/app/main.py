@@ -98,6 +98,13 @@ def initialize_storage():
         connection.exec_driver_sql(
             "CREATE INDEX IF NOT EXISTS ix_employees_area_id ON employees (area_id)"
         )
+        connection.exec_driver_sql(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS manager_id VARCHAR "
+            "REFERENCES employees(id) ON DELETE SET NULL"
+        )
+        connection.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_employees_manager_id ON employees (manager_id)"
+        )
         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
 
     LikertScale.__table__.create(bind=engine, checkfirst=True)

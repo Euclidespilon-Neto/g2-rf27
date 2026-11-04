@@ -25,6 +25,10 @@ class Employee(Base):
     area_id = Column(
         String, ForeignKey("areas.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Supervisor direto. A árvore do organograma sai daqui.
+    manager_id = Column(
+        String, ForeignKey("employees.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     area = relationship(Area, lazy="joined")
 
