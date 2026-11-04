@@ -98,6 +98,10 @@ services:
       SECRET_KEY: ${SECRET_KEY:-development-only-change-this-secret-before-deploying}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost","http://localhost:5173"]}
+      # Guarda o modelo de embeddings fora do container para não baixar de novo.
+      FASTEMBED_CACHE_PATH: /models/fastembed
+    volumes:
+      - fastembed_cache:/models/fastembed
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -124,3 +128,4 @@ volumes:
   postgres_data:
   redis_data:
   ollama_data:
+  fastembed_cache:
