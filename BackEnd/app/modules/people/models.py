@@ -1,6 +1,9 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Date, Float
+from sqlalchemy import Column, String, Boolean, DateTime, Date, Float, ForeignKey
+from sqlalchemy.orm import relationship
+
+from app.modules.areas.models import Area
 from app.shared.db import Base
 
 class Employee(Base):
@@ -19,3 +22,12 @@ class Employee(Base):
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     monthly_working_hours = Column(Float, nullable=True)
+    area_id = Column(
+        String, ForeignKey("areas.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    area = relationship(Area, lazy="joined")
+
+    @property
+    def area_name(self):
+        return self.area.name if self.area else None

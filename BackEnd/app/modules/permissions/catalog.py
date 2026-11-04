@@ -29,6 +29,11 @@ MODULES = (
         "update": "Alterar dados de colaboradores",
         "delete": "Excluir colaboradores",
     }),
+    PermissionModule("areas", "Áreas da empresa", {
+        "create": "Criar áreas",
+        "update": "Alterar áreas e quem faz parte delas",
+        "delete": "Excluir áreas",
+    }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
         "create": "Cadastrar metas",
