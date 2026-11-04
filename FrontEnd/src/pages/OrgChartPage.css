@@ -1,0 +1,75 @@
+.org-page {
+  width: min(100% - 48px, 1280px);
+  margin: 0 auto;
+  padding: 34px 0 56px;
+}
+
+.org-page__eyebrow { color: var(--color-success-dark); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.org-page h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 36px); }
+.org-page__intro { margin: 0 0 24px; color: var(--color-text-secondary); }
+.org-page__empty { color: var(--color-text-secondary); }
+
+.org-page__notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 18px; padding: 12px 16px; border: 1px solid; border-radius: 10px; }
+.org-page__notice--error { border-color: #f0b9c4; color: var(--color-error-text); background: #fdeef1; }
+.org-page__notice--success { border-color: #b9e2cf; color: #1e5c45; background: #e9f7f0; }
+.org-page__notice button { padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font-weight: 700; cursor: pointer; }
+
+.org-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; margin-bottom: 18px; }
+.org-toolbar label,
+.org-editor label { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }
+.org-toolbar select,
+.org-editor select { min-width: 220px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-weight: 400; }
+.org-toolbar__legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0 0 10px; list-style: none; font-size: 13px; }
+.org-toolbar__legend li { display: flex; align-items: center; gap: 6px; }
+.org-toolbar__legend span { width: 10px; height: 10px; border-radius: 50%; }
+.org-toolbar__summary { margin: 0 0 10px auto; color: var(--color-text-secondary); font-size: 13px; }
+
+.org-editor { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 18px; padding: 16px 20px; border: 1px solid var(--color-success); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.org-editor__title { display: grid; gap: 2px; margin-right: auto; }
+.org-editor__title h2 { margin: 0; font-size: 18px; }
+.org-editor__title small { color: var(--color-text-secondary); }
+.org-editor__actions { display: flex; gap: 8px; }
+.org-editor__actions button { padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.org-editor__actions button:disabled { cursor: not-allowed; opacity: .55; }
+.org-editor__actions .org-editor__secondary { border: 1px solid var(--color-border); color: var(--color-text); background: transparent; }
+
+/* Árvore de cima para baixo: cada li desenha a linha até o irmão e ao pai. */
+.org-tree { --org-line: #b9c7c1; overflow-x: auto; padding: 20px 8px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.org-tree ul { position: relative; display: flex; justify-content: center; margin: 0; padding: 24px 0 0; list-style: none; }
+.org-tree > ul { width: max-content; min-width: 100%; padding-top: 0; }
+.org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 24px 10px 0; }
+.org-tree li::before,
+.org-tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 24px; border-top: 2px solid var(--org-line); }
+.org-tree li::after { right: auto; left: 50%; border-left: 2px solid var(--org-line); }
+.org-tree li:only-child::before,
+.org-tree li:only-child::after { display: none; }
+.org-tree li:only-child { padding-top: 0; }
+.org-tree li:first-child::before,
+.org-tree li:last-child::after { border: 0; }
+.org-tree li:last-child::before { border-right: 2px solid var(--org-line); border-radius: 0 8px 0 0; }
+.org-tree li:first-child::after { border-radius: 8px 0 0 0; }
+.org-tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 24px; border-left: 2px solid var(--org-line); }
+.org-tree > ul > li { padding-top: 0; }
+.org-tree > ul > li::before,
+.org-tree > ul > li::after { display: none; }
+
+.org-node { display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity .15s; }
+.org-node--dimmed { opacity: .3; }
+.org-node__card { display: flex; align-items: center; gap: 10px; width: 210px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; color: var(--color-text); background: var(--color-background); box-shadow: var(--shadow-sm); text-align: left; font: inherit; }
+button.org-node__card { cursor: pointer; }
+button.org-node__card:hover { border-color: var(--color-success); }
+.org-node--selected .org-node__card { border-color: var(--color-success); box-shadow: 0 0 0 3px rgb(120 194 164 / 35%); }
+.org-node__avatar { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 800; }
+.org-node__text { display: grid; min-width: 0; gap: 1px; }
+.org-node__text strong,
+.org-node__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-node__text strong { font-size: 14px; }
+.org-node__text small { color: var(--color-text-secondary); font-size: 12px; }
+.org-node__area { font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.org-node__toggle { padding: 2px 10px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text-secondary); background: var(--color-background-soft); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.org-node__toggle span { font-weight: 400; }
+
+:root[data-theme="dark"] .org-tree { --org-line: #3d4f49; }
+:root[data-theme="dark"] .org-page__notice--error { border-color: #70424d; background: #422832; }
+:root[data-theme="dark"] .org-page__notice--success { border-color: #386e5c; color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .org-editor__actions button:not(.org-editor__secondary) { color: #101820; }
