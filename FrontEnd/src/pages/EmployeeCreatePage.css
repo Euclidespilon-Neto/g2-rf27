@@ -73,7 +73,8 @@
   font-weight: 600;
 }
 
-.employee-create__field input {
+.employee-create__field input,
+.employee-create__field select {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
@@ -86,7 +87,8 @@
   font-weight: 400;
 }
 
-.employee-create__field input:focus {
+.employee-create__field input:focus,
+.employee-create__field select:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

@@ -42,7 +42,7 @@ export function EmployeesPage() {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return employees.filter((employee) => {
       const matchesStatus = filter === "all" || employee.is_active === (filter === "active");
-      const matchesSearch = !term || [employee.full_name, employee.email, employee.department, employee.position]
+      const matchesSearch = !term || [employee.full_name, employee.email, employee.area_name, employee.department, employee.position]
         .some((value) => value?.toLocaleLowerCase("pt-BR").includes(term));
       return matchesStatus && matchesSearch;
     });
@@ -96,12 +96,12 @@ export function EmployeesPage() {
         ) : (
           <div className="employees-page__table-wrap">
             <table className="employees-page__table">
-              <thead><tr><th>Colaborador</th><th>Setor</th><th>Cargo</th><th>Situação</th></tr></thead>
+              <thead><tr><th>Colaborador</th><th>Área</th><th>Cargo</th><th>Situação</th></tr></thead>
               <tbody>
                 {visible.map((employee) => (
                   <tr key={employee.id}>
                     <td><div className="employees-page__person"><span className="employees-page__avatar" aria-hidden="true">{initials(employee.full_name)}</span><div><strong>{employee.full_name}</strong><small>{employee.email}</small></div></div></td>
-                    <td>{employee.department || "—"}</td>
+                    <td>{employee.area_name || employee.department || "—"}</td>
                     <td>{employee.position || "—"}</td>
                     <td><span className={`employees-page__status${employee.is_active ? " employees-page__status--active" : ""}`}>{employee.is_active ? "Ativo" : "Inativo"}</span></td>
                   </tr>

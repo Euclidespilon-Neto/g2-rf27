@@ -1,5 +1,6 @@
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { listAreas, type Area } from "../api/areas";
 import { apiRequest, ApiError } from "../api/client";
 import "./EmployeeCreatePage.css";
 
@@ -16,6 +17,15 @@ export function EmployeeCreatePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<EmployeeCreated | null>(null);
+  const [areas, setAreas] = useState<Area[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    listAreas()
+      .then((data) => { if (active) setAreas(data); })
+      .catch(() => { if (active) setAreas([]); });
+    return () => { active = false; };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,7 +66,7 @@ export function EmployeeCreatePage() {
       cpf,
       password,
       phone: String(data.get("phone") ?? "").trim() || null,
-      department: String(data.get("department") ?? "").trim() || null,
+      area_id: String(data.get("area_id") ?? "") || null,
       position: String(data.get("position") ?? "").trim() || null,
       birth_date: birthDate || null,
     };
@@ -182,13 +192,14 @@ export function EmployeeCreatePage() {
               </label>
 
               <label className="employee-create__field">
-                Departamento
-                <input
-                  name="department"
-                  type="text"
-                  maxLength={100}
-                  placeholder="Ex.: Tecnologia"
-                />
+                Área
+                <select name="area_id" defaultValue="">
+                  <option value="">Sem área</option>
+                  {areas.map((area) => (
+                    <option key={area.id} value={area.id}>{area.name}</option>
+                  ))}
+                </select>
+                {areas.length === 0 && <small>Nenhuma área cadastrada. Crie em Áreas.</small>}
               </label>
 
               <label className="employee-create__field">

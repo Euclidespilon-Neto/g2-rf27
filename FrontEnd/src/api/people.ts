@@ -5,6 +5,8 @@ export interface Employee {
   full_name: string;
   email: string;
   department: string | null;
+  area_id?: string | null;
+  area_name?: string | null;
   position: string | null;
   is_active: boolean;
   created_at: string;
