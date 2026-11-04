@@ -142,6 +142,38 @@ uma rota nova, use `Depends(require_permission("rotina.ação"))`, de
 
 A tela fica em `/permissoes`.
 
+## Áreas e documentação
+
+As áreas da empresa ficam em `/api/v1/areas/`. Todos os logados listam as áreas,
+porque elas aparecem nos cadastros. Criar, alterar e excluir exigem
+`areas.create`, `areas.update` e `areas.delete`.
+
+- O nome é único: repetir retorna `409`.
+- `POST` e `DELETE /api/v1/areas/{area_id}/members/{employee_id}` colocam ou
+  tiram um colaborador da área. Cada pessoa fica em uma área só, então entrar em
+  outra move de onde estava.
+- O cadastro de colaborador aceita `area_id`, e a listagem devolve `area_name`.
+- Área com colaboradores ou documentos não pode ser excluída (`409`).
+
+A documentação fica em `/api/v1/documents/`:
+
+- `POST` recebe `multipart/form-data` com `name`, `area_id` e `file` (DOCX, TXT
+  ou MD, até 10 MB) e exige `documents.create`.
+- O texto é extraído e dividido em trechos de até 1.200 caracteres. Cada trecho
+  passa pelo mesmo modelo de embeddings dos POPs
+  (`paraphrase-multilingual-MiniLM-L12-v2`, local) e é salvo com o vetor em
+  `document_chunks`. O arquivo original fica guardado para download.
+- `GET /` lista os documentos (filtro opcional `?area_id=`), `GET /{id}` traz um
+  documento e `GET /{id}/file` baixa o arquivo. `DELETE /{id}` exige
+  `documents.delete` e apaga os trechos junto.
+- `POST /search` recebe `question`, `limit` e `area_id` opcional e devolve os
+  trechos mais parecidos pela distância de cosseno no pgvector.
+- Quem tem `documents.view` vê a documentação de todas as áreas. Os demais veem
+  só a da própria área, e quem não tem área não vê nenhum documento.
+
+O modelo é baixado na primeira vez e fica no volume `fastembed_cache`, para não
+baixar de novo quando o container é recriado.
+
 Para parar os serviços:
 
 ```bash
