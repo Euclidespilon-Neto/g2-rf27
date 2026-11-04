@@ -1,0 +1,146 @@
+from io import BytesIO
+from zipfile import ZipFile
+
+from assessment_support import AssessmentApiTestCase
+
+from app.main import app
+from app.modules.documents.models import DocumentChunk
+from app.modules.people.models import Employee
+from app.modules.pops.router import get_embedder
+
+DOCS = "/api/v1/documents/"
+AREAS = "/api/v1/areas/"
+
+
+class FakeEmbedder:
+    def __init__(self):
+        self.calls = []
+
+    def embed_documents(self, texts):
+        self.calls.append(texts)
+        return [[0.1] * 384 for _ in texts]
+
+    def embed_query(self, text):
+        return [0.1] * 384
+
+
+def docx_bytes(text):
+    content = BytesIO()
+    with ZipFile(content, "w") as archive:
+        archive.writestr(
+            "[Content_Types].xml",
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Override PartName="/word/document.xml" ContentType="application/'
+            'vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            "</Types>",
+        )
+        archive.writestr(
+            "word/document.xml",
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f"<w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>",
+        )
+    return content.getvalue()
+
+
+class TestDocuments(AssessmentApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_employees("hr-1", "carla", "ana")
+        self.embedder = FakeEmbedder()
+        app.dependency_overrides[get_embedder] = lambda: self.embedder
+        self.tech = self.client.post(AREAS, json={"name": "Tecnologia"}).json()
+        self.finance = self.client.post(AREAS, json={"name": "Financeiro"}).json()
+
+    def upload(self, name="Manual", area=None, file_name="manual.txt", content=b"Texto do manual."):
+        return self.client.post(
+            DOCS,
+            data={"name": name, "area_id": (area or self.tech)["id"]},
+            files={"file": (file_name, content, "text/plain")},
+        )
+
+    def test_upload_extracts_text_and_stores_embeddings(self):
+        response = self.upload(
+            "Política de férias",
+            file_name="ferias.docx",
+            content=docx_bytes("Férias podem ser divididas em até três períodos."),
+        )
+
+        self.assertEqual(response.status_code, 201, response.text)
+        body = response.json()
+        self.assertEqual(body["name"], "Política de férias")
+        self.assertEqual(body["area_name"], "Tecnologia")
+        self.assertEqual(body["file_name"], "ferias.docx")
+        self.assertEqual(body["chunk_count"], 1)
+        self.assertEqual(body["uploaded_by_id"], "hr-1")
+        self.assertEqual(
+            self.embedder.calls, [["Férias podem ser divididas em até três períodos."]]
+        )
+        with self.session_factory() as db:
+            chunk = db.query(DocumentChunk).one()
+            self.assertEqual(chunk.document_id, body["id"])
+            self.assertEqual(len(chunk.embedding), 384)
+
+    def test_long_text_becomes_several_chunks(self):
+        response = self.upload(content=("palavra " * 600).encode())
+
+        self.assertGreater(response.json()["chunk_count"], 1)
+        self.assertEqual(len(self.embedder.calls[0]), response.json()["chunk_count"])
+
+    def test_rejects_invalid_uploads(self):
+        self.assertEqual(self.upload(file_name="planilha.xlsx").status_code, 415)
+        self.assertEqual(self.upload(content=b"   ").status_code, 422)
+        self.assertEqual(self.upload(content="ç".encode("latin-1")).status_code, 422)
+        self.assertEqual(self.upload(file_name="x.docx", content=b"zip?").status_code, 422)
+        self.assertEqual(self.upload(name=" a ").status_code, 422)
+        self.assertEqual(self.upload(area={"id": "nao-existe"}).status_code, 404)
+        self.assertEqual(self.client.get(DOCS).json(), [])
+
+    def test_lists_filters_downloads_and_deletes(self):
+        manual = self.upload("Manual").json()
+        self.upload("Orçamento", area=self.finance)
+
+        self.assertEqual([d["name"] for d in self.client.get(DOCS).json()], ["Orçamento", "Manual"])
+        filtered = self.client.get(DOCS, params={"area_id": self.tech["id"]}).json()
+        self.assertEqual([d["name"] for d in filtered], ["Manual"])
+
+        file = self.client.get(f"{DOCS}{manual['id']}/file")
+        self.assertEqual(file.status_code, 200)
+        self.assertEqual(file.content, b"Texto do manual.")
+        self.assertIn("manual.txt", file.headers["content-disposition"])
+
+        self.assertEqual(self.client.delete(f"{DOCS}{manual['id']}").status_code, 204)
+        self.assertEqual(self.client.get(f"{DOCS}{manual['id']}").status_code, 404)
+        with self.session_factory() as db:
+            self.assertEqual(db.query(DocumentChunk).count(), 1)
+
+    def test_employee_sees_only_own_area(self):
+        manual = self.upload("Manual").json()
+        budget = self.upload("Orçamento", area=self.finance).json()
+        self.client.post(f"{AREAS}{self.tech['id']}/members/carla")
+
+        self.login("carla")
+
+        self.assertEqual([d["name"] for d in self.client.get(DOCS).json()], ["Manual"])
+        self.assertEqual(self.client.get(f"{DOCS}{manual['id']}/file").status_code, 200)
+        self.assertEqual(self.client.get(f"{DOCS}{budget['id']}").status_code, 404)
+        self.assertEqual(self.client.get(f"{DOCS}{budget['id']}/file").status_code, 404)
+
+        self.login("ana")
+        self.assertEqual(self.client.get(DOCS).json(), [])
+
+    def test_upload_and_delete_require_permission(self):
+        manual = self.upload().json()
+        self.login("carla")
+
+        self.assertEqual(self.upload().status_code, 403)
+        self.assertEqual(self.client.delete(f"{DOCS}{manual['id']}").status_code, 403)
+        self.assertEqual(self.embedder.calls.__len__(), 1)
+
+    def test_area_with_documents_cannot_be_deleted(self):
+        self.upload()
+
+        response = self.client.delete(f"{AREAS}{self.tech['id']}")
+
+        self.assertEqual(response.status_code, 409)
+        with self.session_factory() as db:
+            self.assertIsNone(db.get(Employee, "carla").area_id)

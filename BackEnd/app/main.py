@@ -8,6 +8,7 @@ from app.modules.goals.models import Goal
 
 
 # 1. IMPORTE OS MODELS AQUI (para o SQLAlchemy registrar as tabelas)
+from app.modules.areas.models import Area
 import app.modules.people.models
 import app.modules.attendance.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
@@ -50,6 +51,9 @@ from app.modules.attendance.router import router as attendance_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
 from app.modules.permissions.router import router as permissions_router
+from app.modules.areas.router import router as areas_router
+from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.router import router as documents_router
 
 
 app = FastAPI(title="Culture OS API")
@@ -74,15 +78,25 @@ app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(routines_router, prefix="/api/v1")
 app.include_router(permissions_router, prefix="/api/v1")
+app.include_router(areas_router, prefix="/api/v1")
+app.include_router(documents_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
+    Area.__table__.create(bind=engine, checkfirst=True)
     Employee.__table__.create(bind=engine, checkfirst=True)
 
     with engine.begin() as connection:
         connection.exec_driver_sql(
             "ALTER TABLE employees "
             "ADD COLUMN IF NOT EXISTS monthly_working_hours FLOAT"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS area_id VARCHAR "
+            "REFERENCES areas(id) ON DELETE SET NULL"
+        )
+        connection.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_employees_area_id ON employees (area_id)"
         )
         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
 
@@ -98,6 +112,8 @@ def initialize_storage():
         )
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+    Document.__table__.create(bind=engine, checkfirst=True)
+    DocumentChunk.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
     AttendanceOccurrence.__table__.create(

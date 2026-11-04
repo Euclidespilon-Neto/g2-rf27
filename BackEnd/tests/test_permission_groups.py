@@ -145,7 +145,7 @@ class TestPermissionGroups(AssessmentApiTestCase):
         )
         self.assertEqual(
             [r["key"] for r in routines],
-            ["answer_assessments", "track_goals", "manage_goals", "view_nine_box"],
+            ["answer_assessments", "track_goals", "read_documents", "manage_goals", "view_nine_box"],
         )
 
     def test_without_group_uses_role_default_and_admin_keeps_everything(self):
@@ -155,7 +155,7 @@ class TestPermissionGroups(AssessmentApiTestCase):
         )
         self.assertEqual(
             [r["key"] for r in self.client.get("/api/v1/routines/").json()["routines"]],
-            ["answer_assessments", "track_goals"],
+            ["answer_assessments", "track_goals", "read_documents"],
         )
 
         group = self.create_group_as_admin("Vazio", [])

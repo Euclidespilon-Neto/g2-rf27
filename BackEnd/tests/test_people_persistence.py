@@ -51,6 +51,7 @@ class TestPeoplePersistence(unittest.TestCase):
             email="pessoa@example.com",
             cpf="12345678900",
             password="senha-segura",
+            monthly_working_hours=176,
         )
 
         employee = asyncio.run(create_employee(payload, db, {"role": "admin"}))
@@ -58,6 +59,7 @@ class TestPeoplePersistence(unittest.TestCase):
         self.assertEqual(db.employees, [employee])
         self.assertNotEqual(employee.hashed_password, payload.password)
         self.assertTrue(verify_password(payload.password, employee.hashed_password))
+        self.assertEqual(employee.monthly_working_hours, 176)
         self.assertEqual(employee.role, "employee")
 
     def test_list_reads_users_from_database(self):
