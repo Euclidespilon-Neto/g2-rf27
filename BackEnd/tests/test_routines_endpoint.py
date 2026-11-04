@@ -16,7 +16,7 @@ class TestRoutinesEndpoint(AssessmentApiTestCase):
 
         keys = self.keys(self.client.get("/api/v1/routines/"))
 
-        self.assertEqual(keys, ["answer_assessments", "track_goals"])
+        self.assertEqual(keys, ["answer_assessments", "track_goals", "read_documents"])
 
     def test_hr_roles_see_management_routines(self):
         for role in ("admin", "hr", "RH"):
@@ -25,7 +25,8 @@ class TestRoutinesEndpoint(AssessmentApiTestCase):
 
                 keys = self.keys(self.client.get("/api/v1/routines/"))
 
-                self.assertEqual(len(keys), 11)
+                self.assertEqual(len(keys), 13)
+                self.assertIn("upload_documents", keys)
                 self.assertIn("manage_areas", keys)
                 self.assertIn("manage_permissions", keys)
                 self.assertIn("create_employees", keys)
