@@ -1,0 +1,59 @@
+.documents-page {
+  width: min(100% - 48px, 1180px);
+  margin: 0 auto;
+  padding: 34px 0 56px;
+}
+
+.documents-page__eyebrow { color: var(--color-success-dark); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.documents-page h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 36px); }
+.documents-page__intro { margin: 0 0 24px; color: var(--color-text-secondary); }
+.documents-page__empty { margin: 0; color: var(--color-text-secondary); }
+.documents-page__empty a { color: var(--color-primary); font-weight: 700; }
+
+.documents-page__notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 18px; padding: 12px 16px; border: 1px solid; border-radius: 10px; }
+.documents-page__notice--error { border-color: #f0b9c4; color: var(--color-error-text); background: #fdeef1; }
+.documents-page__notice--success { border-color: #b9e2cf; color: #1e5c45; background: #e9f7f0; }
+.documents-page__notice button { padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font-weight: 700; cursor: pointer; }
+
+.documents-page__layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+
+.documents-panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.documents-panel h2 { margin: 0; font-size: 18px; }
+.documents-panel__header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+
+.documents-panel label { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }
+.documents-panel label small { font-weight: 400; }
+.documents-panel input,
+.documents-panel select { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-weight: 400; }
+.documents-panel input[type="file"] { padding: 8px; }
+
+.documents-form > button,
+.documents-table__actions button { justify-self: start; padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.documents-form > button:disabled,
+.documents-table__actions button:disabled { cursor: not-allowed; opacity: .55; }
+
+.documents-table__wrapper { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; }
+.documents-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.documents-table th,
+.documents-table td { padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
+.documents-table thead th { color: var(--color-text-secondary); background: var(--color-background-soft); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.documents-table th[scope="row"] { display: grid; gap: 2px; font-weight: 400; }
+.documents-table th[scope="row"] small { color: var(--color-text-secondary); font-size: 12px; }
+.documents-table td { white-space: nowrap; }
+.documents-table tbody tr:last-child th,
+.documents-table tbody tr:last-child td { border-bottom: 0; }
+.documents-table tbody tr:hover { background: var(--color-background-soft); }
+.documents-table__actions { display: flex; justify-content: flex-end; gap: 8px; white-space: nowrap; }
+.documents-table__actions button { padding: 6px 12px; font-size: 13px; }
+.documents-table__actions .documents-table__danger { border: 1px solid #e3a3b1; color: var(--color-error-text); background: transparent; }
+.documents-table__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+:root[data-theme="dark"] .documents-page__notice--error { border-color: #70424d; background: #422832; }
+:root[data-theme="dark"] .documents-page__notice--success { border-color: #386e5c; color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .documents-form > button,
+:root[data-theme="dark"] .documents-table__actions button { color: #101820; }
+:root[data-theme="dark"] .documents-table__actions .documents-table__danger { color: #ffb4ba; }
+
+@media (max-width: 860px) {
+  .documents-page__layout { grid-template-columns: 1fr; }
+}

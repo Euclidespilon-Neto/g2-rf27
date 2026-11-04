@@ -74,6 +74,7 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/goals", label: "Metas e OKRs" },
   { href: "/assessments", label: "Avaliação 360°" },
   { href: "/nine-box", label: "9-Box" },
+  { href: "/documentos", label: "Documentação" },
 ];
 
 function isActive(href: string, currentPath: string) {

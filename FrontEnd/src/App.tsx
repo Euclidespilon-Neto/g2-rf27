@@ -22,6 +22,7 @@ import { NineBoxPage } from "./pages/NineBoxPage";
 import { RoutinesPage } from "./pages/RoutinesPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
 import { AreasPage } from "./pages/AreasPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
 
 function App() {
   const { isAuthenticated, signOut } = useAuth();
@@ -35,6 +36,7 @@ function App() {
   const isRoutinesRoute = currentPath === "/rotinas";
   const isPermissionsRoute = currentPath === "/permissoes";
   const isAreasRoute = currentPath === "/areas";
+  const isDocumentsRoute = currentPath === "/documentos";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -146,6 +148,8 @@ function App() {
     <PermissionsPage />
   ) : isAreasRoute ? (
     <AreasPage />
+  ) : isDocumentsRoute ? (
+    <DocumentsPage />
   ) : (
     <HomePage />
   );

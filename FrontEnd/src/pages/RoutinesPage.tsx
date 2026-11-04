@@ -16,6 +16,8 @@ const ROUTINE_ICONS: Record<string, IconName> = {
   assess_potential: "grid",
   manage_permissions: "lock",
   manage_areas: "people",
+  read_documents: "book",
+  upload_documents: "plus",
 };
 
 function groupByCategory(routines: Routine[]) {
