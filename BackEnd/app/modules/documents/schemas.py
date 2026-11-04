@@ -1,0 +1,35 @@
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class DocumentResponse(BaseModel):
+    id: str
+    name: str
+    area_id: str
+    area_name: str
+    file_name: str
+    content_type: str
+    size_bytes: int
+    chunk_count: int
+    uploaded_by_id: Optional[str]
+    created_at: datetime
+
+
+class DocumentSearchRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=4000)
+    limit: int = Field(default=5, ge=1, le=10)
+    area_id: Optional[str] = None
+
+
+class DocumentSearchResult(BaseModel):
+    document_id: str
+    document_name: str
+    area_name: str
+    content: str
+    similarity: float
+
+
+class DocumentSearchResponse(BaseModel):
+    results: list[DocumentSearchResult]

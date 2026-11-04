@@ -2,6 +2,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.modules.areas.models import Area
+from app.modules.documents.models import Document
 from app.modules.areas.schemas import AreaCreate, AreaMember, AreaResponse, AreaUpdate
 from app.modules.people.models import Employee
 
@@ -79,6 +80,11 @@ def delete_area(db: Session, area_id: str) -> None:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Esta área tem colaboradores. Mova-os para outra área antes de excluir.",
+        )
+    if db.query(Document).filter(Document.area_id == area_id).first():
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Esta área tem documentos. Exclua-os ou mova-os antes de excluir a área.",
         )
     db.delete(area)
     db.commit()

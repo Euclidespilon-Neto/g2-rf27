@@ -52,6 +52,8 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
 from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
+from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.router import router as documents_router
 
 
 app = FastAPI(title="Culture OS API")
@@ -77,6 +79,7 @@ app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(routines_router, prefix="/api/v1")
 app.include_router(permissions_router, prefix="/api/v1")
 app.include_router(areas_router, prefix="/api/v1")
+app.include_router(documents_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
@@ -109,6 +112,8 @@ def initialize_storage():
         )
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+    Document.__table__.create(bind=engine, checkfirst=True)
+    DocumentChunk.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
     AttendanceOccurrence.__table__.create(
