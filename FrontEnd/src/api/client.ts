@@ -40,11 +40,11 @@ async function responseMessage(response: Response): Promise<string> {
   }
 }
 
-export async function apiRequest<T>(
+async function send(
   path: string,
-  init: RequestInit = {},
-  options: ApiRequestOptions = {},
-): Promise<T> {
+  init: RequestInit,
+  options: ApiRequestOptions,
+): Promise<Response> {
   const headers = new Headers(init.headers);
 
   // FormData define o próprio Content-Type, com o boundary do multipart.
@@ -81,9 +81,25 @@ export async function apiRequest<T>(
     throw new ApiError(await responseMessage(response), response.status);
   }
 
+  return response;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const response = await send(path, init, options);
+
   if (response.status === 204) {
     return undefined as T;
   }
 
   return (await response.json()) as T;
+}
+
+/** Baixa um arquivo autenticado, como o original de um documento. */
+export async function apiDownload(path: string): Promise<Blob> {
+  const response = await send(path, {}, { authenticated: true });
+  return response.blob();
 }
