@@ -7,6 +7,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/nine-box": "9-Box",
   "/rotinas": "Rotinas",
   "/permissoes": "Permissões",
+  "/areas": "Áreas",
 };
 
 export const APP_NAME = "CultureOS";
