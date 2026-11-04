@@ -87,7 +87,7 @@ PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
 LEADERSHIP_PERMISSIONS = [
     "assessments.answer", "assessments.view", "documents.view", "employees.view",
-    "goals.create", "goals.update", "goals.view", "nine_box.view", "potential.create",
+    "goals.create", "goals.update", "goals.view", "potential.create",
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",

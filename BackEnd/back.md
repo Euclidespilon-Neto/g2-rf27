@@ -81,9 +81,16 @@ e confirma com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
 
 No front-end, as telas ficam em `/assessments` e `/nine-box`.
 
-A liderança registra o potencial em `POST /api/v1/performance/potential/{employee_id}`.
-O colaborador ou o RH consulta `GET /api/v1/performance/nine-box/{employee_id}`, e o
-RH vê todos em `GET /api/v1/performance/nine-box`.
+O 9-Box é restrito pelo organograma:
+
+- Cada pessoa vê o próprio 9-Box e o de quem está abaixo dela no organograma,
+  em qualquer nível. Quem não supervisiona ninguém vê só o próprio.
+- A empresa inteira só aparece para quem tem `nine_box.view` (CEO, RH).
+- `GET /api/v1/performance/nine-box` devolve só quem está nesse alcance, e
+  `GET /api/v1/performance/nine-box/{employee_id}` fora dele retorna `403`.
+- `POST /api/v1/performance/potential/{employee_id}` exige `potential.create` e
+  vale só para a própria equipe, a não ser que a pessoa também tenha
+  `nine_box.view`. Ninguém avalia o próprio potencial.
 
 - Eixo X = 60% OKR + 40% 360° menos 5 pontos por falta não justificada nos últimos
   12 meses, com desconto máximo de 20 pontos e nota mínima 0.
@@ -106,8 +113,8 @@ tem as que fazem sentido:
 | `goals` Metas e OKRs | sim | sim | sim | sim | — |
 | `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — | sim |
 | `assessment_questions` Perguntas da 360° | — | escalas e perguntas | perguntas | — | — |
-| `nine_box` 9-Box | sim | — | — | — | — |
-| `potential` Avaliação de potencial | — | registrar | — | — | — |
+| `nine_box` 9-Box | empresa inteira | — | — | — | — |
+| `potential` Avaliação de potencial | — | registrar para a equipe | — | — | — |
 | `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos | — |
 
 `GET /api/v1/permissions/` devolve essa tabela. O RH organiza as pessoas em grupos:
@@ -131,8 +138,8 @@ As permissões de cada pessoa são calculadas assim:
   demais só `assessments.answer`.
 - Quem está em um grupo só responde às avaliações se algum grupo dele tiver
   `assessments.answer`.
-- Ver as próprias metas e o próprio 9-Box vale para todos e não depende de
-  permissão.
+- Ver as próprias metas, o próprio 9-Box e o da equipe abaixo no organograma
+  vale para todos e não depende de permissão.
 - Chaves salvas que saíram do catálogo são ignoradas.
 
 `GET /api/v1/permissions/me` devolve as permissões do usuário logado, e
