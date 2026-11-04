@@ -81,9 +81,16 @@ e confirma com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
 
 No front-end, as telas ficam em `/assessments` e `/nine-box`.
 
-A liderança registra o potencial em `POST /api/v1/performance/potential/{employee_id}`.
-O colaborador ou o RH consulta `GET /api/v1/performance/nine-box/{employee_id}`, e o
-RH vê todos em `GET /api/v1/performance/nine-box`.
+O 9-Box é restrito pelo organograma:
+
+- Cada pessoa vê o próprio 9-Box e o de quem está abaixo dela no organograma,
+  em qualquer nível. Quem não supervisiona ninguém vê só o próprio.
+- A empresa inteira só aparece para quem tem `nine_box.view` (CEO, RH).
+- `GET /api/v1/performance/nine-box` devolve só quem está nesse alcance, e
+  `GET /api/v1/performance/nine-box/{employee_id}` fora dele retorna `403`.
+- `POST /api/v1/performance/potential/{employee_id}` exige `potential.create` e
+  vale só para a própria equipe, a não ser que a pessoa também tenha
+  `nine_box.view`. Ninguém avalia o próprio potencial.
 
 - Eixo X = 60% OKR + 40% 360° menos 5 pontos por falta não justificada nos últimos
   12 meses, com desconto máximo de 20 pontos e nota mínima 0.
@@ -106,8 +113,8 @@ tem as que fazem sentido:
 | `goals` Metas e OKRs | sim | sim | sim | sim | — |
 | `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — | sim |
 | `assessment_questions` Perguntas da 360° | — | escalas e perguntas | perguntas | — | — |
-| `nine_box` 9-Box | sim | — | — | — | — |
-| `potential` Avaliação de potencial | — | registrar | — | — | — |
+| `nine_box` 9-Box | empresa inteira | — | — | — | — |
+| `potential` Avaliação de potencial | — | registrar para a equipe | — | — | — |
 | `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos | — |
 
 `GET /api/v1/permissions/` devolve essa tabela. O RH organiza as pessoas em grupos:
@@ -131,8 +138,8 @@ As permissões de cada pessoa são calculadas assim:
   demais só `assessments.answer`.
 - Quem está em um grupo só responde às avaliações se algum grupo dele tiver
   `assessments.answer`.
-- Ver as próprias metas e o próprio 9-Box vale para todos e não depende de
-  permissão.
+- Ver as próprias metas, o próprio 9-Box e o da equipe abaixo no organograma
+  vale para todos e não depende de permissão.
 - Chaves salvas que saíram do catálogo são ignoradas.
 
 `GET /api/v1/permissions/me` devolve as permissões do usuário logado, e
@@ -171,8 +178,46 @@ A documentação fica em `/api/v1/documents/`:
 - Quem tem `documents.view` vê a documentação de todas as áreas. Os demais veem
   só a da própria área, e quem não tem área não vê nenhum documento.
 
+### Organograma
+
+Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`).
+
+- `GET /api/v1/people/org-chart` devolve os colaboradores ativos com nome,
+  e-mail, cargo, área e supervisor, sem CPF nem outros dados pessoais. Todos os
+  logados podem consultar. A árvore sai do `manager_id`: quem não tem
+  supervisor ativo fica na raiz.
+- `PATCH /api/v1/people/{employee_id}/organization` altera `area_id` e
+  `manager_id` (só os campos enviados) e exige `employees.update`. Enviar `null`
+  tira a área ou o supervisor.
+- O supervisor precisa existir e estar ativo, não pode ser a própria pessoa e
+  não pode estar abaixo dela na árvore, para não formar ciclo. Nesses casos a
+  API retorna `422`.
+- O cadastro de colaborador também aceita `manager_id`.
+
 O modelo é baixado na primeira vez e fica no volume `fastembed_cache`, para não
 baixar de novo quando o container é recriado.
+
+## Seed de demonstração
+
+Para validar o sistema com dados, o seed cria uma empresa fictícia com
+17 pessoas em 5 áreas, supervisores, grupos de permissão, metas, ocorrências de
+presença, Avaliações 360° respondidas, potencial e documentação com
+embeddings. Ele passa pela própria API: cada pessoa faz login e responde a sua
+parte da 360°, então as notas e o 9-Box saem dos cálculos reais.
+
+```bash
+docker compose exec backend python -m app.scripts.seed --password 'sua-senha-local'
+```
+
+- As pessoas do seed usam e-mails `@exemplo.cultureos.com`. A senha vem de
+  `--password` ou da variável `SEED_PASSWORD`; sem nenhuma das duas, o script
+  gera uma e mostra no final. Não versione essa senha.
+- Duas avaliações ficam com o gestor sem responder, para testar as pendências.
+- Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o
+  que o seed criou e cria tudo de novo. As áreas ficam, porque podem ter outros
+  dados.
+- As áreas com o mesmo nome de uma que já existe são reaproveitadas, e as
+  perguntas novas da 360° passam a valer também para as avaliações abertas.
 
 Para parar os serviços:
 

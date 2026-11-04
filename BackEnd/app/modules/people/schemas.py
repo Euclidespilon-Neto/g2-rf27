@@ -36,6 +36,7 @@ class EmployeeBase(BaseModel):
     description="Carga horária contratual mensal em horas.",
 )
     area_id: Optional[str] = Field(None, description="Área da empresa.")
+    manager_id: Optional[str] = Field(None, description="Supervisor direto.")
 
 
 class EmployeeCreate(EmployeeBase):
@@ -58,3 +59,23 @@ class EmployeeResponse(EmployeeBase):
 
     class Config:
         from_attributes = True
+
+
+class OrgChartNode(BaseModel):
+    """Só o necessário para desenhar o organograma, sem dados pessoais."""
+
+    id: str
+    full_name: str
+    email: str
+    position: Optional[str] = None
+    area_id: Optional[str] = None
+    area_name: Optional[str] = None
+    manager_id: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class OrganizationUpdate(BaseModel):
+    area_id: Optional[str] = None
+    manager_id: Optional[str] = None

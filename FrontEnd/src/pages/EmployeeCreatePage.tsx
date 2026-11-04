@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listAreas, type Area } from "../api/areas";
 import { apiRequest, ApiError } from "../api/client";
+import { getOrgChart, type OrgNode } from "../api/people";
 import "./EmployeeCreatePage.css";
 
 interface EmployeeCreated {
@@ -18,12 +19,16 @@ export function EmployeeCreatePage() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<EmployeeCreated | null>(null);
   const [areas, setAreas] = useState<Area[]>([]);
+  const [people, setPeople] = useState<OrgNode[]>([]);
 
   useEffect(() => {
     let active = true;
     listAreas()
       .then((data) => { if (active) setAreas(data); })
       .catch(() => { if (active) setAreas([]); });
+    getOrgChart()
+      .then((data) => { if (active) setPeople(data); })
+      .catch(() => { if (active) setPeople([]); });
     return () => { active = false; };
   }, []);
 
@@ -67,6 +72,7 @@ export function EmployeeCreatePage() {
       password,
       phone: String(data.get("phone") ?? "").trim() || null,
       area_id: String(data.get("area_id") ?? "") || null,
+      manager_id: String(data.get("manager_id") ?? "") || null,
       position: String(data.get("position") ?? "").trim() || null,
       birth_date: birthDate || null,
     };
@@ -200,6 +206,16 @@ export function EmployeeCreatePage() {
                   ))}
                 </select>
                 {areas.length === 0 && <small>Nenhuma área cadastrada. Crie em Áreas.</small>}
+              </label>
+
+              <label className="employee-create__field">
+                Supervisor direto
+                <select name="manager_id" defaultValue="">
+                  <option value="">Sem supervisor</option>
+                  {people.map((person) => (
+                    <option key={person.id} value={person.id}>{person.full_name}</option>
+                  ))}
+                </select>
               </label>
 
               <label className="employee-create__field">

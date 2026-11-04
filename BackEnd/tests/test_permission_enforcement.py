@@ -25,7 +25,7 @@ class TestPermissionEnforcement(AssessmentApiTestCase):
     def grant(self, user_id, *permissions):
         self.login("hr-1", "admin")
         group = self.client.post(
-            GROUPS, json={"name": f"Grupo {user_id}", "permissions": list(permissions)}
+            GROUPS, json={"name": f"Grupo {user_id} {' '.join(permissions)}"[:80], "permissions": list(permissions)}
         ).json()
         self.client.post(f"{GROUPS}/{group['id']}/members/{user_id}")
         self.login(user_id)
@@ -60,22 +60,53 @@ class TestPermissionEnforcement(AssessmentApiTestCase):
         self.grant("carla", "goals.create")
         self.assertEqual(len(self.client.get("/api/v1/people/").json()), 3)
 
-    def test_nine_box_and_potential_follow_permissions(self):
-        potential = {"learning_agility": 4, "leadership": 4, "ambition": 4}
-        self.login("carla")
+    def nine_box_ids(self):
+        response = self.client.get("/api/v1/performance/nine-box")
+        self.assertEqual(response.status_code, 200, response.text)
+        return sorted(item["employee_id"] for item in response.json())
 
-        self.assertEqual(self.client.get("/api/v1/performance/nine-box").status_code, 403)
-        self.assertEqual(self.client.get("/api/v1/performance/nine-box/ana").status_code, 403)
-        self.assertEqual(self.client.get("/api/v1/performance/nine-box/carla").status_code, 200)
+    def test_nine_box_shows_self_and_team_and_all_only_with_permission(self):
+        with self.session_factory() as db:
+            db.get(Employee, "ana").manager_id = "carla"
+            db.commit()
+
+        self.login("ana")
+        self.assertEqual(self.nine_box_ids(), ["ana"])
+        self.assertEqual(self.client.get("/api/v1/performance/nine-box/carla").status_code, 403)
+
+        self.login("carla")
+        self.assertEqual(self.nine_box_ids(), ["ana", "carla"])
+        self.assertEqual(self.client.get("/api/v1/performance/nine-box/ana").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/performance/nine-box/hr-1").status_code, 403)
+
+        self.grant("carla", "nine_box.view")
+        self.login("carla")
+        self.assertEqual(self.nine_box_ids(), ["ana", "carla", "hr-1"])
+
+    def test_potential_only_for_own_team_without_company_view(self):
+        potential = {"learning_agility": 4, "leadership": 4, "ambition": 4}
+        with self.session_factory() as db:
+            db.get(Employee, "ana").manager_id = "carla"
+            db.commit()
+
+        self.login("carla")
         self.assertEqual(
             self.client.post("/api/v1/performance/potential/ana", json=potential).status_code, 403
         )
 
-        self.grant("carla", "nine_box.view", "potential.create")
-        self.assertEqual(self.client.get("/api/v1/performance/nine-box").status_code, 200)
-        self.assertEqual(self.client.get("/api/v1/performance/nine-box/ana").status_code, 200)
+        self.grant("carla", "potential.create")
+        self.login("carla")
         self.assertEqual(
             self.client.post("/api/v1/performance/potential/ana", json=potential).status_code, 201
+        )
+        outside = self.client.post("/api/v1/performance/potential/hr-1", json=potential)
+        self.assertEqual(outside.status_code, 403)
+        self.assertIn("sua equipe", outside.json()["detail"])
+
+        self.grant("carla", "potential.create", "nine_box.view")
+        self.login("carla")
+        self.assertEqual(
+            self.client.post("/api/v1/performance/potential/hr-1", json=potential).status_code, 201
         )
 
     def test_assessment_actions_follow_permissions(self):

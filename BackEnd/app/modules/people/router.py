@@ -3,9 +3,14 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash
-from app.modules.areas.models import Area
+from app.modules.people import organization
 from app.modules.people.models import Employee
-from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
+from app.modules.people.schemas import (
+    EmployeeCreate,
+    EmployeeResponse,
+    OrganizationUpdate,
+    OrgChartNode,
+)
 from app.modules.permissions.dependencies import require_permission
 from app.modules.permissions.service import effective_permissions
 from app.shared.db import get_db
@@ -39,11 +44,8 @@ async def create_employee(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Já existe um colaborador cadastrado com este CPF."
         )
-    if payload.area_id and db.get(Area, payload.area_id) is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Área não encontrada.",
-        )
+    organization.ensure_area_exists(db, payload.area_id)
+    organization.ensure_valid_manager(db, None, payload.manager_id)
 
     employee = Employee(
         full_name=payload.full_name,
@@ -56,6 +58,7 @@ async def create_employee(
         birth_date=payload.birth_date,
         monthly_working_hours=payload.monthly_working_hours,
         area_id=payload.area_id,
+        manager_id=payload.manager_id,
         role="employee",
         is_active=True,
     )
@@ -86,3 +89,24 @@ async def list_employees(
     if not FULL_LIST_PERMISSIONS & effective_permissions(db, current_user):
         query = query.filter(Employee.id == current_user["user_id"])
     return query.order_by(Employee.created_at.desc()).all()
+
+
+# Todos os logados veem o organograma, mas só com nome, cargo e área.
+@router.get("/org-chart", response_model=list[OrgChartNode])
+async def get_org_chart(
+    db: Session = Depends(get_db),
+    _user: dict = Depends(get_current_user),
+):
+    return organization.org_chart(db)
+
+
+@router.patch("/{employee_id}/organization", response_model=OrgChartNode)
+async def update_organization(
+    employee_id: str,
+    payload: OrganizationUpdate,
+    db: Session = Depends(get_db),
+    _user: dict = Depends(require_permission("employees.update")),
+):
+    return organization.update_organization(
+        db, employee_id, payload.model_dump(exclude_unset=True)
+    )
