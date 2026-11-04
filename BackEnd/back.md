@@ -190,6 +190,28 @@ Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`)
 O modelo é baixado na primeira vez e fica no volume `fastembed_cache`, para não
 baixar de novo quando o container é recriado.
 
+## Seed de demonstração
+
+Para validar o sistema com dados, o seed cria uma empresa fictícia com
+17 pessoas em 5 áreas, supervisores, grupos de permissão, metas, ocorrências de
+presença, Avaliações 360° respondidas, potencial e documentação com
+embeddings. Ele passa pela própria API: cada pessoa faz login e responde a sua
+parte da 360°, então as notas e o 9-Box saem dos cálculos reais.
+
+```bash
+docker compose exec backend python -m app.scripts.seed --password 'sua-senha-local'
+```
+
+- As pessoas do seed usam e-mails `@exemplo.cultureos.com`. A senha vem de
+  `--password` ou da variável `SEED_PASSWORD`; sem nenhuma das duas, o script
+  gera uma e mostra no final. Não versione essa senha.
+- Duas avaliações ficam com o gestor sem responder, para testar as pendências.
+- Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o
+  que o seed criou e cria tudo de novo. As áreas ficam, porque podem ter outros
+  dados.
+- As áreas com o mesmo nome de uma que já existe são reaproveitadas, e as
+  perguntas novas da 360° passam a valer também para as avaliações abertas.
+
 Para parar os serviços:
 
 ```bash
