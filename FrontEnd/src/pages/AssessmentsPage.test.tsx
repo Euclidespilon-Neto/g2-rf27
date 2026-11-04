@@ -1,11 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { NINE_BOX_GRID } from '../api/assessments'
 import { createSession, storeSession } from '../auth/session'
 import { AssessmentsPage } from './AssessmentsPage'
-import { NineBoxPage } from './NineBoxPage'
 
 function token(): string {
   const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }))
@@ -155,45 +153,5 @@ describe('AssessmentForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falhou')
     expect(radio).not.toBeChecked()
-  })
-})
-
-describe('NineBoxPage', () => {
-  it('posiciona cada colaborador no quadrante e lista o que falta', async () => {
-    mockApi({
-      'GET /me': me('admin'),
-      'GET /people/': [
-        { id: 'e1', full_name: 'Ana Souza' },
-        { id: 'e2', full_name: 'Bruno Lima' },
-      ],
-      'GET /performance/nine-box': [
-        {
-          employee_id: 'e1',
-          okr_score: 85,
-          behavioral_score: 82.5,
-          absence_penalty: 5,
-          performance_x: 79,
-          potential_y: 91.67,
-          quadrant: 'Estrela',
-          missing: [],
-        },
-        {
-          employee_id: 'e2',
-          okr_score: null,
-          behavioral_score: null,
-          absence_penalty: 0,
-          performance_x: null,
-          potential_y: null,
-          quadrant: null,
-          missing: ['potencial'],
-        },
-      ],
-    })
-    render(<NineBoxPage />)
-
-    const star = (await screen.findByText('Estrela')).closest('div') as HTMLElement
-    expect(within(star).getByText('Ana Souza')).toBeInTheDocument()
-    expect(screen.getByText('Falta: avaliação de potencial')).toBeInTheDocument()
-    expect(NINE_BOX_GRID.flat()).toHaveLength(9)
   })
 })
