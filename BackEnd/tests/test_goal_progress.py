@@ -124,3 +124,38 @@ class TestProgressReview(GoalProgressTestCase):
         self.decide(request_id, "approve")
 
         self.assertEqual((self.goal().current_value, self.goal().status), (4, "active"))
+
+
+class TestProgressVisibility(GoalProgressTestCase):
+    def ids(self, path):
+        return sorted(item["id"] if "goal_id" not in item else item["goal_id"]
+                      for item in self.client.get(f"{GOALS}{path}").json())
+
+    def test_supervisor_sees_team_goals_and_pending_requests(self):
+        self.login("dev")
+        self.ask()
+        self.assertEqual(self.ids("/"), ["g-dev", "g-fim"])
+        self.assertEqual(self.ids("/progress-requests"), [])
+
+        self.login("gestora")
+        self.assertEqual(self.ids("/"), ["g-dev", "g-fim", "g-gestora"])
+        self.assertEqual(self.ids("/progress-requests"), ["g-dev"])
+
+        self.login("outro")
+        self.assertEqual(self.ids("/"), [])
+        self.assertEqual(self.ids("/progress-requests"), [])
+
+    def test_history_lists_every_request_for_who_sees_the_goal(self):
+        self.login("dev")
+        first = self.ask(value=3).json()["id"]
+        self.login("gestora")
+        self.client.post(f"{GOALS}/progress-requests/{first}/reject", json={"comment": "Sem prova"})
+        self.login("dev")
+        self.ask(value=4)
+
+        history = self.client.get(f"{GOALS}/g-dev/progress-requests").json()
+
+        self.assertEqual([item["status"] for item in history], ["pending", "rejected"])
+        self.assertEqual(history[1]["review_comment"], "Sem prova")
+        self.login("outro")
+        self.assertEqual(self.client.get(f"{GOALS}/g-dev/progress-requests").status_code, 404)

@@ -52,6 +52,36 @@ def goal_response(db: Session, goal: Goal) -> GoalWithProgressResponse:
     )
 
 
+def visible_owner_ids(db: Session, user: dict) -> set[str] | None:
+    """None: vê as metas de todos. Senão, as próprias e as da equipe."""
+    if has_permission(db, user, "goals.view"):
+        return None
+    return {user["user_id"], *team_ids(db, user["user_id"])}
+
+
+def reviewable_requests(db: Session, user: dict) -> list[GoalProgressRequest]:
+    pending = (
+        db.query(GoalProgressRequest)
+        .filter(GoalProgressRequest.status == "pending")
+        .order_by(GoalProgressRequest.created_at)
+        .all()
+    )
+    return [request for request in pending if can_review(db, user, request)]
+
+
+def history(db: Session, user: dict, goal_id: str) -> list[GoalProgressRequest]:
+    goal = get_goal_or_404(db, goal_id)
+    owners = visible_owner_ids(db, user)
+    if owners is not None and goal.employee_id not in owners:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Meta não encontrada.")
+    return (
+        db.query(GoalProgressRequest)
+        .filter(GoalProgressRequest.goal_id == goal_id)
+        .order_by(GoalProgressRequest.created_at.desc())
+        .all()
+    )
+
+
 def get_goal_or_404(db: Session, goal_id: str) -> Goal:
     goal = db.get(Goal, goal_id)
     if goal is None:

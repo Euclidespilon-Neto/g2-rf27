@@ -16,7 +16,6 @@ from app.modules.goals.schemas import (
 )
 from app.modules.people.models import Employee
 from app.modules.permissions.dependencies import require_permission
-from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -69,9 +68,11 @@ def list_goals(
 ):
     query = db.query(Goal)
 
-    # Sem goals.view, cada pessoa vê só as próprias metas.
-    if not has_permission(db, current_user, "goals.view"):
-        query = query.filter(Goal.employee_id == current_user["user_id"])
+    # Sem goals.view, cada pessoa vê as próprias metas e as da equipe
+    # abaixo dela no organograma.
+    owners = progress.visible_owner_ids(db, current_user)
+    if owners is not None:
+        query = query.filter(Goal.employee_id.in_(owners))
 
     if employee_id:
         query = query.filter(Goal.employee_id == employee_id)
@@ -79,6 +80,30 @@ def list_goals(
     return [
         progress.goal_response(db, goal)
         for goal in query.order_by(Goal.created_at.desc()).all()
+    ]
+
+
+@router.get("/progress-requests", response_model=list[ProgressRequestResponse])
+def list_reviewable_requests(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Pedidos aguardando que a pessoa pode aprovar."""
+    return [
+        progress.request_response(db, request)
+        for request in progress.reviewable_requests(db, current_user)
+    ]
+
+
+@router.get("/{goal_id}/progress-requests", response_model=list[ProgressRequestResponse])
+def goal_progress_history(
+    goal_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    return [
+        progress.request_response(db, request)
+        for request in progress.history(db, current_user, goal_id)
     ]
 
 
