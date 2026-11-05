@@ -159,3 +159,23 @@ class TestProgressVisibility(GoalProgressTestCase):
         self.assertEqual(history[1]["review_comment"], "Sem prova")
         self.login("outro")
         self.assertEqual(self.client.get(f"{GOALS}/g-dev/progress-requests").status_code, 404)
+
+
+class TestProgressNotification(GoalProgressTestCase):
+    def notifications(self):
+        return [item for item in self.client.get("/api/v1/notifications/").json()
+                if item["id"].startswith("goal-progress-")]
+
+    def test_reviewer_is_notified_until_the_request_is_reviewed(self):
+        self.login("dev")
+        request_id = self.ask().json()["id"]
+        self.assertEqual(self.notifications(), [])
+
+        self.login("gestora")
+        [item] = self.notifications()
+        self.assertEqual(item["text"], "Aprovar progresso de dev")
+        self.assertEqual(item["detail"], "Entregas: 2 → 6")
+        self.assertEqual(item["href"], "/goals")
+
+        self.client.post(f"{GOALS}/progress-requests/{request_id}/approve", json={})
+        self.assertEqual(self.notifications(), [])
