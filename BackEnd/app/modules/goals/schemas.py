@@ -43,3 +43,31 @@ class GoalResponse(BaseModel):
     due_date: date | None
     status: str
     created_at: datetime
+
+
+class ProgressRequestCreate(BaseModel):
+    requested_value: float = Field(ge=0)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ProgressRequestResponse(BaseModel):
+    id: str
+    goal_id: str
+    goal_title: str
+    employee_id: str
+    employee_name: str
+    previous_value: float
+    requested_value: float
+    target_value: float
+    unit: str | None
+    note: str | None
+    status: Literal["pending", "approved", "rejected"]
+    reviewer_name: str | None
+    review_comment: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class GoalWithProgressResponse(GoalResponse):
+    # Último pedido de progresso: aguardando, aprovado ou recusado.
+    latest_request: ProgressRequestResponse | None = None

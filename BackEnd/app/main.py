@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
-from app.modules.goals.models import Goal
+from app.modules.goals.models import Goal, GoalProgressRequest
 
 
 
@@ -122,6 +122,7 @@ def initialize_storage():
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
+    GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
     AttendanceOccurrence.__table__.create(
     bind=engine,

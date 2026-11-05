@@ -3,8 +3,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modules.goals import progress
 from app.modules.goals.models import Goal
-from app.modules.goals.schemas import GoalCreate, GoalResponse
+from app.modules.goals.schemas import (
+    GoalCreate,
+    GoalResponse,
+    GoalWithProgressResponse,
+    ProgressRequestCreate,
+    ProgressRequestResponse,
+)
 from app.modules.people.models import Employee
 from app.modules.permissions.dependencies import require_permission
 from app.modules.permissions.service import has_permission
@@ -52,7 +59,7 @@ def create_goal(
     return goal
 
 
-@router.get("/", response_model=list[GoalResponse])
+@router.get("/", response_model=list[GoalWithProgressResponse])
 def list_goals(
     employee_id: str | None = None,
     db: Session = Depends(get_db),
@@ -67,4 +74,25 @@ def list_goals(
     if employee_id:
         query = query.filter(Goal.employee_id == employee_id)
 
-    return query.order_by(Goal.created_at.desc()).all()
+    return [
+        progress.goal_response(db, goal)
+        for goal in query.order_by(Goal.created_at.desc()).all()
+    ]
+
+
+@router.post(
+    "/{goal_id}/progress-requests",
+    response_model=ProgressRequestResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def request_progress(
+    goal_id: str,
+    payload: ProgressRequestCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """O dono da meta informa o progresso; o valor só muda depois da aprovação."""
+    request = progress.create_request(
+        db, current_user, goal_id, payload.requested_value, payload.note
+    )
+    return progress.request_response(db, request)

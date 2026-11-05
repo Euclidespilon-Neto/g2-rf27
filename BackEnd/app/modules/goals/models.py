@@ -37,3 +37,24 @@ class Goal(Base):
     due_date = Column(Date, nullable=True)
     status = Column(String(20), default="active", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class GoalProgressRequest(Base):
+    """Progresso informado pelo dono da meta; só vale depois de aprovado."""
+
+    __tablename__ = "goal_progress_requests"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    goal_id = Column(
+        String, ForeignKey("goals.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    requested_by_id = Column(String, ForeignKey("employees.id"), nullable=False)
+    previous_value = Column(Float, nullable=False)
+    requested_value = Column(Float, nullable=False)
+    note = Column(Text, nullable=True)
+    # pending, approved ou rejected
+    status = Column(String(20), default="pending", nullable=False, index=True)
+    reviewer_id = Column(String, ForeignKey("employees.id"), nullable=True)
+    review_comment = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    reviewed_at = Column(DateTime, nullable=True)
