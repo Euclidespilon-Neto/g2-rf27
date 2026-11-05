@@ -9,6 +9,8 @@ from app.modules.goals.schemas import (
     GoalCreate,
     GoalResponse,
     GoalWithProgressResponse,
+    ProgressApprove,
+    ProgressReject,
     ProgressRequestCreate,
     ProgressRequestResponse,
 )
@@ -95,4 +97,29 @@ def request_progress(
     request = progress.create_request(
         db, current_user, goal_id, payload.requested_value, payload.note
     )
+    return progress.request_response(db, request)
+
+
+
+@router.post("/progress-requests/{request_id}/approve", response_model=ProgressRequestResponse)
+def approve_progress(
+    request_id: str,
+    payload: ProgressApprove,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Aplica o valor na meta. Se atingir o alvo, a meta fica concluída."""
+    request = progress.review(db, current_user, request_id, True, payload.comment)
+    return progress.request_response(db, request)
+
+
+@router.post("/progress-requests/{request_id}/reject", response_model=ProgressRequestResponse)
+def reject_progress(
+    request_id: str,
+    payload: ProgressReject,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Recusa com motivo; o valor da meta não muda."""
+    request = progress.review(db, current_user, request_id, False, payload.comment)
     return progress.request_response(db, request)

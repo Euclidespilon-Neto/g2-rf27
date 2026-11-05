@@ -17,7 +17,7 @@ class GoalProgressTestCase(AssessmentApiTestCase):
             db.add_all([
                 Goal(id="g-dev", employee_id="dev", title="Entregas", target_value=10, current_value=2),
                 Goal(id="g-fim", employee_id="dev", title="Antiga", target_value=1, current_value=1,
-                     status="completed"),
+                     status="cancelled"),
                 Goal(id="g-gestora", employee_id="gestora", title="Equipe", target_value=5),
             ])
             db.commit()
@@ -62,3 +62,65 @@ class TestProgressRequest(GoalProgressTestCase):
         self.assertEqual(self.ask("g-fim").status_code, 409)
         self.assertEqual(self.ask("nao-existe").status_code, 404)
         self.assertEqual(self.ask(value=-1).status_code, 422)
+
+
+class TestProgressReview(GoalProgressTestCase):
+    def pending_id(self, value=6):
+        self.login("dev")
+        return self.ask(value=value).json()["id"]
+
+    def decide(self, request_id, action, comment=None):
+        body = {} if comment is None else {"comment": comment}
+        return self.client.post(f"{GOALS}/progress-requests/{request_id}/{action}", json=body)
+
+    def test_supervisor_approves_and_goal_follows(self):
+        request_id = self.pending_id(value=10)
+
+        self.login("gestora")
+        response = self.decide(request_id, "approve", "Conferido")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["status"], "approved")
+        self.assertEqual(response.json()["reviewer_name"], "gestora")
+        goal = self.goal()
+        self.assertEqual((goal.current_value, goal.status), (10, "completed"))
+        self.assertEqual(self.decide(request_id, "approve").status_code, 409)
+
+    def test_reject_needs_a_reason_and_keeps_the_value(self):
+        request_id = self.pending_id()
+        self.login("gestora")
+
+        self.assertEqual(self.decide(request_id, "reject").status_code, 422)
+        response = self.decide(request_id, "reject", "Faltou a evidência")
+
+        self.assertEqual(response.json()["status"], "rejected")
+        self.assertEqual(response.json()["review_comment"], "Faltou a evidência")
+        self.assertEqual(self.goal().current_value, 2)
+        self.login("dev")
+        self.assertEqual(self.ask(value=5).status_code, 201)
+
+    def test_hr_approves_anyone_but_nobody_approves_own_request(self):
+        request_id = self.pending_id()
+        self.login("outro")
+        self.assertEqual(self.decide(request_id, "approve").status_code, 403)
+
+        self.login("hr-1", "admin")
+        self.assertEqual(self.decide(request_id, "approve").status_code, 200)
+
+        self.login("hr-1", "admin")
+        with self.session_factory() as db:
+            db.add(Goal(id="g-hr", employee_id="hr-1", title="Minha", target_value=3))
+            db.commit()
+        own = self.ask("g-hr", value=3).json()["id"]
+        self.assertEqual(self.decide(own, "approve").status_code, 403)
+
+    def test_lowering_a_completed_goal_reopens_it(self):
+        request_id = self.pending_id(value=10)
+        self.login("gestora")
+        self.decide(request_id, "approve")
+
+        request_id = self.pending_id(value=4)
+        self.login("gestora")
+        self.decide(request_id, "approve")
+
+        self.assertEqual((self.goal().current_value, self.goal().status), (4, "active"))

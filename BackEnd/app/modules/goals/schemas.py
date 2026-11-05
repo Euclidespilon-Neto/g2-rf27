@@ -50,6 +50,14 @@ class ProgressRequestCreate(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class ProgressApprove(BaseModel):
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class ProgressReject(BaseModel):
+    comment: str = Field(min_length=3, max_length=500)
+
+
 class ProgressRequestResponse(BaseModel):
     id: str
     goal_id: str
