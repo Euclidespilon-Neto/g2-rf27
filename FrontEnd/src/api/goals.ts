@@ -3,6 +3,26 @@ import { apiRequest } from "./client";
 
 export type GoalStatus = "active" | "completed" | "cancelled";
 
+export type ProgressStatus = "pending" | "approved" | "rejected";
+
+export interface ProgressRequest {
+  id: string;
+  goal_id: string;
+  goal_title: string;
+  employee_id: string;
+  employee_name: string;
+  previous_value: number;
+  requested_value: number;
+  target_value: number;
+  unit: string | null;
+  note: string | null;
+  status: ProgressStatus;
+  reviewer_name: string | null;
+  review_comment: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
 export interface Goal {
   id: string;
   employee_id: string;
@@ -15,6 +35,7 @@ export interface Goal {
   due_date: string | null;
   status: GoalStatus;
   created_at: string;
+  latest_request?: ProgressRequest | null;
 }
 
 export interface GoalCreate {
@@ -49,5 +70,40 @@ export function createGoal(payload: GoalCreate): Promise<Goal> {
       body: JSON.stringify(payload),
     },
     { authenticated: true },
+  );
+}
+
+const auth = { authenticated: true };
+
+/** O dono da meta informa o progresso; só vale depois que o gestor aprova. */
+export function requestProgress(goalId: string, requestedValue: number, note: string | null): Promise<ProgressRequest> {
+  return apiRequest<ProgressRequest>(
+    `/goals/${goalId}/progress-requests`,
+    { method: "POST", body: JSON.stringify({ requested_value: requestedValue, note }) },
+    auth,
+  );
+}
+
+export function listReviewableRequests(): Promise<ProgressRequest[]> {
+  return apiRequest<ProgressRequest[]>("/goals/progress-requests", {}, auth);
+}
+
+export function getGoalHistory(goalId: string): Promise<ProgressRequest[]> {
+  return apiRequest<ProgressRequest[]>(`/goals/${goalId}/progress-requests`, {}, auth);
+}
+
+export function approveProgress(requestId: string, comment?: string): Promise<ProgressRequest> {
+  return apiRequest<ProgressRequest>(
+    `/goals/progress-requests/${requestId}/approve`,
+    { method: "POST", body: JSON.stringify({ comment: comment || null }) },
+    auth,
+  );
+}
+
+export function rejectProgress(requestId: string, comment: string): Promise<ProgressRequest> {
+  return apiRequest<ProgressRequest>(
+    `/goals/progress-requests/${requestId}/reject`,
+    { method: "POST", body: JSON.stringify({ comment }) },
+    auth,
   );
 }
