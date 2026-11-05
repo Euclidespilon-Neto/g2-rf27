@@ -87,9 +87,9 @@ PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
 # Estas pessoas informam o progresso de uma meta, que fica aguardando o gestor.
 PROGRESS_REQUESTS = {
-    "pedro.alves": "Subi duas entregas do roadmap esta semana.",
-    "camila.nunes": "A cobertura de testes do front subiu com o novo pacote.",
-    "lucas.martins": "Fechei dois contratos novos no mês.",
+    "pedro.alves": ("Incidentes resolvidos em até 24 h", "Zerei a fila de incidentes atrasados."),
+    "camila.nunes": ("Cobertura de testes", "A cobertura de testes do front subiu com o novo pacote."),
+    "lucas.martins": ("Reuniões qualificadas", "Fiz mais reuniões qualificadas este mês."),
 }
 
 LEADERSHIP_PERMISSIONS = [
@@ -331,7 +331,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
 
     # Metas: o progresso acompanha o desempenho de cada pessoa.
     goal_count = 0
-    open_goals: dict[str, dict] = {}
+    open_goals: dict[tuple[str, str], dict] = {}
     for person in PEOPLE:
         for title, target, unit in GOALS[person.area]:
             ratio = max(0.15, min(1.3, person.performance / 4.4 * rng.uniform(0.75, 1.15)))
@@ -344,12 +344,15 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                 "status": "completed" if current >= target else "active",
             })
             if goal["status"] == "active":
-                open_goals.setdefault(person.key, goal)
+                open_goals[(person.key, title)] = goal
             goal_count += 1
     log(f"{goal_count} metas cadastradas.")
 
-    for key, note in PROGRESS_REQUESTS.items():
-        goal = open_goals[key]
+    for key, (title, note) in PROGRESS_REQUESTS.items():
+        # Se a meta certa já estiver concluída, usa outra em andamento da pessoa.
+        goal = open_goals.get((key, title)) or next(
+            goal for (owner, _), goal in open_goals.items() if owner == key
+        )
         value = round(min(goal["target_value"], goal["current_value"] + goal["target_value"] * 0.2), 1)
         api.call(by_key[key].email, "POST", f"/goals/{goal['id']}/progress-requests",
                  json={"requested_value": value, "note": note})
