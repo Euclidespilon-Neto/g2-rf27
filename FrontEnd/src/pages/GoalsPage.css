@@ -262,3 +262,59 @@
     align-items: flex-start;
   }
 }
+
+/* Progresso informado e aprovação do gestor */
+.goal-progress { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e2e8f0; }
+.goal-progress__notice { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.goal-progress__notice--pending { color: #8a5a07; background: #fdf1d8; }
+.goal-progress__notice--rejected { color: #9b2c3f; background: #fde8ec; }
+.goal-progress__actions,
+.goal-progress__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.goal-progress__link { padding: 0; border: 0; color: #2f6fb0; background: none; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.goal-progress__link:hover { text-decoration: underline; }
+.goal-progress__form { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 10px; align-items: end; }
+.goal-progress__form label,
+.goal-approval__reject label { display: grid; gap: 6px; color: #334155; font-size: 13px; font-weight: 600; }
+.goal-progress__form input,
+.goal-approval__reject textarea { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 400; }
+.goal-progress__form .goal-progress__buttons { grid-column: 1 / -1; }
+.goal-progress button[type="submit"],
+.goal-approval .goal-progress__buttons > button:first-child:not(.goal-approval__danger) { min-height: 38px; padding: 8px 16px; border: 0; border-radius: 8px; color: #fff; background: #2f8f6b; font: inherit; font-weight: 700; cursor: pointer; }
+.goal-progress button:disabled,
+.goal-approval button:disabled { cursor: not-allowed; opacity: .6; }
+.goal-progress__history { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.goal-progress__history li { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid #cbd5e1; border-radius: 4px; background: #f8fafc; font-size: 13px; }
+.goal-progress__history small { color: #64748b; }
+.goal-progress__badge { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.goal-progress__badge--pending { color: #8a5a07; background: #fdf1d8; }
+.goal-progress__badge--approved { color: #1e5c45; background: #dff3e9; }
+.goal-progress__badge--rejected { color: #9b2c3f; background: #fde8ec; }
+
+.goal-approvals { border-color: #f3d48a; }
+.goal-approvals h2 { display: flex; align-items: center; gap: 8px; }
+.goal-approvals__count { padding: 1px 9px; border-radius: 999px; color: #fff; background: #d19a2e; font-size: 13px; }
+.goal-approvals ul { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.goal-approval { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.goal-approval__info { display: grid; gap: 2px; }
+.goal-approval__info span,
+.goal-approval__info small { color: #64748b; font-size: 13px; }
+.goal-approval__values,
+.goal-approval__note { margin: 4px 0 0; font-size: 14px; }
+.goal-approval__note { color: #475569; font-style: italic; }
+.goal-approval__reject { display: grid; gap: 8px; min-width: 260px; }
+.goal-approval__danger { min-height: 38px; padding: 8px 14px; border: 1px solid #e3a3b1; border-radius: 8px; color: #9b2c3f; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+.goal-approval > [role="alert"] { grid-column: 1 / -1; }
+
+:root[data-theme="dark"] .goal-progress { border-top-color: var(--color-border); }
+:root[data-theme="dark"] .goal-progress__history li,
+:root[data-theme="dark"] .goal-approval { border-color: var(--color-border); background: var(--color-background-soft); }
+:root[data-theme="dark"] .goal-progress__form label,
+:root[data-theme="dark"] .goal-approval__reject label { color: var(--color-text-secondary); }
+:root[data-theme="dark"] .goal-progress__form input,
+:root[data-theme="dark"] .goal-approval__reject textarea { border-color: var(--color-border); color: var(--color-text); background: var(--color-background); }
+:root[data-theme="dark"] .goal-progress__link { color: #8cb8ff; }
+
+@media (max-width: 700px) {
+  .goal-progress__form,
+  .goal-approval { grid-template-columns: 1fr; }
+}

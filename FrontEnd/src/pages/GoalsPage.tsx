@@ -1,16 +1,22 @@
-
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
-import { createGoal, listGoals, type Goal, type GoalCreate } from "../api/goals";
-import { apiRequest } from "../api/client";
+import {
+  createGoal,
+  listGoals,
+  listReviewableRequests,
+  type Goal,
+  type GoalCreate,
+  type ProgressRequest,
+} from "../api/goals";
+import { getOrgChart, type OrgNode } from "../api/people";
 import { usePermissions } from "../hooks/usePermissions";
+import { GoalProgress } from "./GoalProgress";
+import { formatValue } from "./goalFormat";
+import { ProgressApprovals } from "./ProgressApprovals";
 import "./GoalsPage.css";
 
-interface EmployeeOption {
-  id: string;
-  full_name: string;
-  email: string;
-}
+type EmployeeOption = Pick<OrgNode, "id" | "full_name" | "email">;
 
 const initialForm = {
   employee_id: "",
@@ -45,6 +51,9 @@ function statusLabel(status: Goal["status"]): string {
 export function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [reviewable, setReviewable] = useState<ProgressRequest[]>([]);
+  const [myId, setMyId] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,40 +62,37 @@ export function GoalsPage() {
   const permissions = usePermissions();
   const canCreate = permissions?.has("goals.create") ?? false;
 
-  const loadData = useCallback(async () => {
+  // Os nomes vêm do organograma, que todos podem ver.
+  useEffect(() => {
+    let active = true;
+    Promise.all([listGoals(), getOrgChart(), listReviewableRequests(), getCurrentUser()])
+      .then(([goalsData, people, requests, me]) => {
+        if (!active) return;
+        setGoals(goalsData);
+        setEmployees(people);
+        setReviewable(requests);
+        setMyId(me.user.user_id);
+        setForm((current) => ({ ...current, employee_id: current.employee_id || people[0]?.id || "" }));
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Não foi possível carregar metas e colaboradores.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [attempt]);
+
+  function loadData() {
     setLoading(true);
     setError("");
+    setAttempt((value) => value + 1);
+  }
 
-    try {
-      const [goalsData, employeesData] = await Promise.all([
-        listGoals(),
-        apiRequest<EmployeeOption[]>("/people/", {}, { authenticated: true }),
-      ]);
-
-      setGoals(goalsData);
-      setEmployees(employeesData);
-
-      setForm((current) => ({
-        ...current,
-        employee_id:
-          current.employee_id ||
-          employeesData[0]?.id ||
-          "",
-      }));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar metas e colaboradores.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  function reviewed(message: string) {
+    setSuccess(message);
+    loadData();
+  }
 
   function updateField(
     field: keyof typeof initialForm,
@@ -135,7 +141,7 @@ export function GoalsPage() {
         ...initialForm,
         employee_id: current.employee_id,
       }));
-      await loadData();
+      loadData();
     } catch (err) {
       setError(
         err instanceof ApiError || err instanceof Error
@@ -155,7 +161,7 @@ export function GoalsPage() {
             ← Voltar ao início
           </a>
           <h1>Metas e OKRs</h1>
-          <p>{canCreate ? "Cadastre metas e acompanhe o progresso dos colaboradores." : "Acompanhe o progresso das suas metas."}</p>
+          <p>{canCreate ? "Cadastre metas e acompanhe o progresso dos colaboradores." : "Informe o progresso das suas metas. O gestor aprova antes de valer."}</p>
         </div>
       </header>
 
@@ -170,6 +176,8 @@ export function GoalsPage() {
           {success}
         </div>
       )}
+
+      <ProgressApprovals requests={reviewable} onReviewed={reviewed} />
 
       {canCreate && (
         <section className="goals-page__panel">
@@ -289,7 +297,7 @@ export function GoalsPage() {
             <h2>Metas cadastradas</h2>
             <p>{goals.length} meta(s) encontrada(s)</p>
           </div>
-          <button type="button" className="goals-page__secondary" onClick={() => void loadData()}>
+          <button type="button" className="goals-page__secondary" onClick={loadData}>
             Atualizar
           </button>
         </div>
@@ -320,9 +328,7 @@ export function GoalsPage() {
 
                   <div className="goal-card__numbers">
                     <span>
-                      Progresso: {goal.current_value}
-                      {goal.unit ? ` ${goal.unit}` : ""} de {goal.target_value}
-                      {goal.unit ? ` ${goal.unit}` : ""}
+                      Progresso: {formatValue(goal.current_value, goal.unit)} de {formatValue(goal.target_value, goal.unit)}
                     </span>
                     <strong>{progress.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</strong>
                   </div>
@@ -342,6 +348,9 @@ export function GoalsPage() {
                     <span>Prazo: {formatDate(goal.due_date)}</span>
                     <span>Criada em {formatDate(goal.created_at.slice(0, 10))}</span>
                   </footer>
+
+                  <GoalProgress goal={goal} isOwner={goal.employee_id === myId}
+                    onRequested={() => reviewed("Progresso enviado para a aprovação do gestor.")} />
                 </article>
               );
             })}
