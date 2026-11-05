@@ -22,7 +22,7 @@ class GoalProgressTestCase(AssessmentApiTestCase):
             ])
             db.commit()
 
-    def ask(self, goal_id="g-dev", value=6, note="Fechei 4 entregas"):
+    def ask(self, goal_id="g-dev", value=6.5, note="Fechei 4 entregas"):
         return self.client.post(
             f"{GOALS}/{goal_id}/progress-requests", json={"requested_value": value, "note": note}
         )
@@ -41,7 +41,7 @@ class TestProgressRequest(GoalProgressTestCase):
         self.assertEqual(response.status_code, 201, response.text)
         body = response.json()
         self.assertEqual(body["status"], "pending")
-        self.assertEqual((body["previous_value"], body["requested_value"]), (2, 6))
+        self.assertEqual((body["previous_value"], body["requested_value"]), (2, 6.5))
         self.assertEqual(body["employee_name"], "dev")
         self.assertEqual(self.goal().current_value, 2)
         mine = {g["id"]: g for g in self.client.get(f"{GOALS}/").json()}
@@ -174,7 +174,7 @@ class TestProgressNotification(GoalProgressTestCase):
         self.login("gestora")
         [item] = self.notifications()
         self.assertEqual(item["text"], "Aprovar progresso de dev")
-        self.assertEqual(item["detail"], "Entregas: 2 → 6")
+        self.assertEqual(item["detail"], "Entregas: 2 → 6,5")
         self.assertEqual(item["href"], "/goals")
 
         self.client.post(f"{GOALS}/progress-requests/{request_id}/approve", json={})

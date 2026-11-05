@@ -13,6 +13,11 @@ from app.shared.dependencies import get_current_user
 router = APIRouter(prefix="/notifications", tags=["Notificações"])
 
 
+def decimal(value: float) -> str:
+    """Número no formato brasileiro, sem casas sobrando: 6.8 vira 6,8."""
+    return f"{value:g}".replace(".", ",")
+
+
 class NotificationResponse(BaseModel):
     id: str
     text: str
@@ -68,7 +73,7 @@ def list_notifications(
             NotificationResponse(
                 id=f"goal-progress-{request.id}",
                 text=f"Aprovar progresso de {name_of(db, goal.employee_id)}",
-                detail=f"{goal.title}: {request.previous_value:g} → {request.requested_value:g}",
+                detail=f"{goal.title}: {decimal(request.previous_value)} → {decimal(request.requested_value)}",
                 href="/goals",
             )
         )
