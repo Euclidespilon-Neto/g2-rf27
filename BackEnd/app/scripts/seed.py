@@ -85,9 +85,16 @@ PEOPLE = (
 # Estas avaliações ficam com o gestor sem responder, para a tela de pendências.
 PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
+# Estas pessoas informam o progresso de uma meta, que fica aguardando o gestor.
+PROGRESS_REQUESTS = {
+    "pedro.alves": ("Incidentes resolvidos em até 24 h", "Zerei a fila de incidentes atrasados."),
+    "camila.nunes": ("Cobertura de testes", "A cobertura de testes do front subiu com o novo pacote."),
+    "lucas.martins": ("Reuniões qualificadas", "Fiz mais reuniões qualificadas este mês."),
+}
+
 LEADERSHIP_PERMISSIONS = [
     "assessments.answer", "assessments.view", "documents.view", "employees.view",
-    "goals.create", "goals.update", "goals.view", "potential.create",
+    "goals.create", "goals.view", "potential.create",
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
@@ -193,7 +200,7 @@ def reset(db: Session) -> int:
     from app.modules.assessment.likert_scale.models import LikertOption, LikertScale, Question
     from app.modules.attendance.models import AttendanceOccurrence
     from app.modules.documents.models import Document
-    from app.modules.goals.models import Goal
+    from app.modules.goals.models import Goal, GoalProgressRequest
     from app.modules.people.models import Employee
     from app.modules.performance.models import PotentialAssessment
     from app.modules.permissions.models import PermissionGroup, PermissionGroupMember
@@ -222,6 +229,12 @@ def reset(db: Session) -> int:
     db.query(LikertScale).filter(LikertScale.created_by_id.in_(ids)).delete(synchronize_session=False)
     db.query(PotentialAssessment).filter(or_(
         PotentialAssessment.employee_id.in_(ids), PotentialAssessment.evaluator_id.in_(ids),
+    )).delete(synchronize_session=False)
+    goal_ids = [g.id for g in db.query(Goal.id).filter(Goal.employee_id.in_(ids))]
+    db.query(GoalProgressRequest).filter(or_(
+        GoalProgressRequest.goal_id.in_(goal_ids),
+        GoalProgressRequest.requested_by_id.in_(ids),
+        GoalProgressRequest.reviewer_id.in_(ids),
     )).delete(synchronize_session=False)
     db.query(Goal).filter(Goal.employee_id.in_(ids)).delete(synchronize_session=False)
     db.query(AttendanceOccurrence).filter(
@@ -318,19 +331,32 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
 
     # Metas: o progresso acompanha o desempenho de cada pessoa.
     goal_count = 0
+    open_goals: dict[tuple[str, str], dict] = {}
     for person in PEOPLE:
         for title, target, unit in GOALS[person.area]:
             ratio = max(0.15, min(1.3, person.performance / 4.4 * rng.uniform(0.75, 1.15)))
             current = round(target * ratio, 1)
             start = today - timedelta(days=rng.randint(60, 150))
-            api.call(hr.email, "POST", "/goals/", json={
+            goal = api.call(hr.email, "POST", "/goals/", json={
                 "employee_id": ids[person.key], "title": title, "target_value": target,
                 "current_value": current, "unit": unit, "start_date": str(start),
                 "due_date": str(start + timedelta(days=rng.choice([90, 120, 180]))),
                 "status": "completed" if current >= target else "active",
             })
+            if goal["status"] == "active":
+                open_goals[(person.key, title)] = goal
             goal_count += 1
     log(f"{goal_count} metas cadastradas.")
+
+    for key, (title, note) in PROGRESS_REQUESTS.items():
+        # Se a meta certa já estiver concluída, usa outra em andamento da pessoa.
+        goal = open_goals.get((key, title)) or next(
+            goal for (owner, _), goal in open_goals.items() if owner == key
+        )
+        value = round(min(goal["target_value"], goal["current_value"] + goal["target_value"] * 0.2), 1)
+        api.call(by_key[key].email, "POST", f"/goals/{goal['id']}/progress-requests",
+                 json={"requested_value": value, "note": note})
+    log(f"{len(PROGRESS_REQUESTS)} progressos de meta aguardando o gestor.")
 
     # Presença: quem tem desempenho menor falta mais sem justificar.
     occurrences = 0
@@ -412,7 +438,8 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
         if item["employee_id"] in seeded and item["quadrant"]:
             quadrants[item["quadrant"]] = quadrants.get(item["quadrant"], 0) + 1
     return {"people": len(ids), "goals": goal_count, "occurrences": occurrences,
-            "completed": completed, "pending": pending, "quadrants": quadrants}
+            "completed": completed, "pending": pending, "quadrants": quadrants,
+            "progress_requests": len(PROGRESS_REQUESTS)}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -437,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     print("\nSeed concluído.")
     print(f"  {summary['people']} pessoas, {summary['goals']} metas, {summary['occurrences']} ocorrências")
     print(f"  360°: {summary['completed']} concluídas, {summary['pending']} pendentes")
+    print(f"  Progressos de meta aguardando o gestor: {summary['progress_requests']}")
     print("  9-Box: " + ", ".join(f"{name} {count}" for name, count in sorted(summary["quadrants"].items())))
     print(f"\nSenha de todas as pessoas do seed: {password}")
     print("Logins para testar:")

@@ -99,6 +99,28 @@ O 9-Box é restrito pelo organograma:
 - Faixas dos eixos: baixo abaixo de 50, médio de 50 a 74,99 e alto a partir de 75.
 - Se faltar dado, `quadrant` vem nulo e `missing` informa o que falta.
 
+## Metas e progresso
+
+O RH ou o gestor cadastra a meta em `POST /api/v1/goals/`, com `goals.create`.
+Depois, quem informa o progresso é o próprio colaborador, e o gestor aprova:
+
+- `POST /api/v1/goals/{goal_id}/progress-requests` recebe `requested_value` e
+  `note` (opcional). Só o dono da meta pode pedir, e o valor da meta não muda
+  ainda. Cada meta tem no máximo um pedido aguardando (`409`), e meta cancelada
+  não recebe progresso.
+- Aprova ou recusa o supervisor da pessoa, direto ou acima dela no
+  organograma, ou quem tem `goals.update` (RH). Ninguém revisa o próprio pedido.
+- `POST /api/v1/goals/progress-requests/{id}/approve` aplica o valor. A meta
+  fica concluída ao atingir o alvo e volta para em andamento se o valor cair.
+- `POST /api/v1/goals/progress-requests/{id}/reject` exige `comment` com o
+  motivo e não muda a meta.
+- `GET /api/v1/goals/progress-requests` lista os pedidos que a pessoa pode
+  aprovar, que também aparecem nas notificações. `GET
+  /api/v1/goals/{goal_id}/progress-requests` traz o histórico da meta.
+- `GET /api/v1/goals/` mostra as próprias metas e as da equipe abaixo no
+  organograma; com `goals.view`, as de todos. Cada meta traz o último pedido em
+  `latest_request`.
+
 ## Permissões e rotinas
 
 As permissões são organizadas por rotina e ação, no catálogo de
@@ -212,7 +234,8 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
 - As pessoas do seed usam e-mails `@exemplo.cultureos.com`. A senha vem de
   `--password` ou da variável `SEED_PASSWORD`; sem nenhuma das duas, o script
   gera uma e mostra no final. Não versione essa senha.
-- Duas avaliações ficam com o gestor sem responder, para testar as pendências.
+- Duas avaliações ficam com o gestor sem responder, e três progressos de meta
+  ficam aguardando aprovação, para testar as pendências.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o
   que o seed criou e cria tudo de novo. As áreas ficam, porque podem ter outros
   dados.

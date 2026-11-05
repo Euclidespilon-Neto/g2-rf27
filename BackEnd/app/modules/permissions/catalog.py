@@ -43,7 +43,7 @@ MODULES = (
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
         "create": "Cadastrar metas",
-        "update": "Alterar metas e progresso",
+        "update": "Alterar metas e aprovar o progresso de qualquer pessoa",
         "delete": "Excluir metas",
     }),
     PermissionModule("assessments", "Avaliação 360°", {

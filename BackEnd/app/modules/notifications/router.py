@@ -6,10 +6,16 @@ from sqlalchemy.orm import Session
 
 from app.modules.assessment.assessment_360.service import pending_assessments_for_user
 from app.modules.goals.models import Goal
+from app.modules.goals.progress import name_of, reviewable_requests
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/notifications", tags=["Notificações"])
+
+
+def decimal(value: float) -> str:
+    """Número no formato brasileiro, sem casas sobrando: 6.8 vira 6,8."""
+    return f"{value:g}".replace(".", ",")
 
 
 class NotificationResponse(BaseModel):
@@ -58,6 +64,16 @@ def list_notifications(
                     f"{'Venceu em' if overdue else 'Prazo'}: "
                     f"{goal.due_date.strftime('%d/%m/%Y')}"
                 ),
+                href="/goals",
+            )
+        )
+    for request in reviewable_requests(db, current_user):
+        goal = db.get(Goal, request.goal_id)
+        notifications.append(
+            NotificationResponse(
+                id=f"goal-progress-{request.id}",
+                text=f"Aprovar progresso de {name_of(db, goal.employee_id)}",
+                detail=f"{goal.title}: {decimal(request.previous_value)} → {decimal(request.requested_value)}",
                 href="/goals",
             )
         )
