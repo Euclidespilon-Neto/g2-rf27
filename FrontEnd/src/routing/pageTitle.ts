@@ -1,6 +1,8 @@
 const PAGE_TITLES: Record<string, string> = {
   "/": "Visão geral",
   "/login": "Entrar",
+  "/esqueci-senha": "Recuperar senha",
+  "/redefinir-senha": "Redefinir senha",
   "/employees/new": "Cadastrar colaborador",
   "/goals": "Metas e OKRs",
   "/assessments": "Avaliação 360°",
