@@ -35,6 +35,28 @@ Para acompanhar os logs:
 docker compose logs -f backend frontend
 ```
 
+## Recuperação de senha
+
+Na tela de login, **Esqueci minha senha** abre `/esqueci-senha`. A pessoa informa
+o e-mail cadastrado e recebe um link para `/redefinir-senha`. O link vale por 30
+minutos e só pode ser usado uma vez. Após a troca, a senha antiga e as sessões
+anteriores deixam de funcionar.
+
+No ambiente local, os e-mails ficam na caixa de testes em
+`http://localhost:8025`. Eles não são enviados a endereços reais. Para testar:
+
+1. Abra `http://localhost/login` e clique em **Esqueci minha senha**.
+2. Informe o e-mail de uma conta existente.
+3. Abra a caixa de testes, leia a mensagem e clique no link.
+4. Defina uma nova senha e entre novamente.
+
+Para enviar e-mails reais em outro ambiente, configure `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_FROM_EMAIL`, `SMTP_SECURITY` (`starttls` ou `ssl`), `SMTP_USERNAME` e
+`SMTP_PASSWORD`. Configure também `FRONTEND_BASE_URL` com o endereço HTTPS do
+sistema. Guarde as credenciais fora do repositório. A resposta da solicitação é
+sempre a mesma para e-mails cadastrados ou não; cada endereço pode pedir até
+três links por hora e cada origem até vinte.
+
 O endpoint autenticado do roteador é:
 
 ```text
