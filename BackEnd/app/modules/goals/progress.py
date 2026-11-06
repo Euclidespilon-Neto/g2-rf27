@@ -190,3 +190,12 @@ def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
     db.commit()
     db.refresh(goal)
     return goal
+
+
+def delete_goal(db: Session, goal_id: str) -> None:
+    goal = get_goal_or_404(db, goal_id)
+    db.query(GoalProgressRequest).filter(
+        GoalProgressRequest.goal_id == goal_id
+    ).delete(synchronize_session=False)
+    db.delete(goal)
+    db.commit()

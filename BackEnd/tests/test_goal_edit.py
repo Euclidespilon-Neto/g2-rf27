@@ -56,3 +56,19 @@ class TestGoalEdit(GoalEditTestCase):
         self.login("dev")
 
         self.assertEqual(self.edit(title="Minha meta").status_code, 403)
+
+
+class TestGoalDelete(GoalEditTestCase):
+    def test_deletes_goal_with_its_progress_history(self):
+        self.login("dev")
+        self.client.post(f"{GOALS}/g1/progress-requests", json={"requested_value": 9})
+
+        self.login("dev")
+        self.assertEqual(self.client.delete(f"{GOALS}/g1").status_code, 403)
+
+        self.login("hr-1", "admin")
+        self.assertEqual(self.client.delete(f"{GOALS}/g1").status_code, 204)
+        self.assertEqual(self.client.delete(f"{GOALS}/g1").status_code, 404)
+        self.assertIsNone(self.goal())
+        with self.session_factory() as db:
+            self.assertEqual(db.query(GoalProgressRequest).count(), 0)

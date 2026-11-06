@@ -120,6 +120,11 @@ Depois, quem informa o progresso é o próprio colaborador, e o gestor aprova:
 - `GET /api/v1/goals/` mostra as próprias metas e as da equipe abaixo no
   organograma; com `goals.view`, as de todos. Cada meta traz o último pedido em
   `latest_request`.
+- `PATCH /api/v1/goals/{goal_id}`, com `goals.update`, corrige título,
+  descrição, alvo, unidade, datas e situação (`active` ou `cancelled`). O valor
+  atual não muda por aqui. Mudar o alvo conclui ou reabre a meta.
+- `DELETE /api/v1/goals/{goal_id}`, com `goals.delete`, apaga a meta e o
+  histórico de progresso dela.
 
 ## Permissões e rotinas
 

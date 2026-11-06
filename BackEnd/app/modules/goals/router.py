@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -162,3 +162,14 @@ def update_goal(
     """Corrige a meta. O valor atual só muda pelo progresso aprovado."""
     goal = progress.update_goal(db, goal_id, payload.model_dump(exclude_unset=True))
     return progress.goal_response(db, goal)
+
+
+@router.delete("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_goal(
+    goal_id: str,
+    db: Session = Depends(get_db),
+    _user: dict = Depends(require_permission("goals.delete")),
+):
+    """Apaga a meta e o histórico de progresso dela."""
+    progress.delete_goal(db, goal_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
