@@ -13,6 +13,8 @@ const defaultProps = {
   user: { email: "ana@example.com", role: "employee" },
   theme: "light" as const,
   onToggleTheme: vi.fn(),
+  palette: "mint" as const,
+  onChangePalette: vi.fn(),
   onSignOut: vi.fn(),
 };
 
@@ -100,6 +102,16 @@ describe("Topbar", () => {
     expect(screen.queryByRole("link", { name: "Colaboradores" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Avaliação" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Documentação" })).toBeInTheDocument();
+  });
+
+  it("troca a paleta de cores pelo seletor", async () => {
+    const onChangePalette = vi.fn();
+    const user = userEvent.setup();
+    render(<Topbar {...defaultProps} onChangePalette={onChangePalette} />);
+
+    await user.click(screen.getByRole("button", { name: "Escolher paleta de cores" }));
+    await user.click(screen.getByRole("menuitemradio", { name: /Âmbar Solar/ }));
+    expect(onChangePalette).toHaveBeenCalledWith("amber");
   });
 
   it("abre o menu no celular e sai pelo menu do usuário", async () => {
