@@ -36,6 +36,7 @@ from app.modules.permissions.models import (
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
 from app.modules.people.router import router as people_router
+from app.modules.people.photo import router as profile_photo_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
 )
@@ -69,6 +70,7 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
+app.include_router(profile_photo_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
 app.include_router(likert_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")

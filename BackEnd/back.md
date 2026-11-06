@@ -74,6 +74,20 @@ Exemplo de corpo:
 O modelo retorna somente a intenção e as entidades. Ele não executa SQL e não
 recebe credenciais nem acesso ao PostgreSQL.
 
+## Foto de perfil
+
+Após entrar, abra o menu com suas iniciais no canto superior direito e escolha
+**Adicionar foto**. O mesmo menu permite **Substituir foto** ou **Remover foto**.
+Sem foto, as iniciais continuam visíveis. São aceitos arquivos JPG, PNG e WebP
+de até 2 MB. O servidor confere o arquivo e salva uma versão de 256 × 256 pixels.
+
+As fotos ficam no volume persistente `profile_photos` do Docker Compose, separado
+dos arquivos da aplicação. Reiniciar ou recriar os serviços não apaga as fotos.
+Para uma instalação sem Docker, configure `PROFILE_PHOTOS_DIR` com um diretório
+persistente e gravável pelo servidor. A API autenticada usa somente a conta da
+pessoa conectada: `GET`, `PUT` e `DELETE /api/v1/profile/photo`. No `PUT`, envie
+o arquivo no campo `photo` de um formulário multipart.
+
 ## Avaliação 360° e 9-Box
 
 O RH cria a escala e as perguntas em `POST /api/v1/surveys/scales` e

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_TIMEOUT_SECONDS: float = 10
+    PROFILE_PHOTOS_DIR: str = "profile-photos"
     BACKEND_CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
