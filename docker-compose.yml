@@ -115,8 +115,10 @@ services:
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost","http://localhost:5173"]}
       # Guarda o modelo de embeddings fora do container para não baixar de novo.
       FASTEMBED_CACHE_PATH: /models/fastembed
+      PROFILE_PHOTOS_DIR: /data/profile-photos
     volumes:
       - fastembed_cache:/models/fastembed
+      - profile_photos:/data/profile-photos
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -146,3 +148,4 @@ volumes:
   redis_data:
   ollama_data:
   fastembed_cache:
+  profile_photos:
