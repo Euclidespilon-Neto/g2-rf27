@@ -153,8 +153,49 @@ def review(
     if approve:
         goal = db.get(Goal, request.goal_id)
         goal.current_value = request.requested_value
-        if goal.status != "cancelled":
-            goal.status = "completed" if goal.current_value >= goal.target_value else "active"
+        settle_status(goal)
     db.commit()
     db.refresh(request)
     return request
+
+
+def settle_status(goal: Goal) -> None:
+    """Meta não cancelada fica concluída quando o valor atinge o alvo."""
+    if goal.status != "cancelled":
+        goal.status = "completed" if goal.current_value >= goal.target_value else "active"
+
+
+def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
+    goal = get_goal_or_404(db, goal_id)
+    if "title" in changes and changes["title"] is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Informe o título da meta.")
+    if "target_value" in changes and changes["target_value"] is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Informe o valor-alvo.")
+
+    start = changes.get("start_date", goal.start_date)
+    due = changes.get("due_date", goal.due_date)
+    if start and due and due < start:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "O prazo final não pode ser anterior à data inicial.",
+        )
+
+    for field in ("title", "description", "target_value", "unit", "start_date", "due_date"):
+        if field in changes:
+            value = changes[field]
+            setattr(goal, field, value.strip() if isinstance(value, str) else value)
+    if "status" in changes and changes["status"]:
+        goal.status = changes["status"]
+    settle_status(goal)
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def delete_goal(db: Session, goal_id: str) -> None:
+    goal = get_goal_or_404(db, goal_id)
+    db.query(GoalProgressRequest).filter(
+        GoalProgressRequest.goal_id == goal_id
+    ).delete(synchronize_session=False)
+    db.delete(goal)
+    db.commit()

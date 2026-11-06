@@ -11,6 +11,7 @@ import {
 } from "../api/goals";
 import { getOrgChart, type OrgNode } from "../api/people";
 import { usePermissions } from "../hooks/usePermissions";
+import { GoalEditor } from "./GoalEditor";
 import { GoalProgress } from "./GoalProgress";
 import { formatValue } from "./goalFormat";
 import { ProgressApprovals } from "./ProgressApprovals";
@@ -61,6 +62,8 @@ export function GoalsPage() {
   const [success, setSuccess] = useState("");
   const permissions = usePermissions();
   const canCreate = permissions?.has("goals.create") ?? false;
+  const canUpdate = permissions?.has("goals.update") ?? false;
+  const canDelete = permissions?.has("goals.delete") ?? false;
 
   // Os nomes vêm do organograma, que todos podem ver.
   useEffect(() => {
@@ -351,6 +354,9 @@ export function GoalsPage() {
 
                   <GoalProgress goal={goal} isOwner={goal.employee_id === myId}
                     onRequested={() => reviewed("Progresso enviado para a aprovação do gestor.")} />
+
+                  <GoalEditor key={`${goal.id}-${goal.status}-${goal.target_value}`} goal={goal}
+                    canUpdate={canUpdate} canDelete={canDelete} onChanged={reviewed} />
                 </article>
               );
             })}
