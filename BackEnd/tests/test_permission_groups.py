@@ -151,7 +151,8 @@ class TestPermissionGroups(AssessmentApiTestCase):
     def test_without_group_uses_role_default_and_admin_keeps_everything(self):
         self.login("ana")
         self.assertEqual(
-            self.client.get("/api/v1/permissions/me").json(), ["assessments.answer"]
+            self.client.get("/api/v1/permissions/me").json(),
+            ["assessments.answer", "procedures.create", "procedures.update"],
         )
         self.assertEqual(
             [r["key"] for r in self.client.get("/api/v1/routines/").json()["routines"]],
