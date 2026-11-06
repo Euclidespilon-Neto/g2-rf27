@@ -40,6 +40,7 @@ class TestAuthUserValidation(unittest.TestCase):
             role="employee",
             is_active=True,
             hashed_password="password-hash",
+            auth_version=0,
         )
         self.db = FakeSession(self.user)
 

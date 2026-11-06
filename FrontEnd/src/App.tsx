@@ -11,6 +11,7 @@ import { Topbar, type Theme } from "./components/Topbar/Topbar";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
+import { ForgotPassword, ResetPassword } from "./pages/Login/PasswordRecovery";
 import { redirectTo } from "./routing/navigation";
 import { pageTitle as getPageTitle } from "./routing/pageTitle";
 import { applyPalette, storedPalette } from "./theme/palettes";
@@ -31,6 +32,9 @@ function App() {
   const { isAuthenticated, signOut } = useAuth();
   const currentPath = window.location.pathname;
   const isLoginRoute = currentPath === "/login";
+  const isForgotPasswordRoute = currentPath === "/esqueci-senha";
+  const isResetPasswordRoute = currentPath === "/redefinir-senha";
+  const isRecoveryRoute = isForgotPasswordRoute || isResetPasswordRoute;
   const isEmployeesRoute = currentPath === "/employees";
   const isEmployeeCreateRoute = currentPath === "/employees/new";
   const isGoalsRoute = currentPath === "/goals";
@@ -58,8 +62,8 @@ function App() {
   const [palette, setPalette] = useState(storedPalette);
 
   useEffect(() => {
-    document.title = getPageTitle(isAuthenticated ? currentPath : "/login");
-  }, [currentPath, isAuthenticated]);
+    document.title = getPageTitle(isAuthenticated || isRecoveryRoute ? currentPath : "/login");
+  }, [currentPath, isAuthenticated, isRecoveryRoute]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -71,12 +75,12 @@ function App() {
   }, [palette]);
 
   useEffect(() => {
-    if (!isAuthenticated && !isLoginRoute) redirectTo("/login");
+    if (!isAuthenticated && !isLoginRoute && !isRecoveryRoute) redirectTo("/login");
     else if (isAuthenticated && isLoginRoute) redirectTo("/");
-  }, [isAuthenticated, isLoginRoute]);
+  }, [isAuthenticated, isLoginRoute, isRecoveryRoute]);
 
   useEffect(() => {
-    if (!isAuthenticated || isLoginRoute) {
+    if (!isAuthenticated || isLoginRoute || isRecoveryRoute) {
       return;
     }
 
@@ -105,7 +109,15 @@ function App() {
     return () => {
       isActive = false;
     };
-  }, [isAuthenticated, isLoginRoute, sessionCheckAttempt]);
+  }, [isAuthenticated, isLoginRoute, isRecoveryRoute, sessionCheckAttempt]);
+
+  if (isForgotPasswordRoute) {
+    return <ForgotPassword />;
+  }
+
+  if (isResetPasswordRoute) {
+    return <ResetPassword />;
+  }
 
   if (!isAuthenticated || isLoginRoute) {
     return <Login />;

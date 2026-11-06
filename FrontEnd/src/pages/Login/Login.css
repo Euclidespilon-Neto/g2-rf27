@@ -97,7 +97,27 @@
 
 .login-form__forgot {
   color: var(--color-primary);
+  font-size: 14px;
   font-weight: 700;
+}
+
+.login-form__forgot:focus-visible,
+.login-form__back:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.login-form__back {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.login-form__notice {
+  margin: 0;
+  color: var(--color-text);
+  line-height: 1.5;
 }
 
 .login-form__error {

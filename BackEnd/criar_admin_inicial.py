@@ -34,6 +34,10 @@ def main():
             print("Nome, e-mail e CPF são obrigatórios.")
             return
 
+        if len(cpf) < 11 or len(cpf) > 14:
+            print("O CPF deve ter entre 11 e 14 caracteres.")
+            return
+
         if len(senha) < 6:
             print("A senha deve ter pelo menos 6 caracteres.")
             return

@@ -116,9 +116,9 @@ export function Login() {
               </div>
 
               <div className="login-form__options">
-                <Text variant="secondary" className="login-form__forgot">
+                <a className="login-form__forgot" href="/esqueci-senha">
                   Esqueci minha senha
-                </Text>
+                </a>
               </div>
 
             </fieldset>
