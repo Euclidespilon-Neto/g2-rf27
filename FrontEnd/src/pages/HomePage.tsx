@@ -4,10 +4,19 @@ import { loadEvaluationSummary } from "../api/assessments";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { Button, Card, Text } from "../components";
+import { Icon, type IconName } from "../components/Icon";
 import "./HomePage.css";
 import { getCurrentUser } from "../api/auth";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { firstNameFrom, formatLongDate, greetingFor } from "./greeting";
+
+const QUICK_ACTIONS: { href: string; icon: IconName; title: string; description: string }[] = [
+  { href: "/employees", icon: "people", title: "Colaboradores", description: "Consultar e cadastrar pessoas" },
+  { href: "/goals", icon: "target", title: "Metas e OKRs", description: "Cadastrar metas e acompanhar entregas técnicas" },
+  { href: "/assessments", icon: "assessment", title: "Avaliação 360°", description: "Responder avaliações e acompanhar resultados" },
+  { href: "/nine-box", icon: "grid", title: "9-Box", description: "Cruzar desempenho e potencial" },
+  { href: "/procedimentos", icon: "file-text", title: "Procedimentos internos", description: "Criar e consultar procedimentos da empresa" },
+];
 
 interface Employee {
   id: string;
@@ -318,10 +327,12 @@ useEffect(() => {
 
         <section className="home__metrics" aria-label="Resumo da organização">
           <Card variant="default" className="home__metric">
-            <span className="home__metric-icon home__metric-icon--primary">
-              <span aria-hidden="true">♙</span>
-            </span>
-            <Text variant="secondary">Colaboradores ativos</Text>
+            <div className="home__metric-head">
+              <span className="home__metric-icon home__metric-icon--primary">
+                <Icon name="people" />
+              </span>
+              <Text variant="secondary">Colaboradores ativos</Text>
+            </div>
             <strong className="home__metric-value">
               {loadingPeople ? "—" : peopleError ? "—" : activeEmployees}
             </strong>
@@ -334,11 +345,12 @@ useEffect(() => {
 
           
 <Card variant="default" className="home__metric">
-  <span className="home__metric-icon home__metric-icon--primary">
-    <span aria-hidden="true">◷</span>
-  </span>
-
-  <Text variant="secondary">Presença e Disciplina</Text>
+  <div className="home__metric-head">
+    <span className="home__metric-icon home__metric-icon--primary">
+      <Icon name="clock" />
+    </span>
+    <Text variant="secondary">Presença e Disciplina</Text>
+  </div>
 
   <strong className="home__metric-value">
     {loadingP1
@@ -365,11 +377,12 @@ useEffect(() => {
 
 
           <Card variant="default" className="home__metric">
-  <span className="home__metric-icon home__metric-icon--success">
-    <span aria-hidden="true">◎</span>
-  </span>
-
-  <Text variant="secondary">Metas e OKRs</Text>
+  <div className="home__metric-head">
+    <span className="home__metric-icon home__metric-icon--success">
+      <Icon name="target" />
+    </span>
+    <Text variant="secondary">Metas e OKRs</Text>
+  </div>
 
   <strong className="home__metric-value">
     {loadingP2
@@ -397,10 +410,12 @@ useEffect(() => {
 </Card>
 
           <Card variant="default" className="home__metric">
-            <span className="home__metric-icon home__metric-icon--vision">
-              <span aria-hidden="true">◇</span>
-            </span>
-            <Text variant="secondary">Avaliações 360°</Text>
+            <div className="home__metric-head">
+              <span className="home__metric-icon home__metric-icon--vision">
+                <Icon name="assessment" />
+              </span>
+              <Text variant="secondary">Avaliações 360°</Text>
+            </div>
             <strong className="home__metric-value">
               {evaluationSummary.completed}
             </strong>
@@ -412,10 +427,12 @@ useEffect(() => {
           </Card>
 
           <Card variant="default" className="home__metric">
-            <span className="home__metric-icon home__metric-icon--neutral">
-              <span aria-hidden="true">▦</span>
-            </span>
-            <Text variant="secondary">Resultados 9-Box</Text>
+            <div className="home__metric-head">
+              <span className="home__metric-icon home__metric-icon--neutral">
+                <Icon name="grid" />
+              </span>
+              <Text variant="secondary">Resultados 9-Box</Text>
+            </div>
             <strong className="home__metric-value">
               {evaluationSummary.positioned}
             </strong>
@@ -439,29 +456,16 @@ useEffect(() => {
   </div>
 
   <div className="home__quick-grid">
-    <a className="home__quick-action" href="/employees">
-      <span aria-hidden="true">♙</span>
-      <strong>Colaboradores</strong>
-      <small>Consultar e cadastrar pessoas</small>
-    </a>
-
-     <a className="home__quick-action" href="/goals">
-      <span aria-hidden="true">◎</span>
-      <strong>Metas e OKRs</strong>
-      <small>Cadastrar metas e acompanhar entregas técnicas</small>
-    </a>
-
-    <a className="home__quick-action" href="/assessments">
-      <span aria-hidden="true">◇</span>
-      <strong>Avaliação 360°</strong>
-      <small>Responder avaliações e acompanhar resultados</small>
-    </a>
-
-    <a className="home__quick-action" href="/nine-box">
-      <span aria-hidden="true">▦</span>
-      <strong>9-Box</strong>
-      <small>Cruzar desempenho e potencial</small>
-    </a>
+    {QUICK_ACTIONS.map((action) => (
+      <a key={action.href} className="home__quick-action" href={action.href}>
+        <span className="home__quick-action-head">
+          <span className="home__quick-action-icon"><Icon name={action.icon} /></span>
+          <Icon name="arrow-up-right" size={18} className="home__quick-action-arrow" />
+        </span>
+        <strong>{action.title}</strong>
+        <small>{action.description}</small>
+      </a>
+    ))}
   </div>
 </section>
 
@@ -516,10 +520,10 @@ useEffect(() => {
                   Reconhecimentos e acontecimentos da equipe.
                 </Text>
               </div>
-              <span aria-hidden="true">↗</span>
+              <Icon name="arrow-up-right" />
             </div>
             <div className="home__empty-state">
-              <span className="home__empty-icon" aria-hidden="true">✳</span>
+              <span className="home__empty-icon"><Icon name="activity" /></span>
               <strong>Nenhuma atividade disponível</strong>
               <span>
                 As atividades aparecerão aqui quando houver dados
@@ -536,10 +540,10 @@ useEffect(() => {
                   Apoio à análise e ao desenvolvimento das equipes.
                 </Text>
               </div>
-              <span aria-hidden="true">✧</span>
+              <Icon name="sparkles" />
             </div>
             <div className="home__empty-state">
-              <span className="home__empty-icon" aria-hidden="true">✧</span>
+              <span className="home__empty-icon"><Icon name="sparkles" /></span>
               <strong>Aguardando dados</strong>
               <span>
                 Não há insights calculados para exibir neste momento.
