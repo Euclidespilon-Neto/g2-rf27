@@ -29,6 +29,20 @@ class GoalCreate(BaseModel):
         return self
 
 
+class GoalUpdate(BaseModel):
+    """Campos que o RH ou o gestor podem corrigir. O valor atual fica de fora:
+    ele só muda pelo progresso aprovado."""
+
+    title: str | None = Field(default=None, min_length=3, max_length=150)
+    description: str | None = None
+    target_value: float | None = Field(default=None, gt=0)
+    unit: str | None = Field(default=None, max_length=50)
+    start_date: date | None = None
+    due_date: date | None = None
+    # "completed" é calculado pelo valor; aqui só se cancela ou reativa.
+    status: Literal["active", "cancelled"] | None = None
+
+
 class GoalResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

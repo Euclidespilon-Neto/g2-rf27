@@ -8,6 +8,7 @@ from app.modules.goals.models import Goal
 from app.modules.goals.schemas import (
     GoalCreate,
     GoalResponse,
+    GoalUpdate,
     GoalWithProgressResponse,
     ProgressApprove,
     ProgressReject,
@@ -148,3 +149,16 @@ def reject_progress(
     """Recusa com motivo; o valor da meta não muda."""
     request = progress.review(db, current_user, request_id, False, payload.comment)
     return progress.request_response(db, request)
+
+
+
+@router.patch("/{goal_id}", response_model=GoalWithProgressResponse)
+def update_goal(
+    goal_id: str,
+    payload: GoalUpdate,
+    db: Session = Depends(get_db),
+    _user: dict = Depends(require_permission("goals.update")),
+):
+    """Corrige a meta. O valor atual só muda pelo progresso aprovado."""
+    goal = progress.update_goal(db, goal_id, payload.model_dump(exclude_unset=True))
+    return progress.goal_response(db, goal)
