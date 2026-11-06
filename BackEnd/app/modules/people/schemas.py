@@ -50,9 +50,19 @@ class EmployeeCreate(EmployeeBase):
         return password
 
 
-class EmployeeResponse(EmployeeBase):
+class EmployeeResponse(BaseModel):
     id: str
+    full_name: str
+    email: str
+    cpf: str
+    phone: Optional[str] = None
+    department: Optional[str] = None
+    position: Optional[str] = None
+    birth_date: Optional[date] = None
+    monthly_working_hours: Optional[float] = None
+    area_id: Optional[str] = None
     area_name: Optional[str] = None
+    manager_id: Optional[str] = None
     role: str
     is_active: bool
     created_at: datetime

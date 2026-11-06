@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { listNotifications, type Notification } from "../../api/notifications";
 import { Icon } from "../Icon";
 import { usePermissions } from "../../hooks/usePermissions";
+import type { PaletteId } from "../../theme/palettes";
+import { PaletteSelector } from "../PaletteSelector/PaletteSelector";
 import { UserMenu } from "../UserMenu/UserMenu";
 import "./Topbar.css";
 
@@ -77,6 +79,7 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/goals", label: "Metas" },
   { href: "/assessments", label: "Avaliação" },
   { href: "/documentos", label: "Documentação" },
+  { href: "/procedimentos", label: "Procedimentos" },
 ];
 
 function linkLabel(href: string, label: string, permissions: Set<string> | null) {
@@ -93,10 +96,12 @@ interface TopbarProps {
   user: { email: string; role?: string };
   theme: Theme;
   onToggleTheme: () => void;
+  palette: PaletteId;
+  onChangePalette: (palette: PaletteId) => void;
   onSignOut: () => void;
 }
 
-export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: TopbarProps) {
+export function Topbar({ currentPath, user, theme, onToggleTheme, palette, onChangePalette, onSignOut }: TopbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const permissions = usePermissions();
   const visibleLinks = links.filter(({ permission }) => !permission || permissions?.has(permission));
@@ -122,6 +127,7 @@ export function Topbar({ currentPath, user, theme, onToggleTheme, onSignOut }: T
         ))}
       </nav>
       <div className="topbar__actions">
+        <PaletteSelector palette={palette} onChange={onChangePalette} />
         <button className="topbar__icon-button" type="button" onClick={onToggleTheme}
           aria-label={theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"}
           title={theme === "light" ? "Modo escuro" : "Modo claro"}>

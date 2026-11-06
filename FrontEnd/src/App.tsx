@@ -14,6 +14,7 @@ import { Login } from "./pages/Login/Login";
 import { ForgotPassword, ResetPassword } from "./pages/Login/PasswordRecovery";
 import { redirectTo } from "./routing/navigation";
 import { pageTitle as getPageTitle } from "./routing/pageTitle";
+import { applyPalette, storedPalette } from "./theme/palettes";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
 import { EmployeesPage } from "./pages/EmployeesPage";
@@ -24,6 +25,7 @@ import { RoutinesPage } from "./pages/RoutinesPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
 import { AreasPage } from "./pages/AreasPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { ProceduresPage } from "./pages/ProceduresPage";
 import { OrgChartPage } from "./pages/OrgChartPage";
 
 function App() {
@@ -42,6 +44,7 @@ function App() {
   const isPermissionsRoute = currentPath === "/permissoes";
   const isAreasRoute = currentPath === "/areas";
   const isDocumentsRoute = currentPath === "/documentos";
+  const isProceduresRoute = currentPath === "/procedimentos";
   const isOrgChartRoute = currentPath === "/organograma";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
@@ -56,6 +59,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     window.localStorage.getItem("culture-os-theme") === "dark" ? "dark" : "light",
   );
+  const [palette, setPalette] = useState(storedPalette);
 
   useEffect(() => {
     document.title = getPageTitle(isAuthenticated || isRecoveryRoute ? currentPath : "/login");
@@ -65,6 +69,10 @@ function App() {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem("culture-os-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    applyPalette(palette);
+  }, [palette]);
 
   useEffect(() => {
     if (!isAuthenticated && !isLoginRoute && !isRecoveryRoute) redirectTo("/login");
@@ -164,6 +172,8 @@ function App() {
     <AreasPage />
   ) : isDocumentsRoute ? (
     <DocumentsPage />
+  ) : isProceduresRoute ? (
+    <ProceduresPage />
   ) : isOrgChartRoute ? (
     <OrgChartPage />
   ) : (
@@ -174,6 +184,7 @@ function App() {
     <div className="app-layout">
       {sessionState.status === "valid" && (
         <Topbar currentPath={currentPath} user={sessionState.user} theme={theme} onSignOut={signOut}
+          palette={palette} onChangePalette={setPalette}
           onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
       )}
       <div className="app-layout__page">{page}</div>

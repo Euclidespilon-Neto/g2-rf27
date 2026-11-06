@@ -1,0 +1,70 @@
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.orm import Session
+
+from app.modules.permissions.dependencies import require_permission
+from app.modules.procedures import service
+from app.modules.procedures.schemas import (
+    ProcedureCreate,
+    ProcedureResponse,
+    ProcedureUpdate,
+)
+from app.shared.db import get_db
+from app.shared.dependencies import get_current_user
+
+router = APIRouter(prefix="/procedures", tags=["Procedimentos internos"])
+
+
+@router.get("/", response_model=list[ProcedureResponse])
+def list_procedures(
+    q: str | None = None,
+    area_id: str | None = None,
+    status_filter: Literal["published", "draft"] | None = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    return [
+        service.to_response(procedure)
+        for procedure in service.list_procedures(db, current_user, q, area_id, status_filter)
+    ]
+
+
+@router.get("/{procedure_id}", response_model=ProcedureResponse)
+def get_procedure(
+    procedure_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    return service.to_response(service.get_visible_or_404(db, current_user, procedure_id))
+
+
+@router.post("/", response_model=ProcedureResponse, status_code=status.HTTP_201_CREATED)
+def create_procedure(
+    payload: ProcedureCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("procedures.create")),
+):
+    return service.to_response(service.create_procedure(db, current_user, payload))
+
+
+@router.patch("/{procedure_id}", response_model=ProcedureResponse)
+def update_procedure(
+    procedure_id: str,
+    payload: ProcedureUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("procedures.update")),
+):
+    return service.to_response(
+        service.update_procedure(db, current_user, procedure_id, payload)
+    )
+
+
+@router.delete("/{procedure_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_procedure(
+    procedure_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    service.delete_procedure(db, current_user, procedure_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

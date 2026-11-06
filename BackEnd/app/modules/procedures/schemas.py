@@ -1,0 +1,65 @@
+from datetime import datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator
+
+ProcedureStatus = Literal["published", "draft"]
+
+
+def required(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError("Campo obrigatório.")
+    return value
+
+
+def clean_title(value: Optional[str]) -> Optional[str]:
+    return value.strip() if value is not None else value
+
+
+def blank_to_none(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return value
+    return value.strip() or None
+
+
+class ProcedureCreate(BaseModel):
+    title: str = Field(max_length=180)
+    summary: Optional[str] = Field(default=None, max_length=300)
+    category: Optional[str] = Field(default=None, max_length=80)
+    area_id: Optional[str] = None
+    status: ProcedureStatus = "published"
+    content: str
+
+    _required = field_validator("title", "content", "status")(required)
+    _title = field_validator("title")(clean_title)
+    _optional = field_validator("summary", "category", "area_id")(blank_to_none)
+
+
+class ProcedureUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=180)
+    summary: Optional[str] = Field(default=None, max_length=300)
+    category: Optional[str] = Field(default=None, max_length=80)
+    area_id: Optional[str] = None
+    status: Optional[ProcedureStatus] = None
+    content: Optional[str] = None
+
+    _required = field_validator("title", "content", "status")(required)
+    _title = field_validator("title")(clean_title)
+    _optional = field_validator("summary", "category", "area_id")(blank_to_none)
+
+
+class ProcedureResponse(BaseModel):
+    id: str
+    title: str
+    summary: Optional[str]
+    category: Optional[str]
+    area_id: Optional[str]
+    area_name: Optional[str]
+    status: ProcedureStatus
+    content: str
+    version: int
+    created_by_id: Optional[str]
+    updated_by_id: Optional[str]
+    updated_by_name: Optional[str]
+    created_at: datetime
+    updated_at: datetime

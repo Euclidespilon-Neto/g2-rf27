@@ -95,13 +95,23 @@
   box-shadow: var(--shadow-sm);
 }
 
+.home__metric-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home__metric-head .text {
+  margin: 0;
+}
+
 .home__metric-icon {
   display: grid;
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   place-items: center;
   border-radius: 12px;
-  font-size: 24px;
 }
 
 .home__metric-icon--primary {
@@ -309,9 +319,9 @@
   box-shadow: var(--shadow-sm);
 }
 
-.home__panel-heading > span {
+.home__panel-heading > svg {
+  flex-shrink: 0;
   color: var(--color-primary);
-  font-size: 24px;
 }
 
 .home__empty-state {
@@ -333,7 +343,6 @@
   border-radius: 50%;
   background: var(--color-background-soft);
   color: var(--color-primary);
-  font-size: 22px;
 }
 
 .home__empty-state strong {
@@ -389,7 +398,7 @@
 
 .home__quick-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
 }
@@ -404,10 +413,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  min-height: 145px;
-  padding: 20px;
+  padding: 18px;
   color: var(--color-text);
   text-decoration: none;
   background: var(--color-background);
@@ -433,18 +441,34 @@
   outline-offset: 3px;
 }
 
-.home__quick-action > span {
+.home__quick-action-head {
   display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.home__quick-action-icon {
+  display: grid;
   width: 42px;
   height: 42px;
+  place-items: center;
   color: var(--color-primary);
   background: var(--color-background-soft);
   border-radius: 12px;
-  font-size: 26px;
-  line-height: 1;
+}
+
+.home__quick-action-arrow {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  transition: transform 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+}
+
+.home__quick-action:hover .home__quick-action-arrow {
+  color: var(--color-primary);
+  opacity: 1;
+  transform: translate(2px, -2px);
 }
 
 .home__quick-action strong {
@@ -463,7 +487,8 @@
 
 /* Responsividade */
 @media (max-width: 1200px) {
-  .home__metrics {
+  .home__metrics,
+  .home__quick-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -536,7 +561,6 @@
   }
 
   .home__quick-action {
-    min-height: 125px;
-    padding: 18px;
+    padding: 16px;
   }
 }

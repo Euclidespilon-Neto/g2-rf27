@@ -13,6 +13,8 @@ const defaultProps = {
   user: { email: "ana@example.com", role: "employee" },
   theme: "light" as const,
   onToggleTheme: vi.fn(),
+  palette: "mint" as const,
+  onChangePalette: vi.fn(),
   onSignOut: vi.fn(),
 };
 
@@ -78,7 +80,7 @@ describe("Topbar", () => {
     await within(nav).findByRole("link", { name: "Colaboradores" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação",
+      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação", "Procedimentos",
     ]);
     expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
@@ -100,6 +102,17 @@ describe("Topbar", () => {
     expect(screen.queryByRole("link", { name: "Colaboradores" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Avaliação" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Documentação" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Procedimentos" })).toHaveAttribute("href", "/procedimentos");
+  });
+
+  it("troca a paleta de cores pelo seletor", async () => {
+    const onChangePalette = vi.fn();
+    const user = userEvent.setup();
+    render(<Topbar {...defaultProps} onChangePalette={onChangePalette} />);
+
+    await user.click(screen.getByRole("button", { name: "Escolher paleta de cores" }));
+    await user.click(screen.getByRole("menuitemradio", { name: /Âmbar Solar/ }));
+    expect(onChangePalette).toHaveBeenCalledWith("amber");
   });
 
   it("abre o menu no celular e sai pelo menu do usuário", async () => {
