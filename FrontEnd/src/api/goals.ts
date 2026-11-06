@@ -107,3 +107,22 @@ export function rejectProgress(requestId: string, comment: string): Promise<Prog
     auth,
   );
 }
+
+export interface GoalUpdate {
+  title?: string;
+  description?: string | null;
+  target_value?: number;
+  unit?: string | null;
+  start_date?: string | null;
+  due_date?: string | null;
+  status?: "active" | "cancelled";
+}
+
+/** Corrige a meta. O valor atual só muda pelo progresso aprovado. */
+export function updateGoal(goalId: string, changes: GoalUpdate): Promise<Goal> {
+  return apiRequest<Goal>(`/goals/${goalId}`, { method: "PATCH", body: JSON.stringify(changes) }, auth);
+}
+
+export function deleteGoal(goalId: string): Promise<void> {
+  return apiRequest<void>(`/goals/${goalId}`, { method: "DELETE" }, auth);
+}

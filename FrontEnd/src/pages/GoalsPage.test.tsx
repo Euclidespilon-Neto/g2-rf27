@@ -5,11 +5,13 @@ import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import {
   approveProgress,
+  deleteGoal,
   getGoalHistory,
   listGoals,
   listReviewableRequests,
   rejectProgress,
   requestProgress,
+  updateGoal,
   type Goal,
   type ProgressRequest,
 } from "../api/goals";
@@ -23,6 +25,8 @@ vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/goals", () => ({
   approveProgress: vi.fn(),
   createGoal: vi.fn(),
+  deleteGoal: vi.fn(),
+  updateGoal: vi.fn(),
   getGoalHistory: vi.fn(),
   listGoals: vi.fn(),
   listReviewableRequests: vi.fn(),
@@ -133,5 +137,62 @@ describe("GoalsPage: progresso com aprovação", () => {
 
     expect(rejectProgress).toHaveBeenCalledWith("r1", "Sem evidência");
     expect(await screen.findByRole("alert")).toHaveTextContent("Este pedido já foi revisado.");
+  });
+});
+
+describe("GoalsPage: editar e excluir", () => {
+  it("sem permissão não aparecem Editar nem Excluir", async () => {
+    render(<GoalsPage />);
+
+    await screen.findByText("Entregas do trimestre");
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+  });
+
+  it("edita a meta e pode cancelá-la", async () => {
+    loginAs("hr", ["goals.update"]);
+    vi.mocked(updateGoal).mockResolvedValue(goal);
+    render(<GoalsPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    const form = screen.getByRole("form", { name: "Editar Entregas do trimestre" });
+    const target = within(form).getByLabelText("Valor-alvo");
+    await userEvent.clear(target);
+    await userEvent.type(target, "12");
+    await userEvent.click(within(form).getByLabelText(/Meta cancelada/));
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar meta" }));
+
+    expect(updateGoal).toHaveBeenCalledWith("g1", {
+      title: "Entregas do trimestre", description: null, target_value: 12, unit: "entregas",
+      start_date: null, due_date: null, status: "cancelled",
+    });
+    expect(await screen.findByText('Meta "Entregas do trimestre" atualizada.')).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+  });
+
+  it("recusa prazo antes da data inicial sem chamar a API", async () => {
+    loginAs("hr", ["goals.update"]);
+    render(<GoalsPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    const form = screen.getByRole("form", { name: "Editar Entregas do trimestre" });
+    await userEvent.type(within(form).getByLabelText("Data inicial"), "2026-11-10");
+    await userEvent.type(within(form).getByLabelText("Prazo final"), "2026-11-01");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar meta" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("O prazo final não pode ser anterior à data inicial.");
+    expect(updateGoal).not.toHaveBeenCalled();
+  });
+
+  it("exclui a meta depois de confirmar", async () => {
+    loginAs("hr", ["goals.delete"]);
+    vi.mocked(deleteGoal).mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<GoalsPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+
+    expect(deleteGoal).toHaveBeenCalledWith("g1");
+    expect(await screen.findByText('Meta "Entregas do trimestre" excluída.')).toBeInTheDocument();
   });
 });

@@ -318,3 +318,12 @@
   .goal-progress__form,
   .goal-approval { grid-template-columns: 1fr; }
 }
+
+/* Editar e excluir meta */
+.goal-editor { margin-top: 10px; }
+.goal-editor__form { margin-top: 4px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.goals-form .goal-editor__check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.goal-editor__check input { width: 16px; height: 16px; }
+:root[data-theme="dark"] .goal-editor__form { border-color: var(--color-border); }
+.goals-form .goals-page__secondary { border: 1px solid #cbd5e1; color: #202b3c; background: #fff; }
+:root[data-theme="dark"] .goals-form .goals-page__secondary { border-color: var(--color-border); color: var(--color-text); background: transparent; }
