@@ -91,3 +91,17 @@ class TestAcceptanceRules(GoalAcceptanceTestCase):
         self.assertEqual(self.accept().status_code, 200)
         history = self.client.get(f"{GOALS}/g1/acceptances").json()
         self.assertEqual([item["target_value"] for item in history], [12, 10])
+
+
+class TestAcceptanceNotification(GoalAcceptanceTestCase):
+    def test_owner_is_asked_to_accept_until_accepting(self):
+        self.login("dev")
+        ids = lambda: [n["id"] for n in self.client.get("/api/v1/notifications/").json()
+                       if n["id"].startswith("goal-accept-")]
+
+        self.assertEqual(ids(), ["goal-accept-g1"])
+        self.accept()
+        self.assertEqual(ids(), [])
+
+        self.login("outro")
+        self.assertEqual(ids(), [])

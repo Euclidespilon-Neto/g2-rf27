@@ -70,6 +70,25 @@ def list_notifications(
                 href="/goals",
             )
         )
+    to_accept = (
+        db.query(Goal)
+        .filter(
+            Goal.employee_id == user_id,
+            Goal.status != "cancelled",
+            Goal.accepted_at.is_(None),
+        )
+        .order_by(Goal.created_at)
+        .all()
+    )
+    for goal in to_accept:
+        notifications.append(
+            NotificationResponse(
+                id=f"goal-accept-{goal.id}",
+                text=f"Aceitar meta: {goal.title}",
+                detail="A meta só vale depois do seu aceite",
+                href="/goals",
+            )
+        )
     for request in reviewable_requests(db, current_user):
         goal = db.get(Goal, request.goal_id)
         notifications.append(
