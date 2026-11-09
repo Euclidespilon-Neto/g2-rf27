@@ -183,3 +183,15 @@ def delete_procedure(db: Session, user: dict, procedure_id: str) -> None:
         )
     db.delete(procedure)
     db.commit()
+
+
+def awaiting_review(db: Session, user: dict) -> list[Procedure]:
+    """Procedimentos que esperam a aprovação desta pessoa."""
+    hr = is_hr(db, user)
+    pending = (
+        db.query(Procedure)
+        .filter(Procedure.status.in_(workflow.PENDING))
+        .order_by(Procedure.updated_at)
+        .all()
+    )
+    return [p for p in pending if workflow.can_review(db, user, p, hr)]

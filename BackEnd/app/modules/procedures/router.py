@@ -31,6 +31,15 @@ def list_procedures(
     ]
 
 
+@router.get("/approvals", response_model=list[ProcedureResponse])
+def list_awaiting_my_review(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """O que espera a aprovação de quem está logado."""
+    return [service.to_response(db, p) for p in service.awaiting_review(db, current_user)]
+
+
 @router.get("/{procedure_id}", response_model=ProcedureResponse)
 def get_procedure(
     procedure_id: str,

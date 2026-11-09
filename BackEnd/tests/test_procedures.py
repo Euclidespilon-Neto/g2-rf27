@@ -1,7 +1,7 @@
 from assessment_support import AssessmentApiTestCase
 
 from app.modules.people.models import Employee
-from app.modules.procedures.models import Procedure, ProcedureReview
+from app.modules.procedures.models import Procedure
 
 PROCEDURES = "/api/v1/procedures/"
 AREAS = "/api/v1/areas/"
@@ -12,8 +12,6 @@ class ProceduresTestCase(AssessmentApiTestCase):
 
     def setUp(self):
         super().setUp()
-        Procedure.__table__.create(bind=self.engine)
-        ProcedureReview.__table__.create(bind=self.engine)
         self.add_employees("hr-1", "carla", "ana", "bia")
         self.tech = self.client.post(AREAS, json={"name": "Tecnologia"}).json()
         self.finance = self.client.post(AREAS, json={"name": "Financeiro"}).json()
@@ -206,3 +204,29 @@ class TestApprovalFlow(ProceduresTestCase):
 
         self.assertEqual(edited["status"], "draft")
         self.assertIsNone(edited["current_reviewer_name"])
+
+
+class TestApprovalQueue(TestApprovalFlow):
+    def queue(self):
+        return [p["title"] for p in self.client.get(f"{PROCEDURES}approvals").json()]
+
+    def bell(self):
+        return [n["text"] for n in self.client.get("/api/v1/notifications/").json()
+                if n["id"].startswith("procedure-")]
+
+    def test_queue_and_bell_follow_the_current_step(self):
+        self.act("submit")
+
+        self.login("carla")
+        self.assertEqual(self.queue(), ["Deploy seguro"])
+        self.assertEqual(self.bell(), ["Aprovar procedimento: Deploy seguro"])
+        self.login("diretor")
+        self.assertEqual(self.queue(), [])
+
+        self.login("carla")
+        self.act("approve")
+        self.assertEqual(self.queue(), [])
+        self.login("diretor")
+        self.assertEqual(self.queue(), ["Deploy seguro"])
+        self.login("ana")
+        self.assertEqual(self.queue(), [])
