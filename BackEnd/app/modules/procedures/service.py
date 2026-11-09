@@ -4,16 +4,22 @@ from sqlalchemy.orm import Session
 
 from app.modules.areas.models import Area
 from app.modules.people.models import Employee
+from app.modules.people.organization import team_ids
 from app.modules.permissions.service import has_permission
+from app.modules.procedures import workflow
 from app.modules.procedures.models import Procedure
 from app.modules.procedures.schemas import (
     ProcedureCreate,
     ProcedureResponse,
+    ProcedureReviewItem,
     ProcedureUpdate,
 )
 
 
-def to_response(procedure: Procedure) -> ProcedureResponse:
+def to_response(db: Session, procedure: Procedure) -> ProcedureResponse:
+    reviewer_id = workflow.expected_reviewer(db, procedure) if procedure.status in workflow.PENDING else None
+    reviewer = db.get(Employee, reviewer_id) if reviewer_id else None
+    rejections = [r for r in procedure.reviews if r.action == "rejected"]
     return ProcedureResponse(
         id=procedure.id,
         title=procedure.title,
@@ -30,11 +36,24 @@ def to_response(procedure: Procedure) -> ProcedureResponse:
         updated_by_name=procedure.updated_by.full_name if procedure.updated_by else None,
         created_at=procedure.created_at,
         updated_at=procedure.updated_at,
+        current_reviewer_name=(
+            reviewer.full_name if reviewer
+            else "RH" if procedure.status in workflow.PENDING else None
+        ),
+        rejection_reason=rejections[-1].comment if procedure.status == "rejected" and rejections else None,
+        reviews=[
+            ProcedureReviewItem(
+                action=r.action, stage=r.stage, comment=r.comment, created_at=r.created_at,
+                reviewer_name=r.reviewer.full_name if r.reviewer else None,
+            )
+            for r in procedure.reviews
+        ],
     )
 
 
 def visible_query(db: Session, user: dict):
-    """Sem procedures.view: publicados gerais e da própria área, mais os próprios."""
+    """Sem procedures.view: publicados gerais e da própria área, os próprios
+    e os da equipe que aguardam aprovação."""
     query = db.query(Procedure)
     if has_permission(db, user, "procedures.view"):
         return query
@@ -42,10 +61,13 @@ def visible_query(db: Session, user: dict):
     areas = [Procedure.area_id.is_(None)]
     if employee and employee.area_id:
         areas.append(Procedure.area_id == employee.area_id)
+    # Gestor e gerente veem os procedimentos da equipe que aguardam aprovação.
+    team = team_ids(db, user["user_id"])
     return query.filter(
         or_(
             and_(Procedure.status == "published", or_(*areas)),
             Procedure.created_by_id == user["user_id"],
+            and_(Procedure.status.in_(workflow.PENDING), Procedure.created_by_id.in_(team)),
         )
     )
 

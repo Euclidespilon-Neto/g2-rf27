@@ -1,6 +1,7 @@
 from assessment_support import AssessmentApiTestCase
 
-from app.modules.procedures.models import Procedure
+from app.modules.people.models import Employee
+from app.modules.procedures.models import Procedure, ProcedureReview
 
 PROCEDURES = "/api/v1/procedures/"
 AREAS = "/api/v1/areas/"
@@ -12,6 +13,7 @@ class ProceduresTestCase(AssessmentApiTestCase):
     def setUp(self):
         super().setUp()
         Procedure.__table__.create(bind=self.engine)
+        ProcedureReview.__table__.create(bind=self.engine)
         self.add_employees("hr-1", "carla", "ana", "bia")
         self.tech = self.client.post(AREAS, json={"name": "Tecnologia"}).json()
         self.finance = self.client.post(AREAS, json={"name": "Financeiro"}).json()
@@ -120,3 +122,87 @@ class TestProcedureRules(ProceduresTestCase):
         self.login("hr-1", "admin")
         self.assertEqual(self.client.delete(f"{PROCEDURES}{mine['id']}").status_code, 204)
         self.assertEqual(self.titles(), [])
+
+
+class TestApprovalFlow(ProceduresTestCase):
+    """Ana > Carla (gestora) > Diretor (gerente)."""
+
+    def setUp(self):
+        super().setUp()
+        self.add_employees("diretor")
+        with self.session_factory() as db:
+            db.get(Employee, "ana").manager_id = "carla"
+            db.get(Employee, "carla").manager_id = "diretor"
+            db.commit()
+        self.login("ana")
+        self.procedure = self.create("Deploy seguro")
+        self.url = f"{PROCEDURES}{self.procedure['id']}"
+
+    def act(self, action, comment=None):
+        body = {} if comment is None else {"comment": comment}
+        return self.client.post(f"{self.url}/{action}", json=body)
+
+    def test_supervisor_then_manager_publish(self):
+        submitted = self.act("submit").json()
+        self.assertEqual((submitted["status"], submitted["current_reviewer_name"]), ("pending_supervisor", "carla"))
+        self.assertEqual(self.act("approve").status_code, 403)
+
+        self.login("diretor")
+        self.assertEqual(self.act("approve").status_code, 403)
+
+        self.login("carla")
+        step = self.act("approve", "Ok para mim").json()
+        self.assertEqual((step["status"], step["current_reviewer_name"]), ("pending_manager", "diretor"))
+
+        self.login("diretor")
+        published = self.act("approve").json()
+        self.assertEqual(published["status"], "published")
+        self.assertEqual([r["action"] for r in published["reviews"]], ["submitted", "approved", "approved"])
+        self.assertEqual(published["reviews"][1]["comment"], "Ok para mim")
+
+        self.login("ana")
+        self.assertEqual(self.act("approve").status_code, 409)
+
+    def test_reject_needs_reason_and_author_resubmits(self):
+        self.act("submit")
+        self.login("carla")
+
+        self.assertEqual(self.act("reject").status_code, 422)
+        rejected = self.act("reject", "Faltou o passo de rollback").json()
+        self.assertEqual((rejected["status"], rejected["rejection_reason"]), ("rejected", "Faltou o passo de rollback"))
+
+        self.login("ana")
+        self.assertEqual(self.act("submit").json()["status"], "pending_supervisor")
+
+    def test_missing_links_are_skipped(self):
+        with self.session_factory() as db:
+            db.get(Employee, "carla").manager_id = None
+            db.commit()
+        self.act("submit")
+        self.login("carla")
+        self.assertEqual(self.act("approve").json()["status"], "published")
+
+        self.login("diretor")
+        with self.session_factory() as db:
+            db.get(Employee, "diretor").area_id = self.tech["id"]
+            db.commit()
+        top = self.create("Do diretor")
+        self.assertEqual(self.client.post(f"{PROCEDURES}{top['id']}/submit").json()["status"], "published")
+
+    def test_hr_reviews_any_step_but_nobody_reviews_own(self):
+        self.act("submit")
+
+        self.login("hr-1", "admin")
+        self.assertEqual(self.act("approve").json()["status"], "pending_manager")
+
+        hr_procedure = self.create("Do RH")
+        hr_url = f"{PROCEDURES}{hr_procedure['id']}"
+        self.assertEqual(self.client.post(f"{hr_url}/submit").json()["status"], "published")
+
+    def test_editing_while_pending_returns_to_draft(self):
+        self.act("submit")
+
+        edited = self.client.patch(self.url, json={"title": "Deploy seguro v2"}).json()
+
+        self.assertEqual(edited["status"], "draft")
+        self.assertIsNone(edited["current_reviewer_name"])

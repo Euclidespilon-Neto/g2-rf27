@@ -47,6 +47,22 @@ class ProcedureUpdate(BaseModel):
     _optional = field_validator("summary", "category", "area_id")(blank_to_none)
 
 
+class ProcedureReviewItem(BaseModel):
+    action: Literal["submitted", "approved", "rejected"]
+    stage: str
+    reviewer_name: Optional[str]
+    comment: Optional[str]
+    created_at: datetime
+
+
+class ProcedureDecision(BaseModel):
+    comment: Optional[str] = Field(default=None, max_length=500)
+
+
+class ProcedureRejection(BaseModel):
+    comment: str = Field(min_length=3, max_length=500)
+
+
 class ProcedureResponse(BaseModel):
     id: str
     title: str
@@ -63,3 +79,8 @@ class ProcedureResponse(BaseModel):
     updated_by_name: Optional[str]
     created_at: datetime
     updated_at: datetime
+    # Quem precisa aprovar agora, quando está aguardando.
+    current_reviewer_name: Optional[str] = None
+    # Motivo da última devolução, quando está devolvido.
+    rejection_reason: Optional[str] = None
+    reviews: list[ProcedureReviewItem] = []
