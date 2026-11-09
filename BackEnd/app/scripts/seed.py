@@ -82,6 +82,16 @@ PEOPLE = (
     Person("vinicius.prates", "Vinícius Prates", "Assistente Financeiro", "Financeiro", "roberto.lima", 2.9, 3.7),
 )
 
+# Dias de casa de cada pessoa. O Lucas é Estrela e entrou há pouco tempo, então
+# dispara o gatilho de incongruência (menos de 6 meses de casa).
+RECENT_HIRE = "lucas.martins"
+
+
+def admission_for(index: int, key: str) -> date:
+    days = 95 if key == RECENT_HIRE else 400 + (index * 173) % 2400
+    return date.today() - timedelta(days=days)
+
+
 # Estas avaliações ficam com o gestor sem responder, para a tela de pendências.
 PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
@@ -263,6 +273,7 @@ def create_hr_user(db: Session, person: Person, password: str, cpf: str) -> str:
     employee = Employee(
         full_name=person.name, email=person.email, hashed_password=get_password_hash(password),
         cpf=cpf, position=person.position, role=person.role, monthly_working_hours=176,
+        admission_date=admission_for(1, person.key),
     )
     db.add(employee)
     db.commit()
@@ -309,6 +320,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             "monthly_working_hours": 176, "area_id": area_ids[person.area],
             "manager_id": ids.get(person.manager),
             "birth_date": str(date(1980 + index % 18, index % 12 + 1, index % 27 + 1)),
+            "admission_date": str(admission_for(index, person.key)),
         })
         ids[person.key] = created["id"]
     api.call(hr.email, "PATCH", f"/people/{hr_id}/organization", json={
@@ -439,7 +451,8 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             quadrants[item["quadrant"]] = quadrants.get(item["quadrant"], 0) + 1
     return {"people": len(ids), "goals": goal_count, "occurrences": occurrences,
             "completed": completed, "pending": pending, "quadrants": quadrants,
-            "progress_requests": len(PROGRESS_REQUESTS)}
+            "progress_requests": len(PROGRESS_REQUESTS),
+            "incongruences": sum(1 for item in nine_box if item["employee_id"] in seeded and item.get("incongruent"))}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -465,6 +478,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  {summary['people']} pessoas, {summary['goals']} metas, {summary['occurrences']} ocorrências")
     print(f"  360°: {summary['completed']} concluídas, {summary['pending']} pendentes")
     print(f"  Progressos de meta aguardando o gestor: {summary['progress_requests']}")
+    print(f"  Alertas de incongruência (Estrela com menos de 6 meses): {summary['incongruences']}")
     print("  9-Box: " + ", ".join(f"{name} {count}" for name, count in sorted(summary["quadrants"].items())))
     print(f"\nSenha de todas as pessoas do seed: {password}")
     print("Logins para testar:")
