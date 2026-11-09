@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 from app.modules.assessment.assessment_360.service import pending_assessments_for_user
 from app.modules.goals.models import Goal
 from app.modules.goals.progress import name_of, reviewable_requests
+from app.modules.people.models import Employee
+from app.modules.performance.service import calculate_nine_box
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -77,4 +80,24 @@ def list_notifications(
                 href="/goals",
             )
         )
+    if has_permission(db, current_user, "nine_box.view"):
+        notifications.extend(incongruence_alerts(db))
     return notifications
+
+
+def incongruence_alerts(db: Session) -> list[NotificationResponse]:
+    """Estrela com menos de 6 meses de casa vai para a Banca de Calibração."""
+    alerts = []
+    for employee in db.query(Employee).filter(Employee.is_active.is_(True)).order_by(Employee.full_name):
+        result = calculate_nine_box(db, employee.id)
+        if result["incongruent"]:
+            months = result["tenure_months"]
+            alerts.append(
+                NotificationResponse(
+                    id=f"incongruence-{employee.id}",
+                    text=f"Incongruência: {employee.full_name} é Estrela com {months} {'mês' if months == 1 else 'meses'} de casa",
+                    detail="Levar à Banca de Calibração de Rampa",
+                    href="/nine-box",
+                )
+            )
+    return alerts

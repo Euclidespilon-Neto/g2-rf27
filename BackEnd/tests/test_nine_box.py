@@ -234,3 +234,25 @@ class TestIncongruence(TestNineBoxApi):
 
         self.assertEqual(self.nine_box()["quadrant"], "Enigma")
         self.assertFalse(self.nine_box()["incongruent"])
+
+
+class TestIncongruenceAlert(TestNineBoxApi):
+    def alerts(self):
+        return [item for item in self.client.get("/api/v1/notifications/").json()
+                if item["id"].startswith("incongruence-")]
+
+    def test_hr_is_alerted_and_employees_are_not(self):
+        with self.session_factory() as db:
+            from app.modules.people.models import Employee
+            db.get(Employee, "employee-1").admission_date = date.today() - timedelta(days=60)
+            db.commit()
+        self.add_goal(100, 100)
+        self.add_assessment(90)
+        self.add_potential(5)
+
+        [alert] = self.alerts()
+        self.assertEqual(alert["text"], "Incongruência: employee-1 é Estrela com 2 meses de casa")
+        self.assertEqual(alert["href"], "/nine-box")
+
+        self.login("other-1")
+        self.assertEqual(self.alerts(), [])
