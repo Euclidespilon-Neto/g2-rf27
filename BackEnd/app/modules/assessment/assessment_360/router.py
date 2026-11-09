@@ -10,8 +10,10 @@ from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
+from . import pdca
 from .models import Assessment360, EvaluationAnswer
 from .schemas import (
+    PDCAUpdate,
     AnonymousPerspectiveResult,
     Assessment360ResultsResponse,
     Evaluation360Create,
@@ -541,3 +543,16 @@ async def get_subordinate_results(
     if result.responses_count < MIN_ANONYMOUS_RESPONSES:
         result.average_score = None
     return result
+
+
+
+@router.put("/{assessment_id}/pdca", response_model=Evaluation360Response)
+async def save_development_plan(
+    assessment_id: str,
+    payload: PDCAUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Plano de desenvolvimento: o gestor monta; o avaliado marca o que concluiu."""
+    assessment = get_assessment_or_404(db, assessment_id)
+    return pdca.save_plan(db, current_user, assessment, payload)
