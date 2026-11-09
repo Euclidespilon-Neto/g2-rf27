@@ -89,6 +89,27 @@ class EmployeeResponse(EmployeeSummary):
     cpf: str
 
 
+class EmployeeDetail(EmployeeSummary):
+    # Só vem preenchido para a própria pessoa ou quem pode alterar colaboradores.
+    cpf: Optional[str] = None
+
+
+class EmployeeUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=2, max_length=150)
+    email: Optional[EmailStr] = None
+    cpf: Optional[str] = Field(None, min_length=11, max_length=14)
+    phone: Optional[str] = Field(None, max_length=30)
+    position: Optional[str] = Field(None, max_length=100)
+    birth_date: Optional[date] = None
+    admission_date: Optional[date] = None
+    monthly_working_hours: Optional[float] = Field(None, gt=0, le=744)
+
+    @field_validator("admission_date")
+    @classmethod
+    def admission_not_in_future(cls, value: Optional[date]) -> Optional[date]:
+        return check_admission_date(value)
+
+
 class OrgChartNode(BaseModel):
     """Só o necessário para desenhar o organograma, sem dados pessoais."""
 

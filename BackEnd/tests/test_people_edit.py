@@ -35,3 +35,34 @@ class TestAdmissionDate(PeopleEditTestCase):
         self.assertEqual(created.json()["admission_date"], "2026-08-01")
         future = self.client.post(f"{PEOPLE}/", json=self.payload(email="x@cultureos.com", admission_date="2999-01-01"))
         self.assertEqual(future.status_code, 422)
+
+
+class TestEditEmployee(PeopleEditTestCase):
+    def test_detail_hides_cpf_without_update_permission(self):
+        self.assertEqual(self.client.get(f"{PEOPLE}/ana").json()["cpf"], "00000000000")
+
+        self.login("ana")
+        self.assertEqual(self.client.get(f"{PEOPLE}/ana").json()["cpf"], "00000000000")
+        self.assertEqual(self.client.get(f"{PEOPLE}/bruno").status_code, 403)
+        self.assertEqual(self.client.get(f"{PEOPLE}/nao-existe").status_code, 404)
+
+    def test_edits_fields_and_keeps_email_and_cpf_unique(self):
+        response = self.client.patch(f"{PEOPLE}/ana", json={
+            "full_name": " Ana Souza ", "position": "Analista Sênior", "admission_date": "2026-06-01",
+            "monthly_working_hours": 160, "role": "admin", "password": "outra-senha",
+        })
+
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual((body["full_name"], body["position"], body["admission_date"]),
+                         ("Ana Souza", "Analista Sênior", "2026-06-01"))
+        self.assertEqual(body["role"], "employee")
+        self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"email": "bruno@cultureos.com"}).status_code, 409)
+        self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"cpf": "00000000002"}).status_code, 409)
+        self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"full_name": None}).status_code, 422)
+        self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"admission_date": "2999-01-01"}).status_code, 422)
+
+    def test_edit_requires_permission(self):
+        self.login("ana")
+
+        self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"position": "CEO"}).status_code, 403)
