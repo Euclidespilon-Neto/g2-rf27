@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
-import { listEmployees, type Employee } from "../api/people";
+import { listEmployees, setEmployeeActive, type Employee } from "../api/people";
 import { Icon } from "../components/Icon";
 import { usePermissions } from "../hooks/usePermissions";
+import { EmployeeEditPanel } from "./EmployeeEditPanel";
 import "./EmployeesPage.css";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -18,7 +19,31 @@ export function EmployeesPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [attempt, setAttempt] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
   const permissions = usePermissions();
+  const canUpdate = permissions?.has("employees.update") ?? false;
+  const canToggle = permissions?.has("employees.delete") ?? false;
+
+  function replace(updated: Employee) {
+    setEmployees((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+  }
+
+  async function toggleActive(employee: Employee) {
+    const deactivating = employee.is_active;
+    if (deactivating && !window.confirm(`Desativar ${employee.full_name}? A pessoa não vai mais conseguir entrar.`)) return;
+    setBusyId(employee.id);
+    setError("");
+    try {
+      replace(await setEmployeeActive(employee.id, !deactivating));
+      setNotice(`${employee.full_name} ${deactivating ? "desativado(a)" : "reativado(a)"}.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível alterar a situação.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -69,6 +94,13 @@ export function EmployeesPage() {
         <div><strong>{employees.length - activeCount}</strong><span>Inativos</span></div>
       </div>
 
+      {notice && <p className="employees-page__notice" role="status">{notice}</p>}
+
+      {editingId && (
+        <EmployeeEditPanel key={editingId} employeeId={editingId} onClose={() => setEditingId(null)}
+          onSaved={(saved) => { replace(saved); setEditingId(null); setNotice(`Dados de ${saved.full_name} atualizados.`); }} />
+      )}
+
       <section className="employees-page__panel" aria-label="Lista de colaboradores">
         <div className="employees-page__toolbar">
           <label className="employees-page__search">
@@ -96,7 +128,7 @@ export function EmployeesPage() {
         ) : (
           <div className="employees-page__table-wrap">
             <table className="employees-page__table">
-              <thead><tr><th>Colaborador</th><th>Área</th><th>Cargo</th><th>Situação</th></tr></thead>
+              <thead><tr><th>Colaborador</th><th>Área</th><th>Cargo</th><th>Situação</th>{(canUpdate || canToggle) && <th><span className="employees-page__sr">Ações</span></th>}</tr></thead>
               <tbody>
                 {visible.map((employee) => (
                   <tr key={employee.id}>
@@ -104,6 +136,22 @@ export function EmployeesPage() {
                     <td>{employee.area_name || employee.department || "—"}</td>
                     <td>{employee.position || "—"}</td>
                     <td><span className={`employees-page__status${employee.is_active ? " employees-page__status--active" : ""}`}>{employee.is_active ? "Ativo" : "Inativo"}</span></td>
+                    {(canUpdate || canToggle) && (
+                      <td className="employees-page__actions">
+                        {canUpdate && (
+                          <button type="button" aria-label={`Editar ${employee.full_name}`}
+                            onClick={() => { setNotice(""); setEditingId(employee.id); }}>Editar</button>
+                        )}
+                        {canToggle && (
+                          <button type="button" disabled={busyId === employee.id}
+                            className={employee.is_active ? "employees-page__danger" : undefined}
+                            aria-label={`${employee.is_active ? "Desativar" : "Reativar"} ${employee.full_name}`}
+                            onClick={() => void toggleActive(employee)}>
+                            {employee.is_active ? "Desativar" : "Reativar"}
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
