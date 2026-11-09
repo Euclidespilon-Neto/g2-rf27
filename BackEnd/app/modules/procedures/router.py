@@ -1,5 +1,3 @@
-from typing import Literal
-
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
@@ -8,6 +6,7 @@ from app.modules.procedures import service
 from app.modules.procedures.schemas import (
     ProcedureCreate,
     ProcedureResponse,
+    ProcedureStatus,
     ProcedureUpdate,
 )
 from app.shared.db import get_db
@@ -20,7 +19,7 @@ router = APIRouter(prefix="/procedures", tags=["Procedimentos internos"])
 def list_procedures(
     q: str | None = None,
     area_id: str | None = None,
-    status_filter: Literal["published", "draft"] | None = Query(None, alias="status"),
+    status_filter: ProcedureStatus | None = Query(None, alias="status"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):

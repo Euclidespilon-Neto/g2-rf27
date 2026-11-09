@@ -25,6 +25,7 @@ def to_response(procedure: Procedure) -> ProcedureResponse:
         content=procedure.content,
         version=procedure.version,
         created_by_id=procedure.created_by_id,
+        created_by_name=procedure.created_by.full_name if procedure.created_by else None,
         updated_by_id=procedure.updated_by_id,
         updated_by_name=procedure.updated_by.full_name if procedure.updated_by else None,
         created_at=procedure.created_at,
@@ -86,10 +87,36 @@ def ensure_area_exists(db: Session, area_id: str | None) -> None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Área não encontrada.")
 
 
+def is_hr(db: Session, user: dict) -> bool:
+    """Quem tem procedures.view escolhe qualquer área e revisa qualquer etapa."""
+    return has_permission(db, user, "procedures.view")
+
+
+def allowed_area(db: Session, user: dict, requested: str | None) -> str | None:
+    """Colaborador só escreve para a própria área; o RH escolhe qualquer uma."""
+    ensure_area_exists(db, requested)
+    if is_hr(db, user):
+        return requested
+    employee = db.get(Employee, user["user_id"])
+    if employee is None or not employee.area_id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Você precisa estar numa área para escrever procedimentos. Fale com o RH.",
+        )
+    if requested is not None and requested != employee.area_id:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Você só pode escrever procedimentos da sua área."
+        )
+    return employee.area_id
+
+
 def create_procedure(db: Session, user: dict, payload: ProcedureCreate) -> Procedure:
-    ensure_area_exists(db, payload.area_id)
+    data = payload.model_dump()
+    data["area_id"] = allowed_area(db, user, payload.area_id)
+    # Todo procedimento nasce como rascunho e só publica depois da aprovação.
     procedure = Procedure(
-        **payload.model_dump(),
+        **data,
+        status="draft",
         created_by_id=user["user_id"],
         updated_by_id=user["user_id"],
     )
@@ -103,12 +130,20 @@ def update_procedure(
     db: Session, user: dict, procedure_id: str, payload: ProcedureUpdate
 ) -> Procedure:
     procedure = get_visible_or_404(db, user, procedure_id)
+    if procedure.created_by_id != user["user_id"] and not is_hr(db, user):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Só quem escreveu o procedimento ou o RH pode editá-lo."
+        )
     changes = payload.model_dump(exclude_unset=True)
-    ensure_area_exists(db, changes.get("area_id"))
+    if "area_id" in changes:
+        changes["area_id"] = allowed_area(db, user, changes["area_id"])
     if "content" in changes and changes["content"] != procedure.content:
         procedure.version += 1
     for field, value in changes.items():
         setattr(procedure, field, value)
+    # Qualquer mudança volta para rascunho e precisa ser enviada de novo.
+    if changes:
+        procedure.status = "draft"
     procedure.updated_by_id = user["user_id"]
     db.commit()
     db.refresh(procedure)

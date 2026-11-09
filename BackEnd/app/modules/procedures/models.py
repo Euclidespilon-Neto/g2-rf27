@@ -20,7 +20,8 @@ class Procedure(Base):
     area_id = Column(
         String, ForeignKey("areas.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    status = Column(String(20), nullable=False, default="published")
+    # draft, pending_supervisor, pending_manager, published ou rejected
+    status = Column(String(20), nullable=False, default="draft")
     content = Column(Text, nullable=False)
     version = Column(Integer, nullable=False, default=1)
     created_by_id = Column(
@@ -36,3 +37,4 @@ class Procedure(Base):
 
     area = relationship(Area, lazy="joined")
     updated_by = relationship(Employee, foreign_keys=[updated_by_id], lazy="joined")
+    created_by = relationship(Employee, foreign_keys=[created_by_id], lazy="joined")
