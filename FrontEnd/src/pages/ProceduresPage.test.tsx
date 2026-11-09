@@ -246,4 +246,14 @@ describe("ProceduresPage", () => {
     await waitFor(() => expect(listProcedures).toHaveBeenLastCalledWith(expect.objectContaining({ category_id: "c-ti" })));
     expect(screen.queryByRole("button", { name: "Categorias" })).not.toBeInTheDocument();
   });
+
+  it("o RH abre o gerenciador de categorias", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["procedures.view", "procedure_categories.create"]);
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Categorias" }));
+
+    expect(screen.getByRole("region", { name: "Categorias de procedimentos" })).toHaveTextContent("1 procedimento");
+  });
 });

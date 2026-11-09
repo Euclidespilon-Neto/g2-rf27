@@ -21,6 +21,7 @@ import {
 import { Icon, type IconName } from "../components/Icon";
 import { ProcedureMarkdown } from "../components/ProcedureMarkdown/ProcedureMarkdown";
 import { useCurrentUser } from "../hooks/useCurrentUser";
+import { ProcedureCategoryManager } from "./ProcedureCategoryManager";
 import "./ProceduresPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
@@ -123,6 +124,8 @@ export function ProceduresPage() {
   const [mine, setMine] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<ProcedureFilters>({ q: "", area_id: "", category_id: "", status: "" });
   const [categories, setCategories] = useState<ProcedureCategory[]>([]);
+  const [managingCategories, setManagingCategories] = useState(false);
+  const [categoriesKey, setCategoriesKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
   const [people, setPeople] = useState<OrgNode[]>([]);
   const [awaitingIds, setAwaitingIds] = useState<Set<string>>(new Set());
@@ -140,6 +143,12 @@ export function ProceduresPage() {
   const user = useCurrentUser();
 
   const canCreate = mine.has("procedures.create");
+  const canCategories = {
+    create: mine.has("procedure_categories.create"),
+    update: mine.has("procedure_categories.update"),
+    delete: mine.has("procedure_categories.delete"),
+  };
+  const managesCategories = canCategories.create || canCategories.update || canCategories.delete;
   // O RH (procedures.view) escolhe qualquer área e revisa qualquer etapa.
   const isHr = mine.has("procedures.view");
   const myArea = people.find((person) => person.id === user?.id) ?? null;
@@ -188,7 +197,13 @@ export function ProceduresPage() {
       .then((items) => { if (active) setCategories(items); })
       .catch(() => undefined);
     return () => { active = false; };
-  }, []);
+  }, [categoriesKey]);
+
+  function categoriesChanged(message: string) {
+    setNotice({ type: "success", text: message });
+    setCategoriesKey((value) => value + 1);
+    setReloadKey((value) => value + 1);
+  }
 
   function applyEdit(edit: Edit) {
     const textarea = editorRef.current;
@@ -203,6 +218,7 @@ export function ProceduresPage() {
 
   function openEditor(next: Draft) {
     setNotice(null);
+    setManagingCategories(false);
     // Colaborador escreve sempre para a própria área.
     setDraft(isHr ? next : { ...next, area_id: myArea?.area_id ?? null });
   }
@@ -287,6 +303,12 @@ export function ProceduresPage() {
               <Icon name="plus" size={18} /> Novo procedimento
             </button>
           )}
+          {managesCategories && (
+            <button type="button" className="procedures-page__secondary"
+              onClick={() => { setDraft(null); setManagingCategories(true); }}>
+              Categorias
+            </button>
+          )}
           <label className="procedures-sidebar__search">
             <Icon name="search" size={16} />
             <input type="search" aria-label="Buscar procedimentos" placeholder="Buscar procedimentos"
@@ -339,7 +361,10 @@ export function ProceduresPage() {
           )}
         </aside>
 
-        {draft ? (
+        {managingCategories && !draft ? (
+          <ProcedureCategoryManager categories={categories} can={canCategories}
+            onChanged={categoriesChanged} onClose={() => setManagingCategories(false)} />
+        ) : draft ? (
           <form className="procedures-panel procedures-editor" onSubmit={save}
             aria-label={draft.id ? "Editar procedimento" : "Novo procedimento"}>
             <div className="procedures-editor__fields">
