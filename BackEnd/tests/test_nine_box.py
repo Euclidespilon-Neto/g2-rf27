@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 from assessment_support import AssessmentApiTestCase
 
@@ -187,3 +187,50 @@ class TestNineBoxApi(AssessmentApiTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIncongruence(TestNineBoxApi):
+    def make_star(self, admission_days_ago):
+        with self.session_factory() as db:
+            from app.modules.people.models import Employee
+            employee = db.get(Employee, "employee-1")
+            employee.admission_date = (
+                date.today() - timedelta(days=admission_days_ago) if admission_days_ago is not None else None
+            )
+            db.commit()
+        self.add_goal(100, 100)
+        self.add_assessment(90)
+        self.add_potential(5)
+
+    def test_star_with_less_than_six_months_is_incongruent(self):
+        self.make_star(90)
+
+        result = self.nine_box()
+
+        self.assertEqual(result["quadrant"], "Estrela")
+        self.assertEqual(result["tenure_months"], 3)
+        self.assertTrue(result["incongruent"])
+
+    def test_no_alert_after_six_months_or_without_admission(self):
+        self.make_star(200)
+        self.assertFalse(self.nine_box()["incongruent"])
+
+        with self.session_factory() as db:
+            from app.modules.people.models import Employee
+            db.get(Employee, "employee-1").admission_date = None
+            db.commit()
+        result = self.nine_box()
+        self.assertFalse(result["incongruent"])
+        self.assertIsNone(result["tenure_months"])
+
+    def test_recent_hire_outside_star_is_not_incongruent(self):
+        with self.session_factory() as db:
+            from app.modules.people.models import Employee
+            db.get(Employee, "employee-1").admission_date = date.today() - timedelta(days=30)
+            db.commit()
+        self.add_goal(100, 20)
+        self.add_assessment(30)
+        self.add_potential(5)
+
+        self.assertEqual(self.nine_box()["quadrant"], "Enigma")
+        self.assertFalse(self.nine_box()["incongruent"])
