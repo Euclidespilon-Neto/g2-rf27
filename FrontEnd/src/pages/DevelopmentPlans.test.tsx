@@ -46,6 +46,13 @@ describe("MyDevelopmentPlan", () => {
     expect(onSaved).toHaveBeenCalledWith("Plano de desenvolvimento atualizado.");
   });
 
+  it("diz quando o plano ainda não tem ações", () => {
+    const onlyObjectives = { ...withPlan, pdca: { ...withPlan.pdca!, development_actions: [] } };
+    render(<MyDevelopmentPlan assessments={[onlyObjectives]} myId="dev" onSaved={vi.fn()} />);
+
+    expect(screen.getByRole("region", { name: "Meu plano de desenvolvimento" })).toHaveTextContent("Sem ações ainda.");
+  });
+
   it("não aparece sem plano", () => {
     render(<MyDevelopmentPlan assessments={[{ ...withPlan, pdca: undefined }]} myId="dev" onSaved={vi.fn()} />);
 

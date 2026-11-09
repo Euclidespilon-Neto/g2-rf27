@@ -23,6 +23,7 @@ function hasContent(plan: PdcaPlan) {
 function doneLabel(plan: PdcaPlan) {
   const total = plan.development_actions.length;
   const done = plan.development_actions.filter((action) => action.completed).length;
+  if (total === 0) return "Sem ações ainda";
   return `${done} de ${total} ${total === 1 ? "ação concluída" : "ações concluídas"}`;
 }
 
