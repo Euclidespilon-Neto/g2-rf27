@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import app
 from app.modules.assessment.assessment_360.models import Assessment360
 from app.modules.documents.models import Document
-from app.modules.goals.models import GoalProgressRequest
+from app.modules.goals.models import Goal, GoalProgressRequest
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
 from app.scripts import seed
@@ -69,6 +69,8 @@ class TestSeed(unittest.TestCase):
             scored = db.query(Assessment360).filter(Assessment360.score.isnot(None)).count()
             self.assertEqual(scored, summary["completed"])
             self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            unaccepted = db.query(Goal).filter(Goal.accepted_at.is_(None)).count()
+            self.assertEqual(unaccepted, len(seed.PENDING_ACCEPTANCE))
             pending = db.query(GoalProgressRequest).filter_by(status="pending").count()
             self.assertEqual(pending, len(seed.PROGRESS_REQUESTS))
 
