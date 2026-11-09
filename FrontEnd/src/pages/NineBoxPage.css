@@ -178,3 +178,17 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 
 .nine-scope { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px !important; padding: 6px 12px; border-radius: 999px; color: #1e5c45 !important; background: #e9f7f0; font-size: 13px; font-weight: 600; }
 :root[data-theme="dark"] .nine-scope { color: #b6edcf !important; background: #1e4138; }
+
+/* Gatilho de incongruência (roxo) */
+.nine-ramp { margin-bottom: 24px; padding: 18px 22px; border: 1px solid #c9b3ef; border-left: 5px solid #7c3aed; border-radius: 14px; color: #3b1d72; background: #f5f0ff; }
+.nine-ramp h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
+.nine-ramp h2 span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: #7c3aed; font-size: 13px; }
+.nine-ramp p { margin: 0 0 10px; font-size: 14px; }
+.nine-ramp ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.nine-ramp li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.nine-ramp li button { padding: 0; border: 0; color: #5b21b6; background: none; font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.nine-person__ramp { flex: none; padding: 1px 7px; border-radius: 999px; color: #fff; background: #7c3aed; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.nine-detail__ramp { margin: 0; padding: 10px; border-left: 4px solid #7c3aed; border-radius: 6px; color: #3b1d72; background: #f5f0ff; font-size: 13px; line-height: 1.45; }
+:root[data-theme="dark"] .nine-ramp,
+:root[data-theme="dark"] .nine-detail__ramp { border-color: #6d4bb3; color: #e2d6ff; background: #2a1f45; }
+:root[data-theme="dark"] .nine-ramp li button { color: #c4b1ff; }
