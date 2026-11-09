@@ -50,11 +50,12 @@ class EmployeeCreate(EmployeeBase):
         return password
 
 
-class EmployeeResponse(BaseModel):
+class EmployeeSummary(BaseModel):
+    """Usado nas listas: sem CPF, para não expor dado pessoal (LGPD)."""
+
     id: str
     full_name: str
     email: str
-    cpf: str
     phone: Optional[str] = None
     department: Optional[str] = None
     position: Optional[str] = None
@@ -69,6 +70,10 @@ class EmployeeResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class EmployeeResponse(EmployeeSummary):
+    cpf: str
 
 
 class OrgChartNode(BaseModel):

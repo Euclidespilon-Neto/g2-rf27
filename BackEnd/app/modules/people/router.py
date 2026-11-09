@@ -8,6 +8,7 @@ from app.modules.people.models import Employee
 from app.modules.people.schemas import (
     EmployeeCreate,
     EmployeeResponse,
+    EmployeeSummary,
     OrganizationUpdate,
     OrgChartNode,
 )
@@ -80,7 +81,7 @@ async def create_employee(
         ) from exc
     return employee
 
-@router.get("/", response_model=list[EmployeeResponse])
+@router.get("/", response_model=list[EmployeeSummary])
 async def list_employees(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
