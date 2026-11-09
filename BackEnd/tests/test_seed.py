@@ -69,6 +69,8 @@ class TestSeed(unittest.TestCase):
             scored = db.query(Assessment360).filter(Assessment360.score.isnot(None)).count()
             self.assertEqual(scored, summary["completed"])
             self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            plans = [a for a in db.query(Assessment360).all() if a.pdca.get("development_actions")]
+            self.assertEqual(len(plans), len(seed.DEVELOPMENT_PLANS))
             unaccepted = db.query(Goal).filter(Goal.accepted_at.is_(None)).count()
             self.assertEqual(unaccepted, len(seed.PENDING_ACCEPTANCE))
             pending = db.query(GoalProgressRequest).filter_by(status="pending").count()
