@@ -196,7 +196,7 @@ describe("ProceduresPage", () => {
     await user.click(await screen.findByRole("button", { name: "Aprovar" }));
 
     expect(approveProcedure).toHaveBeenCalledWith("p2");
-    expect(await screen.findByText('"Backup noturno" enviado. Aguardando gerente: Diretor.')).toBeInTheDocument();
+    expect(await screen.findByText('"Backup noturno" aprovado. Agora: Aguardando gerente (Diretor).')).toBeInTheDocument();
   });
 
   it("devolvido mostra o motivo e o autor envia de novo; quem não é autor não edita", async () => {

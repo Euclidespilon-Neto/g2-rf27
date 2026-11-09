@@ -497,7 +497,9 @@ export function ProceduresPage() {
                 ) : (
                   <div className="procedures-flow__actions">
                     <button type="button" className="procedures-page__primary"
-                      onClick={() => void run(() => approveProcedure(selected.id), statusMessage)}>
+                      onClick={() => void run(() => approveProcedure(selected.id), (saved) => saved.status === "published"
+                        ? `"${saved.title}" aprovado e publicado.`
+                        : `"${saved.title}" aprovado. Agora: ${PROCEDURE_STATUS_LABELS[saved.status]}${saved.current_reviewer_name ? ` (${saved.current_reviewer_name})` : ""}.`)}>
                       Aprovar
                     </button>
                     <button type="button" className="procedures-page__secondary" onClick={() => setRejecting(true)}>Devolver</button>
