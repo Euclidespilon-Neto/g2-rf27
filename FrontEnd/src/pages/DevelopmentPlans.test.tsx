@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { savePdca, type Assessment } from "../api/assessments";
-import { MyDevelopmentPlan } from "./DevelopmentPlans";
+import { MyDevelopmentPlan, TeamDevelopmentPlans } from "./DevelopmentPlans";
 
 vi.mock("../api/assessments", () => ({ savePdca: vi.fn() }));
 
@@ -50,5 +50,42 @@ describe("MyDevelopmentPlan", () => {
     render(<MyDevelopmentPlan assessments={[{ ...withPlan, pdca: undefined }]} myId="dev" onSaved={vi.fn()} />);
 
     expect(screen.queryByRole("region", { name: "Meu plano de desenvolvimento" })).not.toBeInTheDocument();
+  });
+});
+
+describe("TeamDevelopmentPlans", () => {
+  const empty: Assessment = { ...withPlan, id: "a2", employee_id: "camila", pdca: undefined };
+
+  it("o gestor monta o plano de quem ainda não tem", async () => {
+    const onSaved = vi.fn();
+    render(<TeamDevelopmentPlans assessments={[withPlan, empty]} editableIds={new Set(["dev", "camila"])}
+      nameOf={(id) => (id === "dev" ? "Pedro Alves" : "Camila Nunes")} onSaved={onSaved} />);
+
+    const section = screen.getByRole("region", { name: "Planos de desenvolvimento da equipe" });
+    expect(section).toHaveTextContent("Executar · 1 de 2 ações concluídas");
+    expect(section).toHaveTextContent("Sem plano ainda");
+    await userEvent.click(within(section).getByRole("button", { name: "Abrir plano de Camila Nunes" }));
+
+    const form = screen.getByRole("form", { name: "Plano de Camila Nunes" });
+    await userEvent.selectOptions(within(form).getByLabelText("Etapa do PDCA"), "plan");
+    await userEvent.type(within(form).getByLabelText("Objetivo 1"), "Ganhar autonomia");
+    await userEvent.click(within(form).getByRole("button", { name: "+ Ação" }));
+    await userEvent.type(within(form).getByLabelText("Competência da ação 1"), "Autonomia");
+    await userEvent.type(within(form).getByLabelText("Ação 1"), "Liderar uma entrega");
+    await userEvent.type(within(form).getByLabelText("Prazo da ação 1"), "2026-12-20");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar plano" }));
+
+    expect(savePdca).toHaveBeenCalledWith("a2", {
+      current_stage: "plan",
+      objectives: ["Ganhar autonomia"],
+      development_actions: [{ competency: "Autonomia", action: "Liderar uma entrega", deadline: "2026-12-20", completed: false }],
+    });
+    expect(onSaved).toHaveBeenCalledWith("Plano de Camila Nunes salvo.");
+  });
+
+  it("não mostra quem não está na equipe", () => {
+    render(<TeamDevelopmentPlans assessments={[withPlan]} editableIds={new Set()} nameOf={() => "X"} onSaved={vi.fn()} />);
+
+    expect(screen.queryByRole("region", { name: "Planos de desenvolvimento da equipe" })).not.toBeInTheDocument();
   });
 });

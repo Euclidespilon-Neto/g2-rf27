@@ -18,7 +18,7 @@ import {
 import { AssessmentAdminPanel, type EmployeeOption } from "./AssessmentAdminPanel";
 import { AssessmentForm } from "./AssessmentForm";
 import { AssessmentResultsCard } from "./AssessmentResultsCard";
-import { MyDevelopmentPlan } from "./DevelopmentPlans";
+import { MyDevelopmentPlan, TeamDevelopmentPlans } from "./DevelopmentPlans";
 import { descendantsOf } from "./orgTree";
 import "./GoalsPage.css";
 import "./AssessmentsPage.css";
@@ -93,7 +93,7 @@ export function AssessmentsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const { permissions, pending, assessments, questions, employees, myResults, myId } = data;
+  const { permissions, pending, assessments, questions, employees, myResults, myId, planEditableIds, names } = data;
   const can = {
     manageQuestions: permissions.includes("assessment_questions.create"),
     openCycles: permissions.includes("assessments.create"),
@@ -217,6 +217,9 @@ export function AssessmentsPage() {
           )}
 
           <MyDevelopmentPlan assessments={assessments} myId={myId} onSaved={planSaved} />
+
+          <TeamDevelopmentPlans assessments={assessments} editableIds={planEditableIds}
+            nameOf={(id) => names[id] ?? "Colaborador"} onSaved={planSaved} />
 
           {Object.values(can).some(Boolean) && (
             <AssessmentAdminPanel
