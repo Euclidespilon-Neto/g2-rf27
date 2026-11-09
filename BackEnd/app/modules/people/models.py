@@ -19,6 +19,7 @@ class Employee(Base):
     department = Column(String, nullable=True)
     position = Column(String, nullable=True)
     birth_date = Column(Date, nullable=True)
+    admission_date = Column(Date, nullable=True)
     role = Column(String, default="employee", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

@@ -98,6 +98,9 @@ def initialize_storage():
             "ADD COLUMN IF NOT EXISTS monthly_working_hours FLOAT"
         )
         connection.exec_driver_sql(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS admission_date DATE"
+        )
+        connection.exec_driver_sql(
             "ALTER TABLE employees ADD COLUMN IF NOT EXISTS area_id VARCHAR "
             "REFERENCES areas(id) ON DELETE SET NULL"
         )

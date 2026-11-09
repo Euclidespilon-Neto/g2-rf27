@@ -21,3 +21,17 @@ class TestCpfProtection(PeopleEditTestCase):
 
         self.assertEqual(len(people), 3)
         self.assertTrue(all("cpf" not in person for person in people))
+
+
+class TestAdmissionDate(PeopleEditTestCase):
+    def payload(self, **extra):
+        return {"full_name": "Davi", "email": "davi@cultureos.com", "cpf": "52998224725",
+                "password": "SenhaSegura123", **extra}
+
+    def test_saves_admission_date_and_rejects_future(self):
+        created = self.client.post(f"{PEOPLE}/", json=self.payload(admission_date="2026-08-01"))
+
+        self.assertEqual(created.status_code, 201, created.text)
+        self.assertEqual(created.json()["admission_date"], "2026-08-01")
+        future = self.client.post(f"{PEOPLE}/", json=self.payload(email="x@cultureos.com", admission_date="2999-01-01"))
+        self.assertEqual(future.status_code, 422)

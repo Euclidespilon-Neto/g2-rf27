@@ -57,6 +57,7 @@ async def create_employee(
         department=payload.department,
         position=payload.position,
         birth_date=payload.birth_date,
+        admission_date=payload.admission_date,
         monthly_working_hours=payload.monthly_working_hours,
         area_id=payload.area_id,
         manager_id=payload.manager_id,

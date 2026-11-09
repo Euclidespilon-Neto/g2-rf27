@@ -4,6 +4,12 @@ from typing import Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
+def check_admission_date(value: Optional[date]) -> Optional[date]:
+    if value is not None and value > date.today():
+        raise ValueError("A data de admissão não pode estar no futuro.")
+    return value
+
+
 class EmployeeBase(BaseModel):
     full_name: str = Field(..., example="João da Silva")
     email: EmailStr = Field(..., example="joao@empresa.com")
@@ -35,8 +41,14 @@ class EmployeeBase(BaseModel):
     le=744,
     description="Carga horária contratual mensal em horas.",
 )
+    admission_date: Optional[date] = Field(None, description="Data de admissão.")
     area_id: Optional[str] = Field(None, description="Área da empresa.")
     manager_id: Optional[str] = Field(None, description="Supervisor direto.")
+
+    @field_validator("admission_date")
+    @classmethod
+    def admission_not_in_future(cls, value: Optional[date]) -> Optional[date]:
+        return check_admission_date(value)
 
 
 class EmployeeCreate(EmployeeBase):
@@ -60,6 +72,7 @@ class EmployeeSummary(BaseModel):
     department: Optional[str] = None
     position: Optional[str] = None
     birth_date: Optional[date] = None
+    admission_date: Optional[date] = None
     monthly_working_hours: Optional[float] = None
     area_id: Optional[str] = None
     area_name: Optional[str] = None
