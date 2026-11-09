@@ -57,6 +57,7 @@ class GoalResponse(BaseModel):
     due_date: date | None
     status: str
     created_at: datetime
+    accepted_at: datetime | None = None
 
 
 class ProgressRequestCreate(BaseModel):
@@ -93,3 +94,17 @@ class ProgressRequestResponse(BaseModel):
 class GoalWithProgressResponse(GoalResponse):
     # Último pedido de progresso: aguardando, aprovado ou recusado.
     latest_request: ProgressRequestResponse | None = None
+
+
+class GoalAcceptanceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    goal_id: str
+    employee_id: str
+    title: str
+    target_value: float
+    unit: str | None
+    start_date: date | None
+    due_date: date | None
+    accepted_at: datetime

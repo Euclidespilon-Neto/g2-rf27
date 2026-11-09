@@ -3,7 +3,7 @@ from datetime import datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.modules.goals.models import Goal, GoalProgressRequest
+from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 from app.modules.goals.schemas import GoalWithProgressResponse, ProgressRequestResponse
 from app.modules.people.models import Employee
 from app.modules.people.organization import team_ids
@@ -194,8 +194,41 @@ def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
 
 def delete_goal(db: Session, goal_id: str) -> None:
     goal = get_goal_or_404(db, goal_id)
+    db.query(GoalAcceptance).filter(GoalAcceptance.goal_id == goal_id).delete(
+        synchronize_session=False
+    )
     db.query(GoalProgressRequest).filter(
         GoalProgressRequest.goal_id == goal_id
     ).delete(synchronize_session=False)
     db.delete(goal)
     db.commit()
+
+
+def accept_goal(db: Session, user: dict, goal_id: str) -> Goal:
+    goal = get_goal_or_404(db, goal_id)
+    if goal.employee_id != user["user_id"]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Só o dono da meta pode aceitá-la.")
+    if goal.status == "cancelled":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Meta cancelada não pode ser aceita.")
+    if goal.accepted_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Esta meta já foi aceita.")
+    now = datetime.utcnow()
+    goal.accepted_at = now
+    db.add(GoalAcceptance(
+        goal_id=goal.id, employee_id=goal.employee_id, title=goal.title,
+        target_value=goal.target_value, unit=goal.unit, start_date=goal.start_date,
+        due_date=goal.due_date, accepted_at=now,
+    ))
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def acceptances(db: Session, user: dict, goal_id: str) -> list[GoalAcceptance]:
+    history(db, user, goal_id)  # mesma regra de quem pode ver a meta
+    return (
+        db.query(GoalAcceptance)
+        .filter(GoalAcceptance.goal_id == goal_id)
+        .order_by(GoalAcceptance.accepted_at.desc())
+        .all()
+    )
