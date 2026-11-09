@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from assessment_support import AssessmentApiTestCase
 
 from app.modules.goals.models import Goal
@@ -15,10 +17,10 @@ class GoalProgressTestCase(AssessmentApiTestCase):
         with self.session_factory() as db:
             db.get(Employee, "dev").manager_id = "gestora"
             db.add_all([
-                Goal(id="g-dev", employee_id="dev", title="Entregas", target_value=10, current_value=2),
-                Goal(id="g-fim", employee_id="dev", title="Antiga", target_value=1, current_value=1,
+                Goal(accepted_at=datetime(2026, 1, 1), id="g-dev", employee_id="dev", title="Entregas", target_value=10, current_value=2),
+                Goal(accepted_at=datetime(2026, 1, 1), id="g-fim", employee_id="dev", title="Antiga", target_value=1, current_value=1,
                      status="cancelled"),
-                Goal(id="g-gestora", employee_id="gestora", title="Equipe", target_value=5),
+                Goal(accepted_at=datetime(2026, 1, 1), id="g-gestora", employee_id="gestora", title="Equipe", target_value=5),
             ])
             db.commit()
 
@@ -109,7 +111,7 @@ class TestProgressReview(GoalProgressTestCase):
 
         self.login("hr-1", "admin")
         with self.session_factory() as db:
-            db.add(Goal(id="g-hr", employee_id="hr-1", title="Minha", target_value=3))
+            db.add(Goal(accepted_at=datetime(2026, 1, 1), id="g-hr", employee_id="hr-1", title="Minha", target_value=3))
             db.commit()
         own = self.ask("g-hr", value=3).json()["id"]
         self.assertEqual(self.decide(own, "approve").status_code, 403)

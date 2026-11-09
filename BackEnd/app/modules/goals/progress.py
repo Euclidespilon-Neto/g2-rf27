@@ -102,6 +102,10 @@ def create_request(
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Meta cancelada não recebe progresso."
         )
+    if goal.accepted_at is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Aceite a meta antes de informar o progresso."
+        )
     pending = latest_request(db, goal_id)
     if pending is not None and pending.status == "pending":
         raise HTTPException(
@@ -180,10 +184,15 @@ def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
             "O prazo final não pode ser anterior à data inicial.",
         )
 
+    # Mudar o que foi combinado reabre o aceite; a trilha guarda o anterior.
+    agreed = ("title", "target_value", "unit", "start_date", "due_date")
+    before = {field: getattr(goal, field) for field in agreed}
     for field in ("title", "description", "target_value", "unit", "start_date", "due_date"):
         if field in changes:
             value = changes[field]
             setattr(goal, field, value.strip() if isinstance(value, str) else value)
+    if any(getattr(goal, field) != before[field] for field in agreed):
+        goal.accepted_at = None
     if "status" in changes and changes["status"]:
         goal.status = changes["status"]
     settle_status(goal)

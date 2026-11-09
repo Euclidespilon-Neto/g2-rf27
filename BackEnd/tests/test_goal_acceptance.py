@@ -50,3 +50,44 @@ class TestAcceptGoal(GoalAcceptanceTestCase):
         self.login("dev")
         self.assertEqual(self.accept("g-cancel").status_code, 409)
         self.assertEqual(self.accept("nao-existe").status_code, 404)
+
+
+class TestAcceptanceRules(GoalAcceptanceTestCase):
+    def p2(self):
+        return self.client.get("/api/v1/performance/p2/dev").json()
+
+    def test_goal_only_counts_after_acceptance(self):
+        self.assertIsNone(self.p2()["percentage"])
+        self.assertEqual(self.client.get("/api/v1/performance/nine-box/dev").json()["missing"][0], "okr")
+
+        self.login("dev")
+        self.accept()
+        self.login("hr-1", "admin")
+
+        self.assertEqual(self.p2()["percentage"], 40.0)
+
+    def test_progress_needs_acceptance(self):
+        self.login("dev")
+        ask = lambda: self.client.post(f"{GOALS}/g1/progress-requests", json={"requested_value": 6})
+
+        refused = ask()
+        self.assertEqual(refused.status_code, 409)
+        self.assertIn("Aceite a meta", refused.json()["detail"])
+        self.accept()
+        self.assertEqual(ask().status_code, 201)
+
+    def test_changing_what_was_agreed_reopens_acceptance(self):
+        self.login("dev")
+        self.accept()
+        self.login("hr-1", "admin")
+
+        self.client.patch(f"{GOALS}/g1", json={"description": "Só a descrição"})
+        with self.session_factory() as db:
+            self.assertIsNotNone(db.get(Goal, "g1").accepted_at)
+
+        reopened = self.client.patch(f"{GOALS}/g1", json={"target_value": 12}).json()
+        self.assertIsNone(reopened["accepted_at"])
+        self.login("dev")
+        self.assertEqual(self.accept().status_code, 200)
+        history = self.client.get(f"{GOALS}/g1/acceptances").json()
+        self.assertEqual([item["target_value"] for item in history], [12, 10])

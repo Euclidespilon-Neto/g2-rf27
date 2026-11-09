@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from assessment_support import AssessmentApiTestCase
 
 from app.modules.goals.models import Goal, GoalProgressRequest
@@ -10,7 +12,7 @@ class GoalEditTestCase(AssessmentApiTestCase):
         super().setUp()
         self.add_employees("hr-1", "dev")
         with self.session_factory() as db:
-            db.add(Goal(id="g1", employee_id="dev", title="Entregas", target_value=10, current_value=8,
+            db.add(Goal(accepted_at=datetime(2026, 1, 1), id="g1", employee_id="dev", title="Entregas", target_value=10, current_value=8,
                         unit="entregas"))
             db.commit()
 

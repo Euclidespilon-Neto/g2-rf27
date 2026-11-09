@@ -1,5 +1,5 @@
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from assessment_support import AssessmentApiTestCase
 
@@ -50,6 +50,7 @@ class TestNineBoxApi(AssessmentApiTestCase):
         with self.session_factory() as db:
             db.add(
                 Goal(
+                    accepted_at=datetime(2026, 1, 1),
                     employee_id="employee-1",
                     title="Meta",
                     target_value=target_value,

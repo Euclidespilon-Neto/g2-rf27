@@ -36,7 +36,7 @@ NINE_BOX_QUADRANTS = {
 def calculate_p2(db: Session, employee_id: str) -> dict:
     """
     Calcula o P2 (Entregas Técnicas) com base nas metas
-    não canceladas de um colaborador.
+    aceitas e não canceladas de um colaborador.
 
     Cada meta conta no máximo 100%, para a superentrega em uma meta
     não compensar outra nem mascarar o pilar comportamental.
@@ -49,6 +49,8 @@ def calculate_p2(db: Session, employee_id: str) -> dict:
         .filter(
             Goal.employee_id == employee_id,
             Goal.status != "cancelled",
+            # Aceite digital: meta sem aceite do colaborador ainda não vale.
+            Goal.accepted_at.isnot(None),
         )
         .all()
     )
