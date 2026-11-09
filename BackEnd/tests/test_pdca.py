@@ -56,3 +56,22 @@ class TestManagerPlan(PdcaTestCase):
         self.assertEqual(self.plan(objectives=["x" * 201]).status_code, 422)
         self.assertEqual(self.plan(objectives=["ok"] * 11).status_code, 422)
         self.assertEqual(self.plan(current_stage="talvez").status_code, 422)
+
+
+class TestEmployeeMarksDone(PdcaTestCase):
+    def test_owner_only_marks_actions_as_done(self):
+        self.login("gestora")
+        self.plan()
+        self.login("dev")
+
+        done = self.plan(development_actions=[
+            {"competency": "Comunicação", "action": "Conduzir a daily por um mês", "deadline": "2026-12-15",
+             "completed": True},
+            {"competency": "Entrega", "action": "Quebrar tarefas em partes menores"},
+        ])
+        self.assertEqual(done.status_code, 200, done.text)
+        self.assertTrue(done.json()["pdca"]["development_actions"][0]["completed"])
+
+        self.assertEqual(self.plan(current_stage="act").status_code, 403)
+        self.assertEqual(self.plan(objectives=["Outro objetivo"]).status_code, 403)
+        self.assertEqual(self.plan(development_actions=[]).status_code, 403)
