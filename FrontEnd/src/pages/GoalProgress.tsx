@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { getGoalHistory, requestProgress, type Goal, type ProgressRequest } from "../api/goals";
+import { acceptGoal, getGoalHistory, requestProgress, type Goal, type ProgressRequest } from "../api/goals";
 import { PROGRESS_STATUS_LABELS, errorText, formatDateTime, formatValue } from "./goalFormat";
 
 interface GoalProgressProps {
   goal: Goal;
   isOwner: boolean;
   onRequested: () => void;
+  onAccepted?: () => void;
 }
 
 /** Pedido aguardando ou recusado, formulário do dono e histórico da meta. */
-export function GoalProgress({ goal, isOwner, onRequested }: GoalProgressProps) {
+export function GoalProgress({ goal, isOwner, onRequested, onAccepted }: GoalProgressProps) {
   const latest = goal.latest_request ?? null;
   const pending = latest?.status === "pending";
   const [formOpen, setFormOpen] = useState(false);
@@ -20,7 +21,24 @@ export function GoalProgress({ goal, isOwner, onRequested }: GoalProgressProps) 
   const [history, setHistory] = useState<ProgressRequest[] | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const canAsk = isOwner && goal.status !== "cancelled" && !pending;
+  const accepted = Boolean(goal.accepted_at);
+  const canAsk = isOwner && accepted && goal.status !== "cancelled" && !pending;
+
+  async function accept() {
+    const agreement = `Aceitar a meta "${goal.title}"? Alvo: ${formatValue(goal.target_value, goal.unit)}`
+      + `${goal.due_date ? `, prazo ${formatDateTime(`${goal.due_date}T12:00:00`)}` : ""}. O aceite fica registrado.`;
+    if (!window.confirm(agreement)) return;
+    setSending(true);
+    setError("");
+    try {
+      await acceptGoal(goal.id);
+      onAccepted?.();
+    } catch (err) {
+      setError(errorText(err, "Não foi possível aceitar a meta."));
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -53,6 +71,21 @@ export function GoalProgress({ goal, isOwner, onRequested }: GoalProgressProps) 
 
   return (
     <div className="goal-progress">
+      {!accepted && goal.status !== "cancelled" && (
+        <div className="goal-progress__notice goal-progress__notice--accept">
+          {isOwner ? (
+            <>
+              <span>Aguardando seu aceite. A meta só vale e recebe progresso depois que você aceitar.</span>
+              <button type="button" disabled={sending} onClick={() => void accept()}>Aceitar meta</button>
+            </>
+          ) : (
+            <span>Aguardando aceite do colaborador. Ainda não conta no 9-Box.</span>
+          )}
+        </div>
+      )}
+      {accepted && goal.accepted_at && (
+        <small className="goal-progress__accepted">Meta aceita em {formatDateTime(goal.accepted_at)}.</small>
+      )}
       {pending && latest && (
         <p className="goal-progress__notice goal-progress__notice--pending" role="status">
           Aguardando aprovação do gestor: {formatValue(latest.requested_value, goal.unit)}

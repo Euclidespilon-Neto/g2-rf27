@@ -353,7 +353,8 @@ export function GoalsPage() {
                   </footer>
 
                   <GoalProgress goal={goal} isOwner={goal.employee_id === myId}
-                    onRequested={() => reviewed("Progresso enviado para a aprovação do gestor.")} />
+                    onRequested={() => reviewed("Progresso enviado para a aprovação do gestor.")}
+                    onAccepted={() => reviewed(`Meta "${goal.title}" aceita.`)} />
 
                   <GoalEditor key={`${goal.id}-${goal.status}-${goal.target_value}`} goal={goal}
                     canUpdate={canUpdate} canDelete={canDelete} onChanged={reviewed} />
