@@ -1,6 +1,23 @@
 import { apiRequest } from "./client";
 
-export type ProcedureStatus = "published" | "draft";
+// Rascunho, aguardando o gestor, aguardando o gerente, publicado ou devolvido.
+export type ProcedureStatus = "draft" | "pending_supervisor" | "pending_manager" | "published" | "rejected";
+
+export const PROCEDURE_STATUS_LABELS: Record<ProcedureStatus, string> = {
+  draft: "Rascunho",
+  pending_supervisor: "Aguardando gestor",
+  pending_manager: "Aguardando gerente",
+  published: "Publicado",
+  rejected: "Devolvido",
+};
+
+export interface ProcedureReview {
+  action: "submitted" | "approved" | "rejected";
+  stage: string;
+  reviewer_name: string | null;
+  comment: string | null;
+  created_at: string;
+}
 
 export interface Procedure {
   id: string;
@@ -13,10 +30,14 @@ export interface Procedure {
   content: string;
   version: number;
   created_by_id: string | null;
+  created_by_name?: string | null;
   updated_by_id: string | null;
   updated_by_name: string | null;
   created_at: string;
   updated_at: string;
+  current_reviewer_name?: string | null;
+  rejection_reason?: string | null;
+  reviews?: ProcedureReview[];
 }
 
 export interface ProcedureInput {
@@ -24,7 +45,6 @@ export interface ProcedureInput {
   summary: string;
   category: string;
   area_id: string | null;
-  status: ProcedureStatus;
   content: string;
 }
 
@@ -56,4 +76,22 @@ export function updateProcedure(id: string, input: ProcedureInput): Promise<Proc
 
 export function deleteProcedure(id: string): Promise<void> {
   return apiRequest<void>(`${PROCEDURES}${id}`, { method: "DELETE" }, auth);
+}
+
+/** Envia ao gestor do autor; sem ninguém acima, já publica. */
+export function submitProcedure(id: string): Promise<Procedure> {
+  return apiRequest<Procedure>(`${PROCEDURES}${id}/submit`, { method: "POST" }, auth);
+}
+
+export function approveProcedure(id: string): Promise<Procedure> {
+  return apiRequest<Procedure>(`${PROCEDURES}${id}/approve`, { method: "POST", body: JSON.stringify({}) }, auth);
+}
+
+export function rejectProcedure(id: string, comment: string): Promise<Procedure> {
+  return apiRequest<Procedure>(`${PROCEDURES}${id}/reject`, { method: "POST", body: JSON.stringify({ comment }) }, auth);
+}
+
+/** Procedimentos que esperam a aprovação de quem está logado. */
+export function listAwaitingMyReview(): Promise<Procedure[]> {
+  return apiRequest<Procedure[]>(`${PROCEDURES}approvals`, {}, auth);
 }

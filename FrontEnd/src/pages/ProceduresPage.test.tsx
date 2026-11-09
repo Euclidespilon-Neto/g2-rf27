@@ -3,10 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
+import { getOrgChart } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import {
   createProcedure,
+  listAwaitingMyReview,
   listProcedures,
+  submitProcedure,
   updateProcedure,
   type Procedure,
 } from "../api/procedures";
@@ -15,10 +18,16 @@ import { ProceduresPage } from "./ProceduresPage";
 vi.mock("../api/areas", () => ({ listAreas: vi.fn() }));
 vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
-vi.mock("../api/procedures", () => ({
+vi.mock("../api/people", () => ({ getOrgChart: vi.fn() }));
+vi.mock("../api/procedures", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/procedures")>()),
+  approveProcedure: vi.fn(),
   createProcedure: vi.fn(),
   deleteProcedure: vi.fn(),
+  listAwaitingMyReview: vi.fn(),
   listProcedures: vi.fn(),
+  rejectProcedure: vi.fn(),
+  submitProcedure: vi.fn(),
   updateProcedure: vi.fn(),
 }));
 
@@ -42,6 +51,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listProcedures).mockResolvedValue([chamado, backup]);
   vi.mocked(listAreas).mockResolvedValue([tech]);
+  vi.mocked(listAwaitingMyReview).mockResolvedValue([]);
+  vi.mocked(getOrgChart).mockResolvedValue([
+    { id: "u1", full_name: "Ana Souza", email: "ana@example.com", position: null, area_id: "t1", area_name: "Tecnologia", manager_id: "g1" },
+  ]);
   vi.mocked(getMyPermissions).mockResolvedValue(["procedures.create", "procedures.update"]);
   vi.mocked(getCurrentUser).mockResolvedValue({ message: "ok", user: { user_id: "u1", email: "ana@example.com", role: "employee", sub: "ana@example.com" } });
 });
@@ -79,10 +92,11 @@ describe("ProceduresPage", () => {
     const preview = screen.getByRole("region", { name: "Pré-visualização" });
     expect(within(preview).getByText("Pedir").tagName).toBe("STRONG");
 
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(screen.getByLabelText("Área")).toHaveValue("Tecnologia");
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
 
     expect(createProcedure).toHaveBeenCalledWith({
-      title: "Férias", summary: "", category: "", area_id: null, status: "published", content: "**Pedir** ao gestor",
+      title: "Férias", summary: "", category: "", area_id: "t1", content: "**Pedir** ao gestor",
     });
     expect(await screen.findByRole("article", { name: "Férias" })).toBeInTheDocument();
   });
@@ -109,7 +123,7 @@ describe("ProceduresPage", () => {
     const editor = screen.getByLabelText("Conteúdo");
     await user.clear(editor);
     await user.type(editor, "Novo texto");
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
 
     expect(updateProcedure).toHaveBeenCalledWith("p1", expect.objectContaining({ content: "Novo texto" }));
     const reader = await screen.findByRole("article", { name: "Abertura de chamado" });
@@ -130,5 +144,53 @@ describe("ProceduresPage", () => {
     expect(within(list).queryByText("Abertura de chamado")).not.toBeInTheDocument();
     expect(within(list).getByText("Backup noturno")).toBeInTheDocument();
     expect(within(list).getByText("Rascunho")).toBeInTheDocument();
+  });
+
+  it("envia para aprovação e mostra quem precisa aprovar", async () => {
+    const created = { ...backup, id: "p3", title: "Deploy", status: "draft" as const };
+    vi.mocked(createProcedure).mockResolvedValue(created);
+    vi.mocked(submitProcedure).mockResolvedValue({ ...created, status: "pending_supervisor", current_reviewer_name: "Carla Gestora" });
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.click(await screen.findByRole("button", { name: /Novo procedimento/ }));
+    await user.type(screen.getByLabelText("Título"), "Deploy");
+    await user.type(screen.getByLabelText("Conteúdo"), "Rodar a pipeline");
+    await user.click(screen.getByRole("button", { name: "Enviar para aprovação" }));
+
+    expect(submitProcedure).toHaveBeenCalledWith("p3");
+    expect(await screen.findByText('"Deploy" enviado. Aguardando gestor: Carla Gestora.')).toBeInTheDocument();
+    const reader = screen.getByRole("article", { name: "Deploy" });
+    expect(within(reader).getByText("Aguardando gestor")).toBeInTheDocument();
+  });
+
+  it("devolvido mostra o motivo e o autor envia de novo; quem não é autor não edita", async () => {
+    const rejected = {
+      ...backup, status: "rejected" as const, rejection_reason: "Falta o rollback",
+      reviews: [{ action: "rejected" as const, stage: "pending_supervisor", reviewer_name: "Carla", comment: "Falta o rollback", created_at: "2026-11-09T10:00:00" }],
+    };
+    vi.mocked(listProcedures).mockResolvedValue([rejected, { ...chamado, created_by_id: "outro" }]);
+    vi.mocked(submitProcedure).mockResolvedValue({ ...rejected, status: "pending_supervisor", current_reviewer_name: "Carla" });
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    expect((await screen.findByText("Devolvido:")).closest("p")).toHaveTextContent("Devolvido: Falta o rollback");
+    await user.click(screen.getByRole("button", { name: "Enviar de novo" }));
+    expect(submitProcedure).toHaveBeenCalledWith("p2");
+
+    await user.click(screen.getByRole("button", { name: /Abertura de chamado/ }));
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("o RH escolhe qualquer área, inclusive Geral", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["procedures.view", "procedures.create", "procedures.update"]);
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.click(await screen.findByRole("button", { name: /Novo procedimento/ }));
+
+    const area = screen.getByLabelText("Área");
+    expect(within(area).getByRole("option", { name: "Geral (toda a organização)" })).toBeInTheDocument();
+    expect(within(area).getByRole("option", { name: "Tecnologia" })).toBeInTheDocument();
   });
 });
