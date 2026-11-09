@@ -46,6 +46,11 @@ MODULES = (
         "update": "Editar procedimentos",
         "delete": "Excluir procedimentos de qualquer pessoa",
     }),
+    PermissionModule("procedure_categories", "Categorias de procedimentos", {
+        "create": "Cadastrar categorias de procedimentos",
+        "update": "Renomear categorias de procedimentos",
+        "delete": "Excluir categorias de procedimentos",
+    }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
         "create": "Cadastrar metas",

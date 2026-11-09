@@ -9,13 +9,27 @@ from app.modules.people.models import Employee
 from app.shared.db import Base
 
 
+class ProcedureCategory(Base):
+    """Categorias cadastradas pelo RH; quem escreve só escolhe na lista."""
+
+    __tablename__ = "procedure_categories"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String(80), unique=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class Procedure(Base):
     __tablename__ = "procedures"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     title = Column(String(180), nullable=False)
     summary = Column(String(300), nullable=True)
+    # Texto antigo; desde o cadastro de categorias, vale category_id.
     category = Column(String(80), nullable=True)
+    category_id = Column(
+        String, ForeignKey("procedure_categories.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     # Sem área: vale para a organização inteira.
     area_id = Column(
         String, ForeignKey("areas.id", ondelete="SET NULL"), nullable=True, index=True
