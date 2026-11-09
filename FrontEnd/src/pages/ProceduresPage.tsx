@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listAreas, type Area } from "../api/areas";
 import { ApiError } from "../api/client";
 import { getOrgChart, type OrgNode } from "../api/people";
+import { listProcedureCategories, type ProcedureCategory } from "../api/procedureCategories";
 import { getMyPermissions } from "../api/permissions";
 import {
   PROCEDURE_STATUS_LABELS,
@@ -29,8 +30,7 @@ type Draft = ProcedureInput & { id?: string };
 type View = "write" | "preview" | "split";
 type Edit = (value: string, start: number, end: number) => { value: string; start: number; end: number };
 
-const CATEGORIES = ["Onboarding", "Operações", "Cultura", "RH", "TI"];
-const EMPTY_DRAFT: Draft = { title: "", summary: "", category: "", area_id: null, content: "" };
+const EMPTY_DRAFT: Draft = { title: "", summary: "", category_id: null, area_id: null, content: "" };
 const REVIEW_LABELS = { submitted: "Enviado para aprovação", approved: "Aprovado", rejected: "Devolvido" } as const;
 const VIEWS: { id: View; label: string }[] = [
   { id: "write", label: "Escrever" },
@@ -96,7 +96,7 @@ function toDraft(procedure: Procedure): Draft {
     id: procedure.id,
     title: procedure.title,
     summary: procedure.summary ?? "",
-    category: procedure.category ?? "",
+    category_id: procedure.category_id ?? null,
     area_id: procedure.area_id,
     content: procedure.content,
   };
@@ -121,7 +121,8 @@ export function ProceduresPage() {
   const [procedures, setProcedures] = useState<Procedure[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [mine, setMine] = useState<Set<string>>(new Set());
-  const [filters, setFilters] = useState<ProcedureFilters>({ q: "", area_id: "", status: "" });
+  const [filters, setFilters] = useState<ProcedureFilters>({ q: "", area_id: "", category_id: "", status: "" });
+  const [categories, setCategories] = useState<ProcedureCategory[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
   const [people, setPeople] = useState<OrgNode[]>([]);
   const [awaitingIds, setAwaitingIds] = useState<Set<string>>(new Set());
@@ -180,6 +181,14 @@ export function ProceduresPage() {
       });
     return () => { active = false; };
   }, [filters, statusFilter, reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    listProcedureCategories()
+      .then((items) => { if (active) setCategories(items); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   function applyEdit(edit: Edit) {
     const textarea = editorRef.current;
@@ -289,6 +298,11 @@ export function ProceduresPage() {
               <option value="">Todas as áreas</option>
               {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
             </select>
+            <select aria-label="Filtrar por categoria" value={filters.category_id ?? ""}
+              onChange={(event) => setFilters({ ...filters, category_id: event.target.value })}>
+              <option value="">Todas as categorias</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
             <select aria-label="Filtrar por status" value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="">Todos</option>
@@ -341,11 +355,11 @@ export function ProceduresPage() {
               </label>
               <label>
                 Categoria
-                <input list="procedure-categories" value={draft.category} maxLength={80}
-                  onChange={(event) => setDraft({ ...draft, category: event.target.value })} />
-                <datalist id="procedure-categories">
-                  {CATEGORIES.map((category) => <option key={category} value={category} />)}
-                </datalist>
+                <select value={draft.category_id ?? ""}
+                  onChange={(event) => setDraft({ ...draft, category_id: event.target.value || null })}>
+                  <option value="">Sem categoria</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
               </label>
               <label>
                 Área
