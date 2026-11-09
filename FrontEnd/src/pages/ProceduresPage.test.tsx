@@ -6,9 +6,11 @@ import { getCurrentUser } from "../api/auth";
 import { getOrgChart } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import {
+  approveProcedure,
   createProcedure,
   listAwaitingMyReview,
   listProcedures,
+  rejectProcedure,
   submitProcedure,
   updateProcedure,
   type Procedure,
@@ -164,6 +166,39 @@ describe("ProceduresPage", () => {
     expect(within(reader).getByText("Aguardando gestor")).toBeInTheDocument();
   });
 
+  it("o aprovador aprova ou devolve com motivo", async () => {
+    const pending = { ...backup, status: "pending_supervisor" as const, created_by_id: "outro", current_reviewer_name: "Ana Souza" };
+    vi.mocked(listProcedures).mockResolvedValue([pending]);
+    vi.mocked(listAwaitingMyReview).mockResolvedValue([pending]);
+    vi.mocked(approveProcedure).mockResolvedValue({ ...pending, status: "pending_manager", current_reviewer_name: "Diretor" });
+    vi.mocked(rejectProcedure).mockResolvedValue({ ...pending, status: "rejected", rejection_reason: "Falta o rollback" });
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    const review = await screen.findByRole("generic", { name: "Sua aprovação" });
+    await user.click(within(review).getByRole("button", { name: "Devolver" }));
+    const confirm = within(review).getByRole("button", { name: "Confirmar devolução" });
+    expect(confirm).toBeDisabled();
+    await user.type(within(review).getByLabelText("Motivo da devolução"), "Falta o rollback");
+    await user.click(confirm);
+    expect(rejectProcedure).toHaveBeenCalledWith("p2", "Falta o rollback");
+    expect(await screen.findByText('"Backup noturno" devolvido ao autor.')).toBeInTheDocument();
+  });
+
+  it("o aprovador aprova e o procedimento segue para o gerente", async () => {
+    const pending = { ...backup, status: "pending_supervisor" as const, created_by_id: "outro" };
+    vi.mocked(listProcedures).mockResolvedValue([pending]);
+    vi.mocked(listAwaitingMyReview).mockResolvedValue([pending]);
+    vi.mocked(approveProcedure).mockResolvedValue({ ...pending, status: "pending_manager", current_reviewer_name: "Diretor" });
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Aprovar" }));
+
+    expect(approveProcedure).toHaveBeenCalledWith("p2");
+    expect(await screen.findByText('"Backup noturno" enviado. Aguardando gerente: Diretor.')).toBeInTheDocument();
+  });
+
   it("devolvido mostra o motivo e o autor envia de novo; quem não é autor não edita", async () => {
     const rejected = {
       ...backup, status: "rejected" as const, rejection_reason: "Falta o rollback",
@@ -175,6 +210,7 @@ describe("ProceduresPage", () => {
     render(<ProceduresPage />);
 
     expect((await screen.findByText("Devolvido:")).closest("p")).toHaveTextContent("Devolvido: Falta o rollback");
+    expect(screen.getByRole("region", { name: "Histórico de aprovação" })).toHaveTextContent("Devolvido por Carla");
     await user.click(screen.getByRole("button", { name: "Enviar de novo" }));
     expect(submitProcedure).toHaveBeenCalledWith("p2");
 

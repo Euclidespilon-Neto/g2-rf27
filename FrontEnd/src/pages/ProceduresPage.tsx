@@ -5,9 +5,12 @@ import { getOrgChart, type OrgNode } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import {
   PROCEDURE_STATUS_LABELS,
+  approveProcedure,
   createProcedure,
   deleteProcedure,
+  listAwaitingMyReview,
   listProcedures,
+  rejectProcedure,
   submitProcedure,
   updateProcedure,
   type Procedure,
@@ -20,6 +23,7 @@ import { useCurrentUser } from "../hooks/useCurrentUser";
 import "./ProceduresPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
+// "awaiting_me" mostra o que espera a minha aprovação.
 type StatusFilter = ProcedureFilters["status"] | "awaiting_me";
 type Draft = ProcedureInput & { id?: string };
 type View = "write" | "preview" | "split";
@@ -27,7 +31,7 @@ type Edit = (value: string, start: number, end: number) => { value: string; star
 
 const CATEGORIES = ["Onboarding", "Operações", "Cultura", "RH", "TI"];
 const EMPTY_DRAFT: Draft = { title: "", summary: "", category: "", area_id: null, content: "" };
-
+const REVIEW_LABELS = { submitted: "Enviado para aprovação", approved: "Aprovado", rejected: "Devolvido" } as const;
 const VIEWS: { id: View; label: string }[] = [
   { id: "write", label: "Escrever" },
   { id: "preview", label: "Pré-visualizar" },
@@ -120,8 +124,10 @@ export function ProceduresPage() {
   const [filters, setFilters] = useState<ProcedureFilters>({ q: "", area_id: "", status: "" });
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
   const [people, setPeople] = useState<OrgNode[]>([]);
+  const [awaitingIds, setAwaitingIds] = useState<Set<string>>(new Set());
   const [reloadKey, setReloadKey] = useState(0);
-
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [view, setView] = useState<View>("split");
@@ -155,10 +161,15 @@ export function ProceduresPage() {
 
   useEffect(() => {
     let active = true;
-    listProcedures({ ...filters, status: statusFilter === "awaiting_me" ? "" : statusFilter })
-      .then((items) => {
+    const status = statusFilter === "awaiting_me" ? "" : statusFilter;
+    Promise.all([
+      statusFilter === "awaiting_me" ? listAwaitingMyReview() : listProcedures({ ...filters, status }),
+      listAwaitingMyReview(),
+    ])
+      .then(([items, awaiting]) => {
         if (!active) return;
         setProcedures(items);
+        setAwaitingIds(new Set(awaiting.map((item) => item.id)));
         setLoadError("");
       })
       .catch((error: unknown) => {
@@ -223,6 +234,8 @@ export function ProceduresPage() {
     try {
       const saved = await action();
       replace(saved);
+      setRejecting(false);
+      setReason("");
       setReloadKey((value) => value + 1);
       setNotice({ type: "success", text: message(saved) });
     } catch (error) {
@@ -279,6 +292,7 @@ export function ProceduresPage() {
             <select aria-label="Filtrar por status" value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="">Todos</option>
+              <option value="awaiting_me">Aguardando minha aprovação{awaitingIds.size ? ` (${awaitingIds.size})` : ""}</option>
               {(Object.keys(PROCEDURE_STATUS_LABELS) as Procedure["status"][]).map((status) => (
                 <option key={status} value={status}>{PROCEDURE_STATUS_LABELS[status]}</option>
               ))}
@@ -463,13 +477,58 @@ export function ProceduresPage() {
                 </button>
               </div>
             )}
+            {awaitingIds.has(selected.id) && (
+              <div className="procedures-flow procedures-flow--review" aria-label="Sua aprovação">
+                <strong>Este procedimento espera a sua aprovação.</strong>
+                {rejecting ? (
+                  <>
+                    <label>
+                      Motivo da devolução
+                      <textarea value={reason} rows={2} maxLength={500} onChange={(event) => setReason(event.target.value)} />
+                    </label>
+                    <div className="procedures-flow__actions">
+                      <button type="button" className="procedures-reader__danger" disabled={reason.trim().length < 3}
+                        onClick={() => void run(() => rejectProcedure(selected.id, reason.trim()), (saved) => `"${saved.title}" devolvido ao autor.`)}>
+                        Confirmar devolução
+                      </button>
+                      <button type="button" className="procedures-page__secondary" onClick={() => setRejecting(false)}>Voltar</button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="procedures-flow__actions">
+                    <button type="button" className="procedures-page__primary"
+                      onClick={() => void run(() => approveProcedure(selected.id), statusMessage)}>
+                      Aprovar
+                    </button>
+                    <button type="button" className="procedures-page__secondary" onClick={() => setRejecting(true)}>Devolver</button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <ProcedureMarkdown source={selected.content} />
+
+            {selected.reviews && selected.reviews.length > 0 && (
+              <section className="procedures-history" aria-label="Histórico de aprovação">
+                <h3>Histórico</h3>
+                <ol>
+                  {selected.reviews.map((review, index) => (
+                    <li key={index}>
+                      <strong>{REVIEW_LABELS[review.action]}</strong> por {review.reviewer_name ?? "—"}
+                      {" "}em {new Date(review.created_at).toLocaleDateString("pt-BR")}
+                      {review.comment && <span>: “{review.comment}”</span>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           </article>
         ) : (
           !loading && (
             <section className="procedures-panel procedures-page__placeholder">
               <Icon name="file-text" size={32} />
-              <p>{canCreate ? "Crie o primeiro procedimento da sua área." : "Ainda não há procedimentos para consultar."}</p>
+              <p>{statusFilter === "awaiting_me" ? "Nada esperando a sua aprovação."
+                : canCreate ? "Crie o primeiro procedimento da sua área." : "Ainda não há procedimentos para consultar."}</p>
             </section>
           )
         )}
