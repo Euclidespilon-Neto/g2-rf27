@@ -66,3 +66,23 @@ class TestEditEmployee(PeopleEditTestCase):
         self.login("ana")
 
         self.assertEqual(self.client.patch(f"{PEOPLE}/ana", json={"position": "CEO"}).status_code, 403)
+
+
+class TestDeactivateEmployee(PeopleEditTestCase):
+    def test_deactivates_and_reactivates(self):
+        response = self.client.post(f"{PEOPLE}/ana/deactivate")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertFalse(response.json()["is_active"])
+        chart = [node["id"] for node in self.client.get(f"{PEOPLE}/org-chart").json()]
+        self.assertNotIn("ana", chart)
+        nine_box = [item["employee_id"] for item in self.client.get("/api/v1/performance/nine-box").json()]
+        self.assertNotIn("ana", nine_box)
+
+        self.assertTrue(self.client.post(f"{PEOPLE}/ana/activate").json()["is_active"])
+
+    def test_cannot_deactivate_self_and_needs_permission(self):
+        self.assertEqual(self.client.post(f"{PEOPLE}/hr-1/deactivate").status_code, 409)
+
+        self.login("ana")
+        self.assertEqual(self.client.post(f"{PEOPLE}/bruno/deactivate").status_code, 403)

@@ -167,3 +167,32 @@ async def update_employee(
     db.commit()
     db.refresh(employee)
     return employee
+
+
+def set_active(db: Session, user: dict, employee_id: str, active: bool) -> Employee:
+    employee = get_employee_or_404(db, employee_id)
+    if not active and employee_id == user["user_id"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Você não pode desativar a si mesmo.")
+    employee.is_active = active
+    db.commit()
+    db.refresh(employee)
+    return employee
+
+
+@router.post("/{employee_id}/deactivate", response_model=EmployeeDetail)
+async def deactivate_employee(
+    employee_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("employees.delete")),
+):
+    """A pessoa não entra mais e sai do organograma e do 9-Box; os dados ficam."""
+    return set_active(db, current_user, employee_id, False)
+
+
+@router.post("/{employee_id}/activate", response_model=EmployeeDetail)
+async def activate_employee(
+    employee_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("employees.delete")),
+):
+    return set_active(db, current_user, employee_id, True)
