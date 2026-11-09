@@ -52,6 +52,7 @@ class Procedure(Base):
     area = relationship(Area, lazy="joined")
     updated_by = relationship(Employee, foreign_keys=[updated_by_id], lazy="joined")
     created_by = relationship(Employee, foreign_keys=[created_by_id], lazy="joined")
+    category_ref = relationship(ProcedureCategory, lazy="joined")
     reviews = relationship(
         "ProcedureReview",
         cascade="all, delete-orphan",

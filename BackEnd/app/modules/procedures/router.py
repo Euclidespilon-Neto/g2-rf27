@@ -22,12 +22,13 @@ def list_procedures(
     q: str | None = None,
     area_id: str | None = None,
     status_filter: ProcedureStatus | None = Query(None, alias="status"),
+    category_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
     return [
         service.to_response(db, procedure)
-        for procedure in service.list_procedures(db, current_user, q, area_id, status_filter)
+        for procedure in service.list_procedures(db, current_user, q, area_id, status_filter, category_id)
     ]
 
 

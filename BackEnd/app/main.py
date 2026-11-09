@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
-from app.shared.db import engine, Base
+from app.shared.db import SessionLocal, engine, Base
 from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 
 
@@ -58,6 +58,7 @@ from app.modules.documents.models import Document, DocumentChunk
 from app.modules.documents.router import router as documents_router
 from app.modules.procedures.models import Procedure, ProcedureCategory, ProcedureReview
 from app.modules.procedures.categories import router as procedure_categories_router
+from app.modules.procedures.service import backfill_categories as backfill_procedure_categories
 from app.modules.procedures.router import router as procedures_router
 
 
@@ -142,6 +143,8 @@ def initialize_storage():
             "ALTER TABLE procedures ADD COLUMN IF NOT EXISTS category_id VARCHAR "
             "REFERENCES procedure_categories(id) ON DELETE RESTRICT"
         )
+    with SessionLocal() as db:
+        backfill_procedure_categories(db)
     ProcedureReview.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)

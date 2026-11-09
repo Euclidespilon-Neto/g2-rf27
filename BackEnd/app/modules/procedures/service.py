@@ -7,7 +7,7 @@ from app.modules.people.models import Employee
 from app.modules.people.organization import team_ids
 from app.modules.permissions.service import has_permission
 from app.modules.procedures import workflow
-from app.modules.procedures.models import Procedure
+from app.modules.procedures.models import Procedure, ProcedureCategory
 from app.modules.procedures.schemas import (
     ProcedureCreate,
     ProcedureResponse,
@@ -24,7 +24,8 @@ def to_response(db: Session, procedure: Procedure) -> ProcedureResponse:
         id=procedure.id,
         title=procedure.title,
         summary=procedure.summary,
-        category=procedure.category,
+        category=procedure.category_ref.name if procedure.category_ref else None,
+        category_id=procedure.category_id,
         area_id=procedure.area_id,
         area_name=procedure.area.name if procedure.area else None,
         status=procedure.status,
@@ -78,6 +79,7 @@ def list_procedures(
     q: str | None = None,
     area_id: str | None = None,
     status_filter: str | None = None,
+    category_id: str | None = None,
 ) -> list[Procedure]:
     query = visible_query(db, user)
     if q and q.strip():
@@ -86,7 +88,9 @@ def list_procedures(
             or_(
                 Procedure.title.ilike(term),
                 Procedure.summary.ilike(term),
-                Procedure.category.ilike(term),
+                Procedure.category_id.in_(
+                    db.query(ProcedureCategory.id).filter(ProcedureCategory.name.ilike(term))
+                ),
                 Procedure.content.ilike(term),
             )
         )
@@ -94,6 +98,8 @@ def list_procedures(
         query = query.filter(Procedure.area_id == area_id)
     if status_filter:
         query = query.filter(Procedure.status == status_filter)
+    if category_id:
+        query = query.filter(Procedure.category_id == category_id)
     return query.order_by(Procedure.updated_at.desc()).all()
 
 
@@ -107,6 +113,39 @@ def get_visible_or_404(db: Session, user: dict, procedure_id: str) -> Procedure:
 def ensure_area_exists(db: Session, area_id: str | None) -> None:
     if area_id and db.get(Area, area_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Área não encontrada.")
+
+
+def ensure_category_exists(db: Session, category_id: str | None) -> None:
+    if category_id and db.get(ProcedureCategory, category_id) is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Escolha uma categoria cadastrada."
+        )
+
+
+def backfill_categories(db: Session) -> int:
+    """Liga procedimentos com categoria em texto (versão antiga) a categorias
+    cadastradas, criando as que faltarem. Roda no startup e é idempotente."""
+    linked = 0
+    pending = (
+        db.query(Procedure)
+        .filter(Procedure.category_id.is_(None), Procedure.category.isnot(None))
+        .all()
+    )
+    for procedure in pending:
+        name = " ".join(procedure.category.split())
+        if len(name) < 2:
+            continue
+        category = (
+            db.query(ProcedureCategory).filter(ProcedureCategory.name.ilike(name)).first()
+        )
+        if category is None:
+            category = ProcedureCategory(name=name)
+            db.add(category)
+            db.flush()
+        procedure.category_id = category.id
+        linked += 1
+    db.commit()
+    return linked
 
 
 def is_hr(db: Session, user: dict) -> bool:
@@ -135,6 +174,7 @@ def allowed_area(db: Session, user: dict, requested: str | None) -> str | None:
 def create_procedure(db: Session, user: dict, payload: ProcedureCreate) -> Procedure:
     data = payload.model_dump()
     data["area_id"] = allowed_area(db, user, payload.area_id)
+    ensure_category_exists(db, payload.category_id)
     # Todo procedimento nasce como rascunho e só publica depois da aprovação.
     procedure = Procedure(
         **data,
@@ -159,6 +199,7 @@ def update_procedure(
     changes = payload.model_dump(exclude_unset=True)
     if "area_id" in changes:
         changes["area_id"] = allowed_area(db, user, changes["area_id"])
+    ensure_category_exists(db, changes.get("category_id"))
     if "content" in changes and changes["content"] != procedure.content:
         procedure.version += 1
     for field, value in changes.items():
