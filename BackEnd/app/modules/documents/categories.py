@@ -95,7 +95,7 @@ def delete_category(
     if db.query(Document).filter(Document.category_id == category_id).first():
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "Esta categoria tem documentos. Exclua ou reenvie os documentos antes de excluir a categoria.",
+            "Esta categoria tem documentos e não pode ser excluída.",
         )
     db.delete(category)
     db.commit()
