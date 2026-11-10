@@ -41,10 +41,11 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
 - **9-Box:** matriz explicada, com a conta de cada pessoa, restrita pela
   hierarquia (cada um vê a própria equipe; a empresa inteira só com permissão) e
   alerta de incongruência para Estrela com menos de 6 meses de casa.
-- **Documentação por área:** envio de DOCX, TXT ou MD, com embeddings locais e
-  busca semântica no pgvector.
-- **Notificações:** avaliações pendentes, metas para aceitar, progressos para
-  aprovar, prazos e alertas do 9-Box.
+- **Documentação por área:** cada colaborador envia DOCX, TXT ou MD da própria
+  área, com embeddings locais e busca semântica no pgvector. O documento só é
+  publicado depois da aprovação do gestor e do gerente.
+- **Notificações:** avaliações pendentes, metas para aceitar, progressos e
+  documentos para aprovar, prazos e alertas do 9-Box.
 
 ## Arquitetura
 

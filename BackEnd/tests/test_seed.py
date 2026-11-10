@@ -68,7 +68,9 @@ class TestSeed(unittest.TestCase):
             self.assertTrue(all(e.monthly_working_hours == 176 for e in people.values()))
             scored = db.query(Assessment360).filter(Assessment360.score.isnot(None)).count()
             self.assertEqual(scored, summary["completed"])
-            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS) + len(seed.PENDING_DOCUMENTS))
+            statuses = sorted(d.status for d in db.query(Document).filter(Document.status != "published"))
+            self.assertEqual(statuses, ["pending_manager", "pending_supervisor"])
             plans = [a for a in db.query(Assessment360).all() if a.pdca.get("development_actions")]
             self.assertEqual(len(plans), len(seed.DEVELOPMENT_PLANS))
             unaccepted = db.query(Goal).filter(Goal.accepted_at.is_(None)).count()
@@ -86,7 +88,7 @@ class TestSeed(unittest.TestCase):
         self.assertEqual(summary["people"], len(seed.PEOPLE))
         with self.session_factory() as db:
             self.assertEqual(db.query(Employee).count(), len(seed.PEOPLE))
-            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS) + len(seed.PENDING_DOCUMENTS))
 
 
 if __name__ == "__main__":
