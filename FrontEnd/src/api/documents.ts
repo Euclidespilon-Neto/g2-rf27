@@ -75,3 +75,20 @@ export function deleteDocument(id: string): Promise<void> {
 export function downloadDocument(id: string): Promise<Blob> {
   return apiDownload(`${DOCUMENTS}${id}/file`);
 }
+
+/** Documentos que esperam a aprovação de quem está logado. */
+export function listAwaitingMyReview(): Promise<DocumentItem[]> {
+  return apiRequest<DocumentItem[]>(`${DOCUMENTS}approvals`, {}, auth);
+}
+
+export function approveDocument(id: string, comment?: string): Promise<DocumentItem> {
+  return apiRequest<DocumentItem>(
+    `${DOCUMENTS}${id}/approve`, { method: "POST", body: JSON.stringify({ comment: comment || null }) }, auth,
+  );
+}
+
+export function rejectDocument(id: string, comment: string): Promise<DocumentItem> {
+  return apiRequest<DocumentItem>(
+    `${DOCUMENTS}${id}/reject`, { method: "POST", body: JSON.stringify({ comment }) }, auth,
+  );
+}

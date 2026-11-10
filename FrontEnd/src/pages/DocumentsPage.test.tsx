@@ -5,9 +5,12 @@ import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import {
+  approveDocument,
   deleteDocument,
   downloadDocument,
+  listAwaitingMyReview,
   listDocuments,
+  rejectDocument,
   replaceDocumentFile,
   uploadDocument,
   type DocumentItem,
@@ -20,9 +23,12 @@ vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/documents", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/documents")>()),
+  approveDocument: vi.fn(),
   deleteDocument: vi.fn(),
   downloadDocument: vi.fn(),
+  listAwaitingMyReview: vi.fn(),
   listDocuments: vi.fn(),
+  rejectDocument: vi.fn(),
   replaceDocumentFile: vi.fn(),
   uploadDocument: vi.fn(),
 }));
@@ -45,6 +51,7 @@ const reembolso: DocumentItem = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listDocuments).mockResolvedValue([manual, reembolso]);
+  vi.mocked(listAwaitingMyReview).mockResolvedValue([]);
   vi.mocked(listAreas).mockResolvedValue([financeiro, pessoas]);
   vi.mocked(getMyPermissions).mockResolvedValue(["documents.view", "documents.create", "documents.delete"]);
   vi.mocked(getCurrentUser).mockResolvedValue({ message: "", user: { user_id: "hr-1", email: "", role: "hr", sub: "" } });
@@ -187,5 +194,54 @@ describe("DocumentsPage", () => {
 
     expect(await screen.findByRole("link", { name: "Ir para Áreas" })).toHaveAttribute("href", "/areas");
     expect(screen.getByText("Nenhum documento enviado ainda.")).toBeInTheDocument();
+  });
+
+  describe("aprovação", () => {
+    const pending: DocumentItem = {
+      ...manual, id: "d5", name: "Deploy", uploaded_by_id: "pedro", uploaded_by_name: "Pedro Alves",
+      status: "pending_supervisor", current_reviewer_name: "Juliana Rocha",
+      reviews: [{ action: "submitted", stage: "pending_supervisor", comment: null, reviewer_name: "Pedro Alves", created_at: "2026-11-10T09:00:00" }],
+    };
+
+    beforeEach(() => {
+      vi.mocked(getMyPermissions).mockResolvedValue(["assessments.answer"]);
+      vi.mocked(getCurrentUser).mockResolvedValue({ message: "", user: { user_id: "juliana", email: "", role: "employee", sub: "" } });
+      vi.mocked(listDocuments).mockResolvedValue([manual, pending]);
+      vi.mocked(listAwaitingMyReview).mockResolvedValue([pending]);
+    });
+
+    it("gestora filtra o que aguarda a aprovação dela e aprova", async () => {
+      vi.mocked(approveDocument).mockResolvedValue({ ...pending, status: "pending_manager", current_reviewer_name: "Marcos Teixeira" });
+      render(<DocumentsPage />);
+
+      await userEvent.click(await screen.findByLabelText("Aguardando minha aprovação (1)"));
+      expect(screen.queryByRole("row", { name: /Manual de férias/ })).not.toBeInTheDocument();
+      const row = screen.getByRole("row", { name: /Deploy/ });
+      expect(within(row).getByText("Histórico", { selector: "summary" })).toBeInTheDocument();
+      expect(row).toHaveTextContent("Enviado por Pedro Alves");
+
+      await userEvent.click(within(row).getByRole("button", { name: "Aprovar Deploy" }));
+
+      expect(approveDocument).toHaveBeenCalledWith("d5");
+      expect(await screen.findByText('"Deploy" aprovado e enviado para Marcos Teixeira.')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Aguardando minha aprovação/)).not.toBeInTheDocument();
+    });
+
+    it("devolver exige o motivo", async () => {
+      vi.mocked(rejectDocument).mockResolvedValue({ ...pending, status: "rejected", rejection_reason: "Faltou o rollback" });
+      render(<DocumentsPage />);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Devolver Deploy" }));
+      const form = screen.getByRole("form", { name: "Devolver Deploy" });
+      const confirm = within(form).getByRole("button", { name: "Confirmar devolução" });
+      expect(confirm).toBeDisabled();
+
+      await userEvent.type(within(form).getByLabelText(/Motivo da devolução/), "Faltou o rollback");
+      await userEvent.click(confirm);
+
+      expect(rejectDocument).toHaveBeenCalledWith("d5", "Faltou o rollback");
+      expect(await screen.findByText('"Deploy" devolvido para Pedro Alves.')).toBeInTheDocument();
+      expect(screen.queryByRole("form", { name: "Devolver Deploy" })).not.toBeInTheDocument();
+    });
   });
 });

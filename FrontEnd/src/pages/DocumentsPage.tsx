@@ -6,14 +6,18 @@ import {
   ACCEPTED_EXTENSIONS,
   DOCUMENT_STATUS_LABELS,
   MAX_FILE_BYTES,
+  approveDocument,
   deleteDocument,
   downloadDocument,
+  listAwaitingMyReview,
   listDocuments,
+  rejectDocument,
   replaceDocumentFile,
   uploadDocument,
   type DocumentItem,
 } from "../api/documents";
 import { getMyPermissions } from "../api/permissions";
+import { DocumentHistory } from "./DocumentHistory";
 import "./DocumentsPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
@@ -46,6 +50,12 @@ function sentMessage(item: DocumentItem) {
   return `"${item.name}" enviado para aprovação de ${item.current_reviewer_name ?? "RH"}.`;
 }
 
+function reviewMessage(item: DocumentItem) {
+  if (item.status === "published") return `"${item.name}" aprovado e publicado.`;
+  if (item.status === "rejected") return `"${item.name}" devolvido para ${item.uploaded_by_name ?? "o autor"}.`;
+  return `"${item.name}" aprovado e enviado para ${item.current_reviewer_name ?? "RH"}.`;
+}
+
 function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -73,6 +83,10 @@ export function DocumentsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const fixInput = useRef<HTMLInputElement>(null);
   const [fixing, setFixing] = useState<DocumentItem | null>(null);
+  const [awaiting, setAwaiting] = useState<Set<string>>(new Set());
+  const [onlyAwaiting, setOnlyAwaiting] = useState(false);
+  const [rejecting, setRejecting] = useState<DocumentItem | null>(null);
+  const [reason, setReason] = useState("");
 
   // Quem pode enviar para qualquer área escolhe; os outros enviam para a própria.
   const choosesArea = mine.has("documents.create");
@@ -83,10 +97,11 @@ export function DocumentsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listDocuments(), listAreas(), getMyPermissions(), getCurrentUser()])
-      .then(([docs, areaList, permissions, me]) => {
+    Promise.all([listDocuments(), listAreas(), getMyPermissions(), getCurrentUser(), listAwaitingMyReview()])
+      .then(([docs, areaList, permissions, me, toReview]) => {
         if (!active) return;
         setDocuments(docs);
+        setAwaiting(new Set(toReview.map((doc) => doc.id)));
         setAreas(areaList);
         setMine(new Set(permissions));
         setUserId(me.user.user_id);
@@ -157,6 +172,23 @@ export function DocumentsPage() {
     }
   }
 
+  async function review(item: DocumentItem, approve: boolean) {
+    setBusyId(item.id);
+    setNotice(null);
+    try {
+      const updated = approve ? await approveDocument(item.id) : await rejectDocument(item.id, reason.trim());
+      setDocuments((current) => current.map((doc) => (doc.id === updated.id ? updated : doc)));
+      setAwaiting((current) => new Set([...current].filter((id) => id !== item.id)));
+      setRejecting(null);
+      setReason("");
+      setNotice({ type: "success", text: reviewMessage(updated) });
+    } catch (error) {
+      setNotice({ type: "error", text: errorMessage(error, "Não foi possível registrar a decisão.") });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function download(item: DocumentItem) {
     setBusyId(item.id);
     setNotice(null);
@@ -184,7 +216,9 @@ export function DocumentsPage() {
     }
   }
 
-  const visible = areaFilter ? documents.filter((doc) => doc.area_id === areaFilter) : documents;
+  const visible = documents.filter(
+    (doc) => (!areaFilter || doc.area_id === areaFilter) && (!onlyAwaiting || awaiting.has(doc.id)),
+  );
 
   return (
     <main className="documents-page">
@@ -259,6 +293,12 @@ export function DocumentsPage() {
           <section className="documents-panel" aria-label="Documentos">
             <div className="documents-panel__header">
               <h2>Documentos</h2>
+              {awaiting.size > 0 && (
+                <label className="documents-panel__toggle">
+                  <input type="checkbox" checked={onlyAwaiting} onChange={(event) => setOnlyAwaiting(event.target.checked)} />
+                  Aguardando minha aprovação ({awaiting.size})
+                </label>
+              )}
               {seesAll && areas.length > 0 && (
                 <label>
                   Filtrar por área
@@ -269,6 +309,21 @@ export function DocumentsPage() {
                 </label>
               )}
             </div>
+
+            {rejecting && (
+              <form className="documents-reject" aria-label={`Devolver ${rejecting.name}`}
+                onSubmit={(event) => { event.preventDefault(); void review(rejecting, false); }}>
+                <label>
+                  Motivo da devolução de "{rejecting.name}"
+                  <textarea value={reason} onChange={(event) => setReason(event.target.value)}
+                    minLength={3} maxLength={1000} required rows={3} />
+                </label>
+                <div>
+                  <button type="submit" disabled={reason.trim().length < 3 || busyId === rejecting.id}>Confirmar devolução</button>
+                  <button type="button" className="documents-reject__cancel" onClick={() => setRejecting(null)}>Cancelar</button>
+                </div>
+              </form>
+            )}
 
             {visible.length === 0 ? (
               <p className="documents-page__empty">
@@ -293,7 +348,8 @@ export function DocumentsPage() {
                       <tr key={item.id}>
                         <th scope="row">
                           <strong>{item.name}</strong>
-                          <small>{item.file_name}</small>
+                          <small>{item.file_name}{item.uploaded_by_name ? ` · ${item.uploaded_by_name}` : ""}</small>
+                          <DocumentHistory name={item.name} reviews={item.reviews ?? []} />
                         </th>
                         <td>{item.area_name}</td>
                         <td className="documents-table__status">
@@ -311,6 +367,18 @@ export function DocumentsPage() {
                             aria-label={`Baixar ${item.name}`} onClick={() => void download(item)}>
                             Baixar
                           </button>
+                          {awaiting.has(item.id) && (
+                            <>
+                              <button type="button" disabled={busyId === item.id}
+                                aria-label={`Aprovar ${item.name}`} onClick={() => void review(item, true)}>
+                                Aprovar
+                              </button>
+                              <button type="button" className="documents-table__danger" disabled={busyId === item.id}
+                                aria-label={`Devolver ${item.name}`} onClick={() => { setRejecting(item); setReason(""); }}>
+                                Devolver
+                              </button>
+                            </>
+                          )}
                           {item.status === "rejected" && item.uploaded_by_id === userId && (
                             <button type="button" disabled={busyId === item.id}
                               aria-label={`Enviar arquivo corrigido de ${item.name}`} onClick={() => chooseFix(item)}>
