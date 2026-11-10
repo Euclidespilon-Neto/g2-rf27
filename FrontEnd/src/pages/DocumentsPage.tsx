@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -20,6 +20,7 @@ import {
 import { getMyPermissions } from "../api/permissions";
 import { DocumentCategoryManager } from "./DocumentCategoryManager";
 import { DocumentHistory } from "./DocumentHistory";
+import { DocumentReader } from "./DocumentReader";
 import "./DocumentsPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
@@ -77,6 +78,8 @@ export function DocumentsPage() {
   const [categoryId, setCategoryId] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [managingCategories, setManagingCategories] = useState(false);
+  const [reading, setReading] = useState<DocumentItem | null>(null);
+  const closeReader = useCallback(() => setReading(null), []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -433,6 +436,9 @@ export function DocumentsPage() {
                         <td>{formatDate(item.created_at)}</td>
                         <td>
                           <div className="documents-table__actions">
+                          <button type="button" aria-label={`Ler ${item.name}`} onClick={() => setReading(item)}>
+                            Ler
+                          </button>
                           <button type="button" disabled={busyId === item.id}
                             aria-label={`Baixar ${item.name}`} onClick={() => void download(item)}>
                             Baixar
@@ -474,6 +480,7 @@ export function DocumentsPage() {
           </section>
         </div>
       )}
+      {reading && <DocumentReader document={reading} onDownload={(item) => void download(item)} onClose={closeReader} />}
     </main>
   );
 }
