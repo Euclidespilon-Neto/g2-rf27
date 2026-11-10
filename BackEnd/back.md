@@ -115,6 +115,16 @@ e confirma com `POST /api/v1/assessment/360/{assessment_id}/finalize`.
   respostas de pares, todas as médias ficam ocultas, porque a do par poderia ser
   calculada a partir da nota geral.
 
+Plano de desenvolvimento (PDCA): `PUT /api/v1/assessment/360/{assessment_id}/pdca`
+grava a etapa (`plan`, `do`, `check` ou `act`), até 10 objetivos e até 20 ações
+com competência, ação, prazo e concluída.
+
+- Monta o plano o supervisor da pessoa no organograma ou quem tem
+  `assessments.update`.
+- O avaliado só pode marcar o campo concluída das ações. Qualquer outra mudança
+  retorna `403`.
+- O plano volta em `pdca` nas respostas da avaliação.
+
 No front-end, as telas ficam em `/assessments` e `/nine-box`.
 
 O 9-Box é restrito pelo organograma:
@@ -307,7 +317,7 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   gera uma e mostra no final. Não versione essa senha.
 - Duas avaliações ficam com o gestor sem responder, três progressos de meta
   ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
-  as pendências. Todos têm data de
+  as pendências. Três pessoas já têm plano de desenvolvimento. Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

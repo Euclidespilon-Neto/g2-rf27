@@ -92,6 +92,22 @@ def admission_for(index: int, key: str) -> date:
     return date.today() - timedelta(days=days)
 
 
+# Planos de desenvolvimento montados pelo gestor depois da 360°.
+DEVELOPMENT_PLANS = {
+    "thiago.ramos": ("do", ["Reduzir o retrabalho nos testes"], [
+        ("Qualidade", "Automatizar os testes de regressão do módulo de metas", 30, True),
+        ("Comunicação", "Apresentar os bugs críticos na daily", 45, False),
+    ]),
+    "camila.nunes": ("plan", ["Ganhar autonomia nas entregas do front"], [
+        ("Autonomia", "Liderar a entrega de uma tela do roadmap", 60, False),
+        ("Colaboração", "Revisar um PR por semana de outra pessoa", 30, False),
+    ]),
+    "beatriz.souza": ("check", ["Aumentar a taxa de renovação"], [
+        ("Negociação", "Fazer o curso interno de negociação", 20, True),
+        ("Entrega", "Montar o plano de contas dos 10 maiores clientes", 40, True),
+    ]),
+}
+
 # Estas pessoas ainda não aceitaram a última meta, para a tela de aceite.
 PENDING_ACCEPTANCE = {"gabriel.costa", "vinicius.prates"}
 
@@ -412,6 +428,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
 
     bias = {"self": 0.4, "manager": 0.0, "peer": 0.1, "subordinate": 0.2}
     completed = pending = 0
+    assessment_ids: dict[str, str] = {}
     for person in PEOPLE:
         participants = [(person.key, "self")]
         if person.manager:
@@ -424,6 +441,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             "participants": [{"evaluator_id": ids[key], "feedback_type": kind} for key, kind in participants],
             "objectives": ["Fortalecer a comunicação com o time", "Cumprir as metas do ciclo"],
         })
+        assessment_ids[person.key] = assessment["id"]
         skipped = False
         for key, kind in participants:
             if kind == "manager" and person.key in PENDING_MANAGER:
@@ -440,6 +458,19 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
         else:
             completed += 1
     log(f"Avaliações 360°: {completed} concluídas e {pending} aguardando o gestor.")
+
+    for key, (stage, objectives, actions) in DEVELOPMENT_PLANS.items():
+        person = by_key[key]
+        api.call(by_key[person.manager].email, "PUT", f"/assessment/360/{assessment_ids[key]}/pdca", json={
+            "current_stage": stage,
+            "objectives": objectives,
+            "development_actions": [
+                {"competency": competency, "action": action,
+                 "deadline": str(today + timedelta(days=days)), "completed": done}
+                for competency, action, days, done in actions
+            ],
+        })
+    log(f"{len(DEVELOPMENT_PLANS)} planos de desenvolvimento montados pelos gestores.")
 
     # Potencial: o supervisor avalia a equipe; o diretor é avaliado pelo RH.
     for person in PEOPLE:
