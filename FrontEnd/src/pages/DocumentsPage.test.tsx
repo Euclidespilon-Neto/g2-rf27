@@ -2,11 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listAreas, type Area } from "../api/areas";
+import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import {
   deleteDocument,
   downloadDocument,
   listDocuments,
+  replaceDocumentFile,
   uploadDocument,
   type DocumentItem,
 } from "../api/documents";
@@ -14,12 +16,14 @@ import { getMyPermissions } from "../api/permissions";
 import { DocumentsPage } from "./DocumentsPage";
 
 vi.mock("../api/areas", () => ({ listAreas: vi.fn() }));
+vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/documents", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/documents")>()),
   deleteDocument: vi.fn(),
   downloadDocument: vi.fn(),
   listDocuments: vi.fn(),
+  replaceDocumentFile: vi.fn(),
   uploadDocument: vi.fn(),
 }));
 
@@ -32,7 +36,7 @@ const financeiro = area("f1", "Financeiro");
 const manual: DocumentItem = {
   id: "d1", name: "Manual de férias", area_id: "p1", area_name: "Pessoas e Cultura",
   file_name: "ferias.docx", content_type: "application/octet-stream", size_bytes: 40659,
-  chunk_count: 5, uploaded_by_id: "hr-1", created_at: "2026-11-04T10:00:00",
+  chunk_count: 5, uploaded_by_id: "hr-1", status: "published", created_at: "2026-11-04T10:00:00",
 };
 const reembolso: DocumentItem = {
   ...manual, id: "d2", name: "Reembolso", area_id: "f1", area_name: "Financeiro", file_name: "reembolso.txt", size_bytes: 800,
@@ -43,7 +47,16 @@ beforeEach(() => {
   vi.mocked(listDocuments).mockResolvedValue([manual, reembolso]);
   vi.mocked(listAreas).mockResolvedValue([financeiro, pessoas]);
   vi.mocked(getMyPermissions).mockResolvedValue(["documents.view", "documents.create", "documents.delete"]);
+  vi.mocked(getCurrentUser).mockResolvedValue({ message: "", user: { user_id: "hr-1", email: "", role: "hr", sub: "" } });
 });
+
+function loginAsPedro() {
+  vi.mocked(getMyPermissions).mockResolvedValue(["assessments.answer"]);
+  vi.mocked(getCurrentUser).mockResolvedValue({ message: "", user: { user_id: "pedro", email: "", role: "employee", sub: "" } });
+  vi.mocked(listAreas).mockResolvedValue([
+    financeiro, { ...pessoas, members: [{ id: "pedro", full_name: "Pedro", email: "pedro@x.com" }] },
+  ]);
+}
 
 describe("DocumentsPage", () => {
   it("lista os documentos e filtra por área", async () => {
@@ -73,7 +86,7 @@ describe("DocumentsPage", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enviar documento" }));
 
     expect(uploadDocument).toHaveBeenCalledWith({ name: "Código de conduta", areaId: "p1", file });
-    expect(await screen.findByText('"Código de conduta" enviado e dividido em 3 trechos para a busca.')).toBeInTheDocument();
+    expect(await screen.findByText('"Código de conduta" publicado e dividido em 3 trechos para a busca.')).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Código de conduta/ })).toBeInTheDocument();
   });
 
@@ -105,16 +118,66 @@ describe("DocumentsPage", () => {
     expect(screen.queryByRole("row", { name: /Reembolso/ })).not.toBeInTheDocument();
   });
 
-  it("colaborador sem permissão só consulta a documentação da própria área", async () => {
-    vi.mocked(getMyPermissions).mockResolvedValue(["assessments.answer"]);
+  it("colaborador envia para a própria área e o documento vai para o gestor", async () => {
+    loginAsPedro();
     vi.mocked(listDocuments).mockResolvedValue([manual]);
+    vi.mocked(uploadDocument).mockResolvedValue({
+      ...manual, id: "d3", name: "Deploy", uploaded_by_id: "pedro", status: "pending_supervisor",
+      current_reviewer_name: "Juliana Rocha",
+    });
     render(<DocumentsPage />);
 
-    expect(await screen.findByText("Documentos da sua área.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Baixar Manual de férias" })).toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Enviar documento" })).not.toBeInTheDocument();
+    const form = await screen.findByRole("form", { name: "Enviar documento" });
+    expect(within(form).getByText("Pessoas e Cultura")).toBeInTheDocument();
+    expect(within(form).queryByLabelText("Área")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Filtrar por área")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir Manual de férias" })).not.toBeInTheDocument();
+
+    const file = new File(["Passos"], "deploy.md");
+    await userEvent.type(within(form).getByLabelText("Nome do documento"), "Deploy");
+    await userEvent.upload(within(form).getByLabelText(/^Arquivo/), file);
+    await userEvent.click(within(form).getByRole("button", { name: "Enviar documento" }));
+
+    expect(uploadDocument).toHaveBeenCalledWith({ name: "Deploy", areaId: undefined, file });
+    expect(await screen.findByText('"Deploy" enviado para aprovação de Juliana Rocha.')).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /Deploy/ });
+    expect(row).toHaveTextContent("Aguardando gestor");
+    expect(row).toHaveTextContent("Com Juliana Rocha");
+    expect(within(row).getByRole("button", { name: "Excluir Deploy" })).toBeInTheDocument();
+  });
+
+  it("autor vê o motivo da devolução e envia o arquivo corrigido", async () => {
+    loginAsPedro();
+    const rejected: DocumentItem = {
+      ...manual, id: "d4", name: "Deploy", uploaded_by_id: "pedro", status: "rejected",
+      rejection_reason: "Faltou o rollback",
+    };
+    vi.mocked(listDocuments).mockResolvedValue([rejected]);
+    vi.mocked(replaceDocumentFile).mockResolvedValue({
+      ...rejected, status: "pending_supervisor", rejection_reason: null, current_reviewer_name: "Juliana Rocha",
+    });
+    render(<DocumentsPage />);
+
+    const row = await screen.findByRole("row", { name: /Deploy/ });
+    expect(row).toHaveTextContent("Devolvido");
+    expect(row).toHaveTextContent("Motivo: Faltou o rollback");
+
+    await userEvent.click(within(row).getByRole("button", { name: "Enviar arquivo corrigido de Deploy" }));
+    const fixed = new File(["Com rollback"], "deploy.md");
+    await userEvent.upload(screen.getByLabelText("Arquivo corrigido"), fixed);
+
+    expect(replaceDocumentFile).toHaveBeenCalledWith("d4", fixed);
+    expect(await screen.findByText('"Deploy" enviado para aprovação de Juliana Rocha.')).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Deploy/ })).toHaveTextContent("Aguardando gestor");
+  });
+
+  it("colaborador sem área é orientado a falar com o RH", async () => {
+    loginAsPedro();
+    vi.mocked(listAreas).mockResolvedValue([pessoas]);
+    render(<DocumentsPage />);
+
+    expect(await screen.findByText(/Você ainda não está em nenhuma área/)).toBeInTheDocument();
+    expect(screen.getByText(/Documentos da sua área\./)).toBeInTheDocument();
   });
 
   it("pede uma área antes do primeiro envio", async () => {

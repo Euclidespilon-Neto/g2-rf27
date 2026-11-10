@@ -1,5 +1,22 @@
 import { apiDownload, apiRequest } from "./client";
 
+export type DocumentStatus = "pending_supervisor" | "pending_manager" | "published" | "rejected";
+
+export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
+  pending_supervisor: "Aguardando gestor",
+  pending_manager: "Aguardando gerente",
+  published: "Publicado",
+  rejected: "Devolvido",
+};
+
+export interface DocumentReview {
+  action: "submitted" | "approved" | "rejected";
+  stage: string;
+  comment: string | null;
+  reviewer_name: string | null;
+  created_at: string;
+}
+
 export interface DocumentItem {
   id: string;
   name: string;
@@ -10,12 +27,18 @@ export interface DocumentItem {
   size_bytes: number;
   chunk_count: number;
   uploaded_by_id: string | null;
+  uploaded_by_name?: string | null;
+  status: DocumentStatus;
+  current_reviewer_name?: string | null;
+  rejection_reason?: string | null;
+  reviews?: DocumentReview[];
   created_at: string;
 }
 
 export interface DocumentUpload {
   name: string;
-  areaId: string;
+  /** Só quem pode enviar para qualquer área informa; os outros usam a própria. */
+  areaId?: string;
   file: File;
 }
 
@@ -33,9 +56,16 @@ export function listDocuments(areaId?: string): Promise<DocumentItem[]> {
 export function uploadDocument({ name, areaId, file }: DocumentUpload): Promise<DocumentItem> {
   const body = new FormData();
   body.append("name", name);
-  body.append("area_id", areaId);
+  if (areaId) body.append("area_id", areaId);
   body.append("file", file);
   return apiRequest<DocumentItem>(DOCUMENTS, { method: "POST", body }, auth);
+}
+
+/** O autor envia o arquivo corrigido, que volta para a aprovação. */
+export function replaceDocumentFile(id: string, file: File): Promise<DocumentItem> {
+  const body = new FormData();
+  body.append("file", file);
+  return apiRequest<DocumentItem>(`${DOCUMENTS}${id}/file`, { method: "PUT", body }, auth);
 }
 
 export function deleteDocument(id: string): Promise<void> {

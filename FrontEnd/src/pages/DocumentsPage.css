@@ -57,3 +57,16 @@
 @media (max-width: 860px) {
   .documents-page__layout { grid-template-columns: 1fr; }
 }
+
+.documents-form__area { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+.documents-table__status { display: grid; gap: 4px; }
+.documents-table__status small { color: var(--color-text-secondary); font-size: 12px; white-space: normal; }
+.documents-status { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.documents-status--published { color: #1e5c45; background: #e9f7f0; }
+.documents-status--pending_supervisor,
+.documents-status--pending_manager { color: #7a4b00; background: #fff4dc; }
+.documents-status--rejected { color: var(--color-error-text); background: #fdeef1; }
+:root[data-theme="dark"] .documents-status--published { color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .documents-status--pending_supervisor,
+:root[data-theme="dark"] .documents-status--pending_manager { color: #ffd98a; background: #45391f; }
+:root[data-theme="dark"] .documents-status--rejected { color: #ffb4ba; background: #422832; }
