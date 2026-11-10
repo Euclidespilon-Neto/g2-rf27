@@ -157,6 +157,17 @@ O 9-Box é restrito pelo organograma:
 ## Metas e progresso
 
 O RH ou o gestor cadastra a meta em `POST /api/v1/goals/`, com `goals.create`.
+Antes de valer, a meta precisa do **aceite digital** do colaborador:
+
+- `POST /api/v1/goals/{goal_id}/accept`, só para o dono, registra o aceite.
+  A tabela `goal_acceptances` guarda quem aceitou, quando e como a meta estava
+  (título, alvo, unidade e datas). `GET /api/v1/goals/{goal_id}/acceptances`
+  traz essa trilha.
+- Meta sem aceite não conta no P2 nem no 9-Box e não recebe progresso (`409`).
+- Se o RH ou o gestor muda título, alvo, unidade ou datas de uma meta aceita, o
+  aceite é reaberto. O aceite antigo continua na trilha.
+- Quem tem metas para aceitar recebe um aviso nas notificações.
+
 Depois, quem informa o progresso é o próprio colaborador, e o gestor aprova:
 
 - `POST /api/v1/goals/{goal_id}/progress-requests` recebe `requested_value` e
@@ -294,8 +305,9 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
 - As pessoas do seed usam e-mails `@exemplo.cultureos.com`. A senha vem de
   `--password` ou da variável `SEED_PASSWORD`; sem nenhuma das duas, o script
   gera uma e mostra no final. Não versione essa senha.
-- Duas avaliações ficam com o gestor sem responder, e três progressos de meta
-  ficam aguardando aprovação, para testar as pendências. Todos têm data de
+- Duas avaliações ficam com o gestor sem responder, três progressos de meta
+  ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
+  as pendências. Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

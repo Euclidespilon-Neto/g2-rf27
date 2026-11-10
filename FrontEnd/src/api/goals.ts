@@ -35,6 +35,8 @@ export interface Goal {
   due_date: string | null;
   status: GoalStatus;
   created_at: string;
+  // Aceite digital: sem ele a meta não vale nem recebe progresso.
+  accepted_at?: string | null;
   latest_request?: ProgressRequest | null;
 }
 
@@ -125,4 +127,9 @@ export function updateGoal(goalId: string, changes: GoalUpdate): Promise<Goal> {
 
 export function deleteGoal(goalId: string): Promise<void> {
   return apiRequest<void>(`/goals/${goalId}`, { method: "DELETE" }, auth);
+}
+
+/** Aceite digital do dono da meta, com registro na trilha de auditoria. */
+export function acceptGoal(goalId: string): Promise<Goal> {
+  return apiRequest<Goal>(`/goals/${goalId}/accept`, { method: "POST" }, auth);
 }

@@ -92,6 +92,9 @@ def admission_for(index: int, key: str) -> date:
     return date.today() - timedelta(days=days)
 
 
+# Estas pessoas ainda não aceitaram a última meta, para a tela de aceite.
+PENDING_ACCEPTANCE = {"gabriel.costa", "vinicius.prates"}
+
 # Estas avaliações ficam com o gestor sem responder, para a tela de pendências.
 PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
@@ -210,7 +213,7 @@ def reset(db: Session) -> int:
     from app.modules.assessment.likert_scale.models import LikertOption, LikertScale, Question
     from app.modules.attendance.models import AttendanceOccurrence
     from app.modules.documents.models import Document
-    from app.modules.goals.models import Goal, GoalProgressRequest
+    from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
     from app.modules.people.models import Employee
     from app.modules.performance.models import PotentialAssessment
     from app.modules.permissions.models import PermissionGroup, PermissionGroupMember
@@ -241,6 +244,9 @@ def reset(db: Session) -> int:
         PotentialAssessment.employee_id.in_(ids), PotentialAssessment.evaluator_id.in_(ids),
     )).delete(synchronize_session=False)
     goal_ids = [g.id for g in db.query(Goal.id).filter(Goal.employee_id.in_(ids))]
+    db.query(GoalAcceptance).filter(GoalAcceptance.goal_id.in_(goal_ids)).delete(
+        synchronize_session=False
+    )
     db.query(GoalProgressRequest).filter(or_(
         GoalProgressRequest.goal_id.in_(goal_ids),
         GoalProgressRequest.requested_by_id.in_(ids),
@@ -342,10 +348,11 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
     log("Grupos de permissão criados.")
 
     # Metas: o progresso acompanha o desempenho de cada pessoa.
-    goal_count = 0
+    goal_count = accepted = 0
     open_goals: dict[tuple[str, str], dict] = {}
     for person in PEOPLE:
-        for title, target, unit in GOALS[person.area]:
+        area_goals = GOALS[person.area]
+        for position, (title, target, unit) in enumerate(area_goals):
             ratio = max(0.15, min(1.3, person.performance / 4.4 * rng.uniform(0.75, 1.15)))
             current = round(target * ratio, 1)
             start = today - timedelta(days=rng.randint(60, 150))
@@ -355,10 +362,16 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                 "due_date": str(start + timedelta(days=rng.choice([90, 120, 180]))),
                 "status": "completed" if current >= target else "active",
             })
+            goal_count += 1
+            # Aceite digital: cada pessoa aceita as próprias metas, menos a
+            # última de quem está em PENDING_ACCEPTANCE.
+            if person.key in PENDING_ACCEPTANCE and position == len(area_goals) - 1:
+                continue
+            api.call(person.email, "POST", f"/goals/{goal['id']}/accept")
+            accepted += 1
             if goal["status"] == "active":
                 open_goals[(person.key, title)] = goal
-            goal_count += 1
-    log(f"{goal_count} metas cadastradas.")
+    log(f"{goal_count} metas cadastradas, {accepted} aceitas e {goal_count - accepted} aguardando aceite.")
 
     for key, (title, note) in PROGRESS_REQUESTS.items():
         # Se a meta certa já estiver concluída, usa outra em andamento da pessoa.

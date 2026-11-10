@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
-from app.modules.goals.models import Goal, GoalProgressRequest
+from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 
 
 
@@ -136,6 +136,11 @@ def initialize_storage():
     Procedure.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
+    GoalAcceptance.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE goals ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMP"
+        )
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
     AttendanceOccurrence.__table__.create(
     bind=engine,

@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from assessment_support import AssessmentApiTestCase
 
@@ -18,15 +18,15 @@ class TestNotificationsEndpoint(AssessmentApiTestCase):
         today = date.today()
         with self.session_factory() as db:
             db.add_all([
-                Goal(id="soon", employee_id="peer-1", title="Meta próxima",
+                Goal(accepted_at=datetime(2026, 1, 1), id="soon", employee_id="peer-1", title="Meta próxima",
                      target_value=1, due_date=today + timedelta(days=3)),
-                Goal(id="late", employee_id="peer-1", title="Meta vencida",
+                Goal(accepted_at=datetime(2026, 1, 1), id="late", employee_id="peer-1", title="Meta vencida",
                      target_value=1, due_date=today - timedelta(days=1)),
-                Goal(id="later", employee_id="peer-1", title="Meta futura",
+                Goal(accepted_at=datetime(2026, 1, 1), id="later", employee_id="peer-1", title="Meta futura",
                      target_value=1, due_date=today + timedelta(days=30)),
-                Goal(id="other", employee_id="outsider-1", title="Meta alheia",
+                Goal(accepted_at=datetime(2026, 1, 1), id="other", employee_id="outsider-1", title="Meta alheia",
                      target_value=1, due_date=today + timedelta(days=2)),
-                Goal(id="done", employee_id="peer-1", title="Meta concluída",
+                Goal(accepted_at=datetime(2026, 1, 1), id="done", employee_id="peer-1", title="Meta concluída",
                      target_value=1, due_date=today + timedelta(days=2),
                      status="completed"),
             ])

@@ -327,3 +327,9 @@
 :root[data-theme="dark"] .goal-editor__form { border-color: var(--color-border); }
 .goals-form .goals-page__secondary { border: 1px solid #cbd5e1; color: #202b3c; background: #fff; }
 :root[data-theme="dark"] .goals-form .goals-page__secondary { border-color: var(--color-border); color: var(--color-text); background: transparent; }
+
+/* Aceite digital */
+.goal-progress__notice--accept { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: #3b1d72; background: #f1ebff; }
+.goal-progress__notice--accept button { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; color: #fff; background: #6d3fd1; font: inherit; font-weight: 700; cursor: pointer; }
+.goal-progress__accepted { color: #64748b; font-size: 12px; }
+:root[data-theme="dark"] .goal-progress__notice--accept { color: #e2d6ff; background: #2a1f45; }

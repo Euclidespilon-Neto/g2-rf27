@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import {
+  acceptGoal,
   approveProgress,
   deleteGoal,
   getGoalHistory,
@@ -23,6 +24,7 @@ vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/people", () => ({ getOrgChart: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/goals", () => ({
+  acceptGoal: vi.fn(),
   approveProgress: vi.fn(),
   createGoal: vi.fn(),
   deleteGoal: vi.fn(),
@@ -42,7 +44,7 @@ const request: ProgressRequest = {
 const goal: Goal = {
   id: "g1", employee_id: "dev", title: "Entregas do trimestre", description: null, target_value: 10,
   current_value: 4, unit: "entregas", start_date: null, due_date: null, status: "active",
-  created_at: "2026-10-01T10:00:00", latest_request: null,
+  created_at: "2026-10-01T10:00:00", accepted_at: "2026-10-02T10:00:00", latest_request: null,
 };
 
 function loginAs(userId: string, permissions: string[] = []) {
@@ -194,5 +196,34 @@ describe("GoalsPage: editar e excluir", () => {
 
     expect(deleteGoal).toHaveBeenCalledWith("g1");
     expect(await screen.findByText('Meta "Entregas do trimestre" excluída.')).toBeInTheDocument();
+  });
+});
+
+describe("GoalsPage: aceite digital", () => {
+  it("o dono aceita a meta e só depois pode informar progresso", async () => {
+    vi.mocked(listGoals).mockResolvedValue([{ ...goal, accepted_at: null }]);
+    vi.mocked(acceptGoal).mockResolvedValue(goal);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<GoalsPage />);
+
+    expect(await screen.findByText(/Aguardando seu aceite/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Informar progresso" })).not.toBeInTheDocument();
+    vi.mocked(listGoals).mockResolvedValue([goal]);
+    await userEvent.click(screen.getByRole("button", { name: "Aceitar meta" }));
+
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("Alvo: 10 entregas"));
+    expect(acceptGoal).toHaveBeenCalledWith("g1");
+    expect(await screen.findByText('Meta "Entregas do trimestre" aceita.')).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Informar progresso" })).toBeInTheDocument();
+    expect(screen.getByText(/Meta aceita em/)).toBeInTheDocument();
+  });
+
+  it("o gestor vê que a meta aguarda o aceite do colaborador", async () => {
+    loginAs("lead");
+    vi.mocked(listGoals).mockResolvedValue([{ ...goal, accepted_at: null }]);
+    render(<GoalsPage />);
+
+    expect(await screen.findByText(/Aguardando aceite do colaborador/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aceitar meta" })).not.toBeInTheDocument();
   });
 });
