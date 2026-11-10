@@ -4,7 +4,7 @@ from zipfile import ZipFile
 from assessment_support import AssessmentApiTestCase
 
 from app.main import app
-from app.modules.documents.models import DocumentChunk
+from app.modules.documents.models import Document, DocumentChunk
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
 
@@ -128,13 +128,48 @@ class TestDocuments(AssessmentApiTestCase):
         self.login("ana")
         self.assertEqual(self.client.get(DOCS).json(), [])
 
-    def test_upload_and_delete_require_permission(self):
-        manual = self.upload().json()
+    def test_employee_uploads_only_for_own_area(self):
         self.login("carla")
+        self.assertEqual(self.upload().status_code, 409)
 
-        self.assertEqual(self.upload().status_code, 403)
-        self.assertEqual(self.client.delete(f"{DOCS}{manual['id']}").status_code, 403)
-        self.assertEqual(self.embedder.calls.__len__(), 1)
+        self.login("hr-1", "admin")
+        self.client.post(f"{AREAS}{self.tech['id']}/members/carla")
+        self.login("carla")
+        mine = self.client.post(DOCS, data={"name": "Deploy"}, files={"file": ("d.txt", b"Passos", "text/plain")})
+        self.assertEqual(mine.status_code, 201, mine.text)
+        self.assertEqual((mine.json()["area_name"], mine.json()["uploaded_by_name"]), ("Tecnologia", "carla"))
+        self.assertEqual(self.upload().status_code, 201)
+        self.assertEqual(self.upload(area=self.finance).status_code, 403)
+
+        self.login("hr-1", "admin")
+        no_area = self.client.post(DOCS, data={"name": "X"}, files={"file": ("x.txt", b"x", "text/plain")})
+        self.assertEqual(no_area.status_code, 422)
+
+    def test_author_deletes_own_until_published_and_others_need_permission(self):
+        hr_doc = self.upload("Do RH").json()
+        self.client.post(f"{AREAS}{self.tech['id']}/members/carla")
+        self.login("carla")
+        mine = self.upload("Da Carla").json()
+
+        self.assertEqual(self.client.delete(f"{DOCS}{hr_doc['id']}").status_code, 403)
+        with self.session_factory() as db:
+            db.get(Document, mine["id"]).status = "pending_supervisor"
+            db.commit()
+        self.assertEqual(self.client.delete(f"{DOCS}{mine['id']}").status_code, 204)
+
+    def test_unpublished_documents_are_seen_only_by_the_author(self):
+        self.client.post(f"{AREAS}{self.tech['id']}/members/carla")
+        self.client.post(f"{AREAS}{self.tech['id']}/members/ana")
+        self.login("carla")
+        draft = self.upload("Rascunho da Carla").json()
+        with self.session_factory() as db:
+            db.get(Document, draft["id"]).status = "pending_supervisor"
+            db.commit()
+        self.assertEqual([d["status"] for d in self.client.get(DOCS).json()], ["pending_supervisor"])
+
+        self.login("ana")
+        self.assertEqual(self.client.get(DOCS).json(), [])
+        self.assertEqual(self.client.get(f"{DOCS}{draft['id']}/file").status_code, 404)
 
     def test_area_with_documents_cannot_be_deleted(self):
         self.upload()

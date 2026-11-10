@@ -37,8 +37,8 @@ MODULES = (
     }),
     PermissionModule("documents", "Documentação", {
         "view": "Ver a documentação de todas as áreas",
-        "create": "Enviar documentos",
-        "delete": "Excluir documentos",
+        "create": "Enviar documentos para qualquer área",
+        "delete": "Excluir documentos de qualquer pessoa",
     }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",

@@ -130,6 +130,12 @@ def initialize_storage():
     PopChunk.__table__.create(bind=engine, checkfirst=True)
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        # Documentos enviados antes da aprovação continuam publicados.
+        connection.exec_driver_sql(
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS status VARCHAR(20) "
+            "NOT NULL DEFAULT 'published'"
+        )
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
     GoalAcceptance.__table__.create(bind=engine, checkfirst=True)

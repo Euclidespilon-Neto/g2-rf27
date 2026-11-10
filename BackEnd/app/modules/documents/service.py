@@ -1,6 +1,7 @@
 from pathlib import PurePath
 
 from fastapi import HTTPException, status
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.modules.areas.models import Area
@@ -12,6 +13,7 @@ from app.modules.pops.embeddings import LocalEmbedder
 from app.modules.pops.processing import chunk_text, extract_docx_text
 
 ALLOWED_EXTENSIONS = {".docx", ".txt", ".md"}
+PUBLISHED = "published"
 
 
 def extension_of(file_name: str) -> str:
@@ -38,6 +40,8 @@ def to_response(document: Document) -> DocumentResponse:
         size_bytes=document.size_bytes,
         chunk_count=document.chunk_count,
         uploaded_by_id=document.uploaded_by_id,
+        uploaded_by_name=document.uploaded_by.full_name if document.uploaded_by else None,
+        status=document.status,
         created_at=document.created_at,
     )
 
@@ -50,20 +54,48 @@ def visible_area_ids(db: Session, user: dict) -> set[str] | None:
     return {employee.area_id} if employee and employee.area_id else set()
 
 
-def list_documents(db: Session, user: dict, area_id: str | None = None) -> list[Document]:
-    query = db.query(Document)
+def visible_filter(db: Session, user: dict):
+    """Publicados da área (ou de todas, com documents.view) e os próprios."""
+    published = Document.status == PUBLISHED
     allowed = visible_area_ids(db, user)
     if allowed is not None:
-        query = query.filter(Document.area_id.in_(allowed))
+        published = and_(published, Document.area_id.in_(allowed))
+    return or_(published, Document.uploaded_by_id == user["user_id"])
+
+
+def upload_area(db: Session, user: dict, requested: str | None) -> str:
+    """Colaborador só envia para a própria área; documents.create escolhe qualquer uma."""
+    if requested and db.get(Area, requested) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Área não encontrada.")
+    if has_permission(db, user, "documents.create"):
+        if not requested:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Escolha a área do documento.")
+        return requested
+    employee = db.get(Employee, user["user_id"])
+    if employee is None or not employee.area_id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Você precisa estar numa área para enviar documentos. Fale com o RH.",
+        )
+    if requested and requested != employee.area_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Você só pode enviar documentos da sua área.")
+    return employee.area_id
+
+
+def list_documents(db: Session, user: dict, area_id: str | None = None) -> list[Document]:
+    query = db.query(Document).filter(visible_filter(db, user))
     if area_id:
         query = query.filter(Document.area_id == area_id)
     return query.order_by(Document.created_at.desc()).all()
 
 
 def get_visible_document_or_404(db: Session, user: dict, document_id: str) -> Document:
-    document = db.get(Document, document_id)
-    allowed = visible_area_ids(db, user)
-    if document is None or (allowed is not None and document.area_id not in allowed):
+    document = (
+        db.query(Document)
+        .filter(Document.id == document_id, visible_filter(db, user))
+        .first()
+    )
+    if document is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Documento não encontrado.")
     return document
 
@@ -79,9 +111,6 @@ def create_document(
     embedder: LocalEmbedder,
     uploaded_by_id: str,
 ) -> Document:
-    if db.get(Area, area_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Área não encontrada.")
-
     text = extract_text(file_name, content)
     if not text.strip():
         raise ValueError("O documento não contém texto para indexar.")
@@ -110,10 +139,15 @@ def create_document(
     return document
 
 
-def delete_document(db: Session, document_id: str) -> None:
-    document = db.get(Document, document_id)
-    if document is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Documento não encontrado.")
+def delete_document(db: Session, user: dict, document_id: str) -> None:
+    """O autor exclui o próprio antes de publicar; documents.delete exclui qualquer um."""
+    document = get_visible_document_or_404(db, user, document_id)
+    own_unpublished = document.uploaded_by_id == user["user_id"] and document.status != PUBLISHED
+    if not own_unpublished and not has_permission(db, user, "documents.delete"):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Só quem enviou, antes da publicação, ou quem tem permissão de exclusão pode excluir.",
+        )
     db.delete(document)
     db.commit()
 
@@ -129,7 +163,7 @@ def search_documents(
     distance = DocumentChunk.embedding.cosine_distance(embedder.embed_query(question))
     query = db.query(DocumentChunk, Document, distance.label("distance")).join(
         Document, Document.id == DocumentChunk.document_id
-    )
+    ).filter(Document.status == PUBLISHED)
     allowed = visible_area_ids(db, user)
     if allowed is not None:
         query = query.filter(Document.area_id.in_(allowed))

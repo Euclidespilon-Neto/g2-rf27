@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import deferred, relationship
 
 from app.modules.areas.models import Area
+from app.modules.people.models import Employee
 from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.shared.db import Base
 
@@ -34,9 +35,14 @@ class Document(Base):
     content = deferred(Column(LargeBinary, nullable=False))
     chunk_count = Column(Integer, nullable=False, default=0)
     uploaded_by_id = Column(String, nullable=True)
+    # pending_supervisor, pending_manager, published ou rejected.
+    status = Column(String(20), nullable=False, default="published")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     area = relationship(Area, lazy="joined")
+    uploaded_by = relationship(
+        Employee, primaryjoin="foreign(Document.uploaded_by_id) == Employee.id", lazy="joined"
+    )
     chunks = relationship(
         "DocumentChunk", cascade="all, delete-orphan"
     )

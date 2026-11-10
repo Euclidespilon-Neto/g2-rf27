@@ -25,7 +25,7 @@ ROUTINES = (
             "Veja o progresso das suas metas e OKRs.",
             "/goals", "Minhas rotinas"),
     Routine("read_documents", "Consultar documentação",
-            "Leia os documentos da sua área.",
+            "Envie e leia os documentos da sua área.",
             "/documentos", "Minhas rotinas"),
     Routine("my_nine_box", "Meu 9-Box",
             "Veja a sua posição na matriz e a da sua equipe.",

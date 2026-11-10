@@ -19,7 +19,6 @@ from app.modules.documents.schemas import (
     DocumentSearchRequest,
     DocumentSearchResponse,
 )
-from app.modules.permissions.dependencies import require_permission
 from app.modules.pops.embeddings import LocalEmbedder
 from app.modules.pops.router import get_embedder
 from app.shared.db import get_db
@@ -44,12 +43,13 @@ def list_documents(
 @router.post("/", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 def upload_document(
     name: str = Form(..., min_length=2, max_length=150),
-    area_id: str = Form(...),
+    area_id: str | None = Form(None),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     embedder: LocalEmbedder = Depends(get_embedder),
-    current_user: dict = Depends(require_permission("documents.create")),
+    current_user: dict = Depends(get_current_user),
 ):
+    """Qualquer pessoa envia para a própria área; documents.create escolhe a área."""
     name = name.strip()
     if len(name) < 2:
         raise HTTPException(
@@ -61,6 +61,7 @@ def upload_document(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             "Envie um arquivo DOCX, TXT ou MD.",
         )
+    area_id = service.upload_area(db, current_user, area_id)
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
@@ -134,7 +135,7 @@ def download_document(
 def delete_document(
     document_id: str,
     db: Session = Depends(get_db),
-    _user: dict = Depends(require_permission("documents.delete")),
+    current_user: dict = Depends(get_current_user),
 ):
-    service.delete_document(db, document_id)
+    service.delete_document(db, current_user, document_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
