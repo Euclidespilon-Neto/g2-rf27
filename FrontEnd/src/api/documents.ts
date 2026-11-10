@@ -22,6 +22,8 @@ export interface DocumentItem {
   name: string;
   area_id: string;
   area_name: string;
+  category_id?: string | null;
+  category_name?: string | null;
   file_name: string;
   content_type: string;
   size_bytes: number;
@@ -39,6 +41,7 @@ export interface DocumentUpload {
   name: string;
   /** Só quem pode enviar para qualquer área informa; os outros usam a própria. */
   areaId?: string;
+  categoryId?: string;
   file: File;
 }
 
@@ -53,10 +56,11 @@ export function listDocuments(areaId?: string): Promise<DocumentItem[]> {
   return apiRequest<DocumentItem[]>(`${DOCUMENTS}${query}`, {}, auth);
 }
 
-export function uploadDocument({ name, areaId, file }: DocumentUpload): Promise<DocumentItem> {
+export function uploadDocument({ name, areaId, categoryId, file }: DocumentUpload): Promise<DocumentItem> {
   const body = new FormData();
   body.append("name", name);
   if (areaId) body.append("area_id", areaId);
+  if (categoryId) body.append("category_id", categoryId);
   body.append("file", file);
   return apiRequest<DocumentItem>(DOCUMENTS, { method: "POST", body }, auth);
 }

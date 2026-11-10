@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import { listDocumentCategories, type DocumentCategory } from "../api/documentCategories";
 import {
   ACCEPTED_EXTENSIONS,
   DOCUMENT_STATUS_LABELS,
@@ -17,6 +18,7 @@ import {
   type DocumentItem,
 } from "../api/documents";
 import { getMyPermissions } from "../api/permissions";
+import { DocumentCategoryManager } from "./DocumentCategoryManager";
 import { DocumentHistory } from "./DocumentHistory";
 import "./DocumentsPage.css";
 
@@ -71,6 +73,10 @@ export function DocumentsPage() {
   const [mine, setMine] = useState<Set<string>>(new Set());
   const [userId, setUserId] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
+  const [categories, setCategories] = useState<DocumentCategory[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [managingCategories, setManagingCategories] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -91,16 +97,25 @@ export function DocumentsPage() {
   // Quem pode enviar para qualquer área escolhe; os outros enviam para a própria.
   const choosesArea = mine.has("documents.create");
   const seesAll = mine.has("documents.view");
+  const canCategories = {
+    create: mine.has("document_categories.create"),
+    update: mine.has("document_categories.update"),
+    delete: mine.has("document_categories.delete"),
+  };
+  const managesCategories = canCategories.create || canCategories.update || canCategories.delete;
   const myArea = areas.find((area) => area.members.some((member) => member.id === userId));
   const canDelete = (item: DocumentItem) =>
     mine.has("documents.delete") || (item.uploaded_by_id === userId && item.status !== "published");
 
   useEffect(() => {
     let active = true;
-    Promise.all([listDocuments(), listAreas(), getMyPermissions(), getCurrentUser(), listAwaitingMyReview()])
-      .then(([docs, areaList, permissions, me, toReview]) => {
+    Promise.all([
+      listDocuments(), listAreas(), getMyPermissions(), getCurrentUser(), listAwaitingMyReview(), listDocumentCategories(),
+    ])
+      .then(([docs, areaList, permissions, me, toReview, categoryList]) => {
         if (!active) return;
         setDocuments(docs);
+        setCategories(categoryList);
         setAwaiting(new Set(toReview.map((doc) => doc.id)));
         setAreas(areaList);
         setMine(new Set(permissions));
@@ -115,6 +130,17 @@ export function DocumentsPage() {
       });
     return () => { active = false; };
   }, [attempt]);
+
+  async function categoriesChanged(message: string) {
+    setNotice({ type: "success", text: message });
+    try {
+      const [categoryList, docs] = await Promise.all([listDocumentCategories(), listDocuments()]);
+      setCategories(categoryList);
+      setDocuments(docs);
+    } catch (error) {
+      setNotice({ type: "error", text: errorMessage(error, "Não foi possível atualizar as categorias.") });
+    }
+  }
 
   function retry() {
     setLoading(true);
@@ -131,7 +157,9 @@ export function DocumentsPage() {
     setUploading(true);
     setNotice(null);
     try {
-      const created = await uploadDocument({ name: name.trim(), areaId: choosesArea ? areaId : undefined, file });
+      const created = await uploadDocument({
+        name: name.trim(), areaId: choosesArea ? areaId : undefined, categoryId: categoryId || undefined, file,
+      });
       setDocuments((current) => [created, ...current]);
       setName("");
       setFile(null);
@@ -217,7 +245,9 @@ export function DocumentsPage() {
   }
 
   const visible = documents.filter(
-    (doc) => (!areaFilter || doc.area_id === areaFilter) && (!onlyAwaiting || awaiting.has(doc.id)),
+    (doc) => (!areaFilter || doc.area_id === areaFilter)
+      && (!categoryFilter || doc.category_id === categoryFilter)
+      && (!onlyAwaiting || awaiting.has(doc.id)),
   );
 
   return (
@@ -278,6 +308,13 @@ export function DocumentsPage() {
                     <p className="documents-form__area">Área: <strong>{myArea?.name}</strong></p>
                   )}
                   <label>
+                    Categoria
+                    <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+                      <option value="">Sem categoria</option>
+                      {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  </label>
+                  <label>
                     Arquivo
                     <input ref={fileInput} type="file" accept={ACCEPTED_EXTENSIONS.join(",")}
                       onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
@@ -299,16 +336,38 @@ export function DocumentsPage() {
                   Aguardando minha aprovação ({awaiting.size})
                 </label>
               )}
-              {seesAll && areas.length > 0 && (
-                <label>
-                  Filtrar por área
-                  <select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>
-                    <option value="">Todas as áreas</option>
-                    {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
-                  </select>
-                </label>
-              )}
+              <div className="documents-panel__tools">
+                {seesAll && areas.length > 0 && (
+                  <label>
+                    Filtrar por área
+                    <select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>
+                      <option value="">Todas as áreas</option>
+                      {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                {categories.length > 0 && (
+                  <label>
+                    Filtrar por categoria
+                    <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                      <option value="">Todas as categorias</option>
+                      {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                {managesCategories && (
+                  <button type="button" className="document-categories__secondary"
+                    onClick={() => setManagingCategories((open) => !open)} aria-expanded={managingCategories}>
+                    Categorias
+                  </button>
+                )}
+              </div>
             </div>
+
+            {managingCategories && (
+              <DocumentCategoryManager categories={categories} can={canCategories}
+                onChanged={(message) => void categoriesChanged(message)} onClose={() => setManagingCategories(false)} />
+            )}
 
             {rejecting && (
               <form className="documents-reject" aria-label={`Devolver ${rejecting.name}`}
@@ -352,7 +411,10 @@ export function DocumentsPage() {
                             <DocumentHistory name={item.name} reviews={item.reviews ?? []} />
                           </div>
                         </th>
-                        <td>{item.area_name}</td>
+                        <td>
+                          {item.area_name}
+                          {item.category_name && <small className="documents-table__hint">{item.category_name}</small>}
+                        </td>
                         <td>
                           <div className="documents-table__status">
                             <span className={`documents-status documents-status--${item.status}`}>

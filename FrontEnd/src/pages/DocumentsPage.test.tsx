@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import { listDocumentCategories } from "../api/documentCategories";
 import {
   approveDocument,
   deleteDocument,
@@ -20,6 +21,7 @@ import { DocumentsPage } from "./DocumentsPage";
 
 vi.mock("../api/areas", () => ({ listAreas: vi.fn() }));
 vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("../api/documentCategories", () => ({ listDocumentCategories: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/documents", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/documents")>()),
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listDocuments).mockResolvedValue([manual, reembolso]);
   vi.mocked(listAwaitingMyReview).mockResolvedValue([]);
+  vi.mocked(listDocumentCategories).mockResolvedValue([]);
   vi.mocked(listAreas).mockResolvedValue([financeiro, pessoas]);
   vi.mocked(getMyPermissions).mockResolvedValue(["documents.view", "documents.create", "documents.delete"]);
   vi.mocked(getCurrentUser).mockResolvedValue({ message: "", user: { user_id: "hr-1", email: "", role: "hr", sub: "" } });
@@ -92,7 +95,7 @@ describe("DocumentsPage", () => {
     await userEvent.upload(within(form).getByLabelText(/^Arquivo/), file);
     await userEvent.click(within(form).getByRole("button", { name: "Enviar documento" }));
 
-    expect(uploadDocument).toHaveBeenCalledWith({ name: "Código de conduta", areaId: "p1", file });
+    expect(uploadDocument).toHaveBeenCalledWith({ name: "Código de conduta", areaId: "p1", categoryId: undefined, file });
     expect(await screen.findByText('"Código de conduta" publicado e dividido em 3 trechos para a busca.')).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Código de conduta/ })).toBeInTheDocument();
   });
@@ -145,7 +148,7 @@ describe("DocumentsPage", () => {
     await userEvent.upload(within(form).getByLabelText(/^Arquivo/), file);
     await userEvent.click(within(form).getByRole("button", { name: "Enviar documento" }));
 
-    expect(uploadDocument).toHaveBeenCalledWith({ name: "Deploy", areaId: undefined, file });
+    expect(uploadDocument).toHaveBeenCalledWith({ name: "Deploy", areaId: undefined, categoryId: undefined, file });
     expect(await screen.findByText('"Deploy" enviado para aprovação de Juliana Rocha.')).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Deploy/ });
     expect(row).toHaveTextContent("Aguardando gestor");
@@ -242,6 +245,49 @@ describe("DocumentsPage", () => {
       expect(rejectDocument).toHaveBeenCalledWith("d5", "Faltou o rollback");
       expect(await screen.findByText('"Deploy" devolvido para Pedro Alves.')).toBeInTheDocument();
       expect(screen.queryByRole("form", { name: "Devolver Deploy" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("categorias", () => {
+    const cultura = { id: "c1", name: "Cultura", documents: 1 };
+    const ti = { id: "c2", name: "TI", documents: 0 };
+
+    beforeEach(() => {
+      vi.mocked(listDocumentCategories).mockResolvedValue([cultura, ti]);
+      vi.mocked(listDocuments).mockResolvedValue([{ ...manual, category_id: "c1", category_name: "Cultura" }, reembolso]);
+    });
+
+    it("escolhe a categoria da lista no envio e filtra por ela", async () => {
+      vi.mocked(uploadDocument).mockResolvedValue({ ...manual, id: "d9", name: "Rede", category_id: "c2", category_name: "TI" });
+      render(<DocumentsPage />);
+
+      const form = await screen.findByRole("form", { name: "Enviar documento" });
+      const file = new File(["x"], "rede.md");
+      await userEvent.type(within(form).getByLabelText("Nome do documento"), "Rede");
+      await userEvent.selectOptions(within(form).getByLabelText("Área"), "p1");
+      await userEvent.selectOptions(within(form).getByLabelText("Categoria"), "c2");
+      await userEvent.upload(within(form).getByLabelText(/^Arquivo/), file);
+      await userEvent.click(within(form).getByRole("button", { name: "Enviar documento" }));
+      expect(uploadDocument).toHaveBeenCalledWith({ name: "Rede", areaId: "p1", categoryId: "c2", file });
+
+      await userEvent.selectOptions(screen.getByLabelText("Filtrar por categoria"), "c1");
+      expect(screen.getByRole("row", { name: /Manual de férias/ })).toHaveTextContent("Cultura");
+      expect(screen.queryByRole("row", { name: /Reembolso/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("row", { name: /Rede/ })).not.toBeInTheDocument();
+    });
+
+    it("só quem tem permissão vê o gerenciador de categorias", async () => {
+      vi.mocked(getMyPermissions).mockResolvedValue(["documents.create", "document_categories.create"]);
+      const { unmount } = render(<DocumentsPage />);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Categorias" }));
+      expect(screen.getByRole("region", { name: "Categorias da documentação" })).toBeInTheDocument();
+      unmount();
+
+      loginAsPedro();
+      render(<DocumentsPage />);
+      await screen.findByRole("form", { name: "Enviar documento" });
+      expect(screen.queryByRole("button", { name: "Categorias" })).not.toBeInTheDocument();
     });
   });
 });
