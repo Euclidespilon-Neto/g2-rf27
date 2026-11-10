@@ -43,11 +43,8 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
   alerta de incongruência para Estrela com menos de 6 meses de casa.
 - **Documentação por área:** envio de DOCX, TXT ou MD, com embeddings locais e
   busca semântica no pgvector.
-- **Procedimentos internos:** cada colaborador escreve procedimentos da própria
-  área num editor Markdown, e eles só são publicados depois da aprovação do
-  gestor e do gerente.
-- **Notificações:** avaliações pendentes, metas para aceitar, progressos e
-  procedimentos para aprovar, prazos e alertas do 9-Box.
+- **Notificações:** avaliações pendentes, metas para aceitar, progressos para
+  aprovar, prazos e alertas do 9-Box.
 
 ## Arquitetura
 
