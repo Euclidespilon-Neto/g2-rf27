@@ -1,14 +1,11 @@
 import type { DocumentReview } from "../api/documents";
+import { formatDateTime } from "./dateTime";
 
 const ACTIONS: Record<DocumentReview["action"], string> = {
   submitted: "Enviado",
   approved: "Aprovado",
   rejected: "Devolvido",
 };
-
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-}
 
 /** Trilha de envio, aprovações e devoluções de um documento. */
 export function DocumentHistory({ name, reviews }: { name: string; reviews: DocumentReview[] }) {
