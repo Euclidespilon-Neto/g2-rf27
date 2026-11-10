@@ -119,3 +119,27 @@ class TestApprovalFlow(DocumentApprovalTestCase):
         response = self.client.put(f"{self.url}/file", files={"file": ("d.md", b"Novo", "text/markdown")})
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self.client.delete(self.url).status_code, 403)
+
+
+class TestApprovalQueue(DocumentApprovalTestCase):
+    def queue(self):
+        return [d["name"] for d in self.client.get(f"{DOCS}approvals").json()]
+
+    def bell(self):
+        return [n["text"] for n in self.client.get("/api/v1/notifications/").json()
+                if n["id"].startswith("document-")]
+
+    def test_queue_and_bell_follow_the_current_step(self):
+        self.login("carla")
+        self.assertEqual(self.queue(), ["Deploy seguro"])
+        self.assertEqual(self.bell(), ["Aprovar documento: Deploy seguro"])
+        self.login("diretor")
+        self.assertEqual(self.queue(), [])
+
+        self.login("carla")
+        self.act("approve")
+        self.assertEqual(self.queue(), [])
+        self.login("diretor")
+        self.assertEqual(self.queue(), ["Deploy seguro"])
+        self.login("ana")
+        self.assertEqual(self.queue(), [])

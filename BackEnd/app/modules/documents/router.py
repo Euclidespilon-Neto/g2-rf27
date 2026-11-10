@@ -111,6 +111,15 @@ def search_documents(
     )
 
 
+@router.get("/approvals", response_model=list[DocumentResponse])
+def list_awaiting_my_review(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """O que espera a aprovação de quem está logado."""
+    return [service.to_response(db, d) for d in service.awaiting_review(db, current_user)]
+
+
 @router.get("/{document_id}", response_model=DocumentResponse)
 def get_document(
     document_id: str,

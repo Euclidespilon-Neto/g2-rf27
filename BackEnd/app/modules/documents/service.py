@@ -227,3 +227,14 @@ def search_documents(
         )
         for chunk, document, distance_value in query.order_by(distance).limit(limit).all()
     ]
+
+
+def awaiting_review(db: Session, user: dict) -> list[Document]:
+    """Documentos que esperam a aprovação desta pessoa."""
+    pending = (
+        db.query(Document)
+        .filter(Document.status.in_(workflow.PENDING))
+        .order_by(Document.created_at)
+        .all()
+    )
+    return [d for d in pending if workflow.can_review(db, user, d)]
