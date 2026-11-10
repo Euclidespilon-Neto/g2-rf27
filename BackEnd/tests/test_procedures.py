@@ -17,6 +17,7 @@ class ProceduresTestCase(AssessmentApiTestCase):
         self.finance = self.client.post(AREAS, json={"name": "Financeiro"}).json()
         for person in ("carla", "ana"):
             self.client.post(f"{AREAS}{self.tech['id']}/members/{person}")
+        self.money = self.client.post("/api/v1/procedure-categories/", json={"name": "Financeiro"}).json()
 
     def create(self, title="Abertura de chamado", **fields):
         response = self.client.post(
@@ -39,12 +40,13 @@ class ProceduresTestCase(AssessmentApiTestCase):
 class TestProcedureRules(ProceduresTestCase):
     def test_new_procedure_is_a_draft_and_hr_chooses_any_area(self):
         general = self.create("Código de conduta", status="published")
-        finance = self.create("Reembolso", area_id=self.finance["id"], category="Financeiro")
+        finance = self.create("Reembolso", area_id=self.finance["id"], category_id=self.money["id"])
 
         self.assertEqual(general["status"], "draft")
         self.assertIsNone(general["area_id"])
         self.assertEqual(general["created_by_name"], "hr-1")
         self.assertEqual(finance["area_name"], "Financeiro")
+        self.assertEqual((finance["category"], finance["category_id"]), ("Financeiro", self.money["id"]))
 
     def test_employee_only_writes_for_own_area(self):
         self.login("carla")
@@ -58,6 +60,26 @@ class TestProcedureRules(ProceduresTestCase):
         self.login("bia")
         no_area = self.client.post(PROCEDURES, json={"title": "X", "content": "x"})
         self.assertEqual(no_area.status_code, 409)
+
+    def test_category_must_be_registered(self):
+        response = self.client.post(PROCEDURES, json={"title": "X", "content": "x", "category_id": "inventada"})
+        self.assertEqual(response.status_code, 422)
+
+    def test_old_text_categories_become_registered(self):
+        from app.modules.procedures.models import ProcedureCategory
+        from app.modules.procedures.service import backfill_categories
+
+        with self.session_factory() as db:
+            db.add_all([
+                Procedure(id="old-1", title="A", content="x", category="financeiro"),
+                Procedure(id="old-2", title="B", content="x", category="  Cultura  "),
+            ])
+            db.commit()
+            self.assertEqual(backfill_categories(db), 2)
+            self.assertEqual(backfill_categories(db), 0)
+            names = sorted(c.name for c in db.query(ProcedureCategory).all())
+            self.assertEqual(names, ["Cultura", "Financeiro"])
+            self.assertEqual(db.get(Procedure, "old-1").category_id, self.money["id"])
 
     def test_rejects_invalid_payloads(self):
         self.assertEqual(self.client.post(PROCEDURES, json={"title": "  ", "content": "x"}).status_code, 422)
@@ -87,7 +109,7 @@ class TestProcedureRules(ProceduresTestCase):
 
     def test_searches_text_and_filters(self):
         self.create("Férias", summary="Como pedir férias")
-        self.create("Reembolso", category="Financeiro", area_id=self.finance["id"])
+        self.create("Reembolso", category_id=self.money["id"], area_id=self.finance["id"])
         backup = self.create("Backup", content="Rodar o script de backup noturno")
         self.publish(backup["id"])
 
@@ -96,6 +118,7 @@ class TestProcedureRules(ProceduresTestCase):
         self.assertEqual(self.titles(q="noturno"), ["Backup"])
         self.assertEqual(self.titles(area_id=self.finance["id"]), ["Reembolso"])
         self.assertEqual(self.titles(status="published"), ["Backup"])
+        self.assertEqual(self.titles(category_id=self.money["id"]), ["Reembolso"])
 
     def test_employee_sees_published_of_own_area_and_own_drafts(self):
         for title, area in (("Geral", None), ("Da tecnologia", self.tech["id"]), ("Do financeiro", self.finance["id"])):

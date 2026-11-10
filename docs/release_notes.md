@@ -19,6 +19,7 @@ Em revisão nesta semana:
   (#265).
 - **Procedimentos com aprovação:** o colaborador escreve procedimentos da
   própria área, e eles só são publicados depois do gestor e do gerente (#276).
+  As categorias passam a ser cadastradas pelo RH, sem texto livre (#284).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 

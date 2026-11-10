@@ -26,25 +26,26 @@ def blank_to_none(value: Optional[str]) -> Optional[str]:
 class ProcedureCreate(BaseModel):
     title: str = Field(max_length=180)
     summary: Optional[str] = Field(default=None, max_length=300)
-    category: Optional[str] = Field(default=None, max_length=80)
+    # Só categorias cadastradas pelo RH; não há texto livre.
+    category_id: Optional[str] = None
     area_id: Optional[str] = None
     content: str
 
     _required = field_validator("title", "content")(required)
     _title = field_validator("title")(clean_title)
-    _optional = field_validator("summary", "category", "area_id")(blank_to_none)
+    _optional = field_validator("summary", "category_id", "area_id")(blank_to_none)
 
 
 class ProcedureUpdate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=180)
     summary: Optional[str] = Field(default=None, max_length=300)
-    category: Optional[str] = Field(default=None, max_length=80)
+    category_id: Optional[str] = None
     area_id: Optional[str] = None
     content: Optional[str] = None
 
     _required = field_validator("title", "content")(required)
     _title = field_validator("title")(clean_title)
-    _optional = field_validator("summary", "category", "area_id")(blank_to_none)
+    _optional = field_validator("summary", "category_id", "area_id")(blank_to_none)
 
 
 class ProcedureReviewItem(BaseModel):
@@ -67,7 +68,9 @@ class ProcedureResponse(BaseModel):
     id: str
     title: str
     summary: Optional[str]
+    # Nome da categoria cadastrada.
     category: Optional[str]
+    category_id: Optional[str] = None
     area_id: Optional[str]
     area_name: Optional[str]
     status: ProcedureStatus

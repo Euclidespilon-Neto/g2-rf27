@@ -129,3 +129,18 @@
 :root[data-theme="dark"] .procedures-flow--review { color: #f3d48a; background: #3a2e14; }
 :root[data-theme="dark"] .procedures-flow--rejected { color: #ffb4ba; background: #422832; }
 :root[data-theme="dark"] .procedures-flow--review textarea { border-color: var(--color-border); color: var(--color-text); background: var(--color-background); }
+
+/* Categorias cadastradas pelo RH */
+.procedure-categories { display: grid; gap: 12px; }
+.procedure-categories__header { display: flex; align-items: center; justify-content: space-between; }
+.procedure-categories__header h2 { margin: 0; font-size: 18px; }
+.procedure-categories__new { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.procedure-categories__new label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.procedure-categories input { padding: 9px 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-weight: 400; }
+.procedure-categories__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.procedure-categories__list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; }
+.procedure-categories__list li > span:first-child { display: grid; gap: 2px; }
+.procedure-categories__list small { color: var(--color-text-secondary); font-size: 12px; }
+.procedure-categories__actions { display: flex; gap: 6px; }
+.procedure-categories__actions button { padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: transparent; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.procedure-categories__rename { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; width: 100%; }

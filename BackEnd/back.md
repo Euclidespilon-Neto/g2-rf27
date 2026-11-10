@@ -186,6 +186,12 @@ publicados só depois de duas aprovações.
   volta em `reviews`.
 - Quem não é RH vê os publicados gerais e da própria área, os próprios e os da
   equipe que aguardam a sua aprovação.
+- **Categorias** são cadastradas pelo RH em `/api/v1/procedure-categories/`:
+  todos listam; criar, renomear e excluir exigem `procedure_categories.create`,
+  `update` e `delete`. O nome é único (`409`) e categoria com procedimentos não
+  pode ser excluída (`409`). O procedimento guarda `category_id` (categoria
+  inexistente retorna `422`), e a listagem aceita o filtro `category_id`.
+  Categorias antigas em texto viram categorias cadastradas no startup.
 
 ## Metas e progresso
 
@@ -340,7 +346,9 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   gera uma e mostra no final. Não versione essa senha.
 - Duas avaliações ficam com o gestor sem responder, três progressos de meta
   ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
-  as pendências. Três pessoas já têm plano de desenvolvimento. Todos têm data de
+  as pendências. Três pessoas já têm plano de desenvolvimento. O seed também
+  cadastra as categorias de procedimentos Onboarding, Operações, Cultura, RH e
+  TI. Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

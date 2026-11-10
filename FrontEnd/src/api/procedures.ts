@@ -23,7 +23,9 @@ export interface Procedure {
   id: string;
   title: string;
   summary: string | null;
+  // Nome da categoria cadastrada pelo RH.
   category: string | null;
+  category_id?: string | null;
   area_id: string | null;
   area_name: string | null;
   status: ProcedureStatus;
@@ -43,7 +45,7 @@ export interface Procedure {
 export interface ProcedureInput {
   title: string;
   summary: string;
-  category: string;
+  category_id: string | null;
   area_id: string | null;
   content: string;
 }
@@ -51,6 +53,7 @@ export interface ProcedureInput {
 export interface ProcedureFilters {
   q: string;
   area_id: string;
+  category_id?: string;
   status: ProcedureStatus | "";
 }
 

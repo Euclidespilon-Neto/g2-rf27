@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listAreas, type Area } from "../api/areas";
 import { getCurrentUser } from "../api/auth";
 import { getOrgChart } from "../api/people";
+import { listProcedureCategories } from "../api/procedureCategories";
 import { getMyPermissions } from "../api/permissions";
 import {
   approveProcedure,
@@ -21,6 +22,7 @@ vi.mock("../api/areas", () => ({ listAreas: vi.fn() }));
 vi.mock("../api/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("../api/permissions", () => ({ getMyPermissions: vi.fn() }));
 vi.mock("../api/people", () => ({ getOrgChart: vi.fn() }));
+vi.mock("../api/procedureCategories", () => ({ listProcedureCategories: vi.fn() }));
 vi.mock("../api/procedures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/procedures")>()),
   approveProcedure: vi.fn(),
@@ -54,6 +56,9 @@ beforeEach(() => {
   vi.mocked(listProcedures).mockResolvedValue([chamado, backup]);
   vi.mocked(listAreas).mockResolvedValue([tech]);
   vi.mocked(listAwaitingMyReview).mockResolvedValue([]);
+  vi.mocked(listProcedureCategories).mockResolvedValue([
+    { id: "c-ti", name: "TI", procedures: 1 }, { id: "c-rh", name: "RH", procedures: 0 },
+  ]);
   vi.mocked(getOrgChart).mockResolvedValue([
     { id: "u1", full_name: "Ana Souza", email: "ana@example.com", position: null, area_id: "t1", area_name: "Tecnologia", manager_id: "g1" },
   ]);
@@ -95,10 +100,13 @@ describe("ProceduresPage", () => {
     expect(within(preview).getByText("Pedir").tagName).toBe("STRONG");
 
     expect(screen.getByLabelText("Área")).toHaveValue("Tecnologia");
+    const category = screen.getByLabelText("Categoria");
+    expect(within(category).getAllByRole("option").map((option) => option.textContent)).toEqual(["Sem categoria", "TI", "RH"]);
+    await user.selectOptions(category, "c-rh");
     await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
 
     expect(createProcedure).toHaveBeenCalledWith({
-      title: "Férias", summary: "", category: "", area_id: "t1", content: "**Pedir** ao gestor",
+      title: "Férias", summary: "", category_id: "c-rh", area_id: "t1", content: "**Pedir** ao gestor",
     });
     expect(await screen.findByRole("article", { name: "Férias" })).toBeInTheDocument();
   });
@@ -141,7 +149,7 @@ describe("ProceduresPage", () => {
     await user.selectOptions(screen.getByLabelText("Filtrar por status"), "draft");
     await user.selectOptions(screen.getByLabelText("Filtrar por área"), "t1");
 
-    await waitFor(() => expect(listProcedures).toHaveBeenLastCalledWith({ q: "", area_id: "t1", status: "draft" }));
+    await waitFor(() => expect(listProcedures).toHaveBeenLastCalledWith({ q: "", area_id: "t1", category_id: "", status: "draft" }));
     const list = screen.getByRole("list", { name: "Procedimentos" });
     expect(within(list).queryByText("Abertura de chamado")).not.toBeInTheDocument();
     expect(within(list).getByText("Backup noturno")).toBeInTheDocument();
@@ -228,5 +236,24 @@ describe("ProceduresPage", () => {
     const area = screen.getByLabelText("Área");
     expect(within(area).getByRole("option", { name: "Geral (toda a organização)" })).toBeInTheDocument();
     expect(within(area).getByRole("option", { name: "Tecnologia" })).toBeInTheDocument();
+  });
+
+  it("filtra por categoria e só mostra Categorias para quem gerencia", async () => {
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.selectOptions(await screen.findByLabelText("Filtrar por categoria"), "c-ti");
+    await waitFor(() => expect(listProcedures).toHaveBeenLastCalledWith(expect.objectContaining({ category_id: "c-ti" })));
+    expect(screen.queryByRole("button", { name: "Categorias" })).not.toBeInTheDocument();
+  });
+
+  it("o RH abre o gerenciador de categorias", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["procedures.view", "procedure_categories.create"]);
+    const user = userEvent.setup();
+    render(<ProceduresPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Categorias" }));
+
+    expect(screen.getByRole("region", { name: "Categorias de procedimentos" })).toHaveTextContent("1 procedimento");
   });
 });
