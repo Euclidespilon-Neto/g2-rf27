@@ -128,9 +128,22 @@ LEADERSHIP_PERMISSIONS = [
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
-    "assessments.create", "documents.create", "documents.update", "documents.view", "employees.create",
+    "assessments.create", "document_categories.create", "document_categories.update",
+    "documents.create", "documents.update", "documents.view", "employees.create",
     "employees.update", "employees.view",
 ]
+
+# Categorias da documentação cadastradas pelo RH e a de cada documento do seed.
+DOCUMENT_CATEGORIES = ("Onboarding", "Operações", "Cultura", "RH", "TI")
+CATEGORY_OF = {
+    "Código de conduta": "Cultura",
+    "Política de férias": "RH",
+    "Guia de onboarding técnico": "Onboarding",
+    "Processo comercial": "Operações",
+    "Política de reembolso": "RH",
+    "Checklist de deploy": "TI",
+    "Guia de testes do front": "TI",
+}
 
 # Documentos enviados por colaboradores que esperam aprovação. Quem está na
 # última coluna já aprovou a sua etapa: o da Camila está com o gerente.
@@ -497,13 +510,26 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
         })
     log(f"{len(PEOPLE)} avaliações de potencial.")
 
+    # Reaproveita as categorias que já existem com o mesmo nome.
+    category_ids = {c["name"].lower(): c["id"] for c in api.call(hr.email, "GET", "/document-categories/")}
+    for category in DOCUMENT_CATEGORIES:
+        if category.lower() not in category_ids:
+            created = api.call(hr.email, "POST", "/document-categories/", json={"name": category})
+            category_ids[category.lower()] = created["id"]
+    log(f"{len(DOCUMENT_CATEGORIES)} categorias da documentação prontas.")
+
+    def category_of(name):
+        return category_ids[CATEGORY_OF[name].lower()] if name in CATEGORY_OF else ""
+
     for name, area, file_name, text in DOCUMENTS:
-        api.call(hr.email, "POST", "/documents/", data={"name": name, "area_id": area_ids[area]},
+        api.call(hr.email, "POST", "/documents/",
+                 data={"name": name, "area_id": area_ids[area], "category_id": category_of(name)},
                  files={"file": (file_name, text.encode(), "text/markdown")})
     log(f"{len(DOCUMENTS)} documentos enviados para a base de conhecimento.")
 
     for key, name, file_name, text, approvers in PENDING_DOCUMENTS:
-        document = api.call(by_key[key].email, "POST", "/documents/", data={"name": name},
+        document = api.call(by_key[key].email, "POST", "/documents/",
+                            data={"name": name, "category_id": category_of(name)},
                             files={"file": (file_name, text.encode(), "text/markdown")})
         for approver in approvers:
             api.call(by_key[approver].email, "POST", f"/documents/{document['id']}/approve", json={})

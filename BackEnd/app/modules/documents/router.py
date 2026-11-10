@@ -47,12 +47,13 @@ def read_upload(file: UploadFile) -> bytes:
 @router.get("/", response_model=list[DocumentResponse])
 def list_documents(
     area_id: str | None = None,
+    category_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
     return [
         service.to_response(db, document)
-        for document in service.list_documents(db, current_user, area_id)
+        for document in service.list_documents(db, current_user, area_id, category_id)
     ]
 
 
@@ -60,6 +61,7 @@ def list_documents(
 def upload_document(
     name: str = Form(..., min_length=2, max_length=150),
     area_id: str | None = Form(None),
+    category_id: str | None = Form(None),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     embedder: LocalEmbedder = Depends(get_embedder),
@@ -73,6 +75,8 @@ def upload_document(
             "Informe um nome com pelo menos 2 caracteres.",
         )
     area_id = service.upload_area(db, current_user, area_id)
+    category_id = category_id or None
+    service.ensure_category_exists(db, category_id)
     content = read_upload(file)
 
     try:
@@ -85,6 +89,7 @@ def upload_document(
             content=content,
             embedder=embedder,
             user=current_user,
+            category_id=category_id,
         )
     except ValueError as exc:
         db.rollback()

@@ -313,6 +313,16 @@ A documentação fica em `/api/v1/documents/`:
   junto com `current_reviewer_name` e `rejection_reason`.
 - Os documentos enviados antes da aprovação existir continuam publicados.
 
+**Categorias.** O RH cadastra as categorias em `/api/v1/document-categories/`:
+
+- Todos listam. Criar, renomear e excluir exigem `document_categories.create`,
+  `update` e `delete`.
+- O nome é único sem diferenciar maiúsculas (`409`), e categoria com documentos
+  não pode ser excluída (`409`). Renomear muda o nome em todos os documentos.
+- O envio aceita `category_id` (vazio é sem categoria, e uma que não existe
+  retorna `422`), e a listagem aceita o filtro `?category_id=`. A resposta traz
+  `category_id` e `category_name`.
+
 ### Organograma
 
 Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`).
@@ -351,7 +361,8 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
   as pendências. Três pessoas já têm plano de desenvolvimento. Dois documentos
   esperam aprovação: o do Pedro está com a Juliana (gestora) e o da Camila, com
-  o Marcos (gerente). Todos têm data de
+  o Marcos (gerente). O seed também cadastra as categorias da documentação
+  Onboarding, Operações, Cultura, RH e TI e classifica os documentos. Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

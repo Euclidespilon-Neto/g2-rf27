@@ -25,6 +25,8 @@ class DocumentResponse(BaseModel):
     name: str
     area_id: str
     area_name: str
+    category_id: Optional[str] = None
+    category_name: Optional[str] = None
     file_name: str
     content_type: str
     size_bytes: int

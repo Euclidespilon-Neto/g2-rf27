@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.modules.assessment.assessment_360.models import Assessment360
-from app.modules.documents.models import Document
+from app.modules.documents.models import Document, DocumentCategory
 from app.modules.goals.models import Goal, GoalProgressRequest
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
@@ -70,6 +70,9 @@ class TestSeed(unittest.TestCase):
             self.assertEqual(scored, summary["completed"])
             self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS) + len(seed.PENDING_DOCUMENTS))
             statuses = sorted(d.status for d in db.query(Document).filter(Document.status != "published"))
+            categorized = db.query(Document).filter(Document.category_id.isnot(None)).count()
+            self.assertEqual(categorized, len(seed.CATEGORY_OF))
+            self.assertEqual(sorted(c.name for c in db.query(DocumentCategory).all()), sorted(seed.DOCUMENT_CATEGORIES))
             self.assertEqual(statuses, ["pending_manager", "pending_supervisor"])
             plans = [a for a in db.query(Assessment360).all() if a.pdca.get("development_actions")]
             self.assertEqual(len(plans), len(seed.DEVELOPMENT_PLANS))

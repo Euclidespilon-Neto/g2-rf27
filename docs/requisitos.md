@@ -42,6 +42,7 @@ critérios de aceite completos estão nas issues do GitHub.
 | RF16 | Cada pessoa vê a documentação da própria área; quem tem permissão vê todas. | #187 |
 | RF17 | A busca semântica devolve os trechos mais parecidos com a pergunta, respeitando as áreas e só com documentos publicados. | #187, #295 |
 | RF33 | O documento só é publicado depois da aprovação do gestor e, em seguida, do gerente de quem enviou; a devolução exige motivo e fica no histórico. | #295 |
+| RF34 | O RH cadastra as categorias da documentação; quem envia escolhe da lista, e a lista filtra por categoria. | #302 |
 
 ### Pilar 1: presença
 
