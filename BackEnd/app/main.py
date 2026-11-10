@@ -56,7 +56,7 @@ from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
 from app.modules.documents.models import Document, DocumentChunk
 from app.modules.documents.router import router as documents_router
-from app.modules.procedures.models import Procedure
+from app.modules.procedures.models import Procedure, ProcedureReview
 from app.modules.procedures.router import router as procedures_router
 
 
@@ -134,6 +134,7 @@ def initialize_storage():
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
     Procedure.__table__.create(bind=engine, checkfirst=True)
+    ProcedureReview.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
     GoalAcceptance.__table__.create(bind=engine, checkfirst=True)

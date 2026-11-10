@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listAreas, type Area } from "../api/areas";
 import { ApiError } from "../api/client";
+import { getOrgChart, type OrgNode } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import {
+  PROCEDURE_STATUS_LABELS,
+  approveProcedure,
   createProcedure,
   deleteProcedure,
+  listAwaitingMyReview,
   listProcedures,
+  rejectProcedure,
+  submitProcedure,
   updateProcedure,
   type Procedure,
   type ProcedureFilters,
@@ -17,12 +23,15 @@ import { useCurrentUser } from "../hooks/useCurrentUser";
 import "./ProceduresPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
+// "awaiting_me" mostra o que espera a minha aprovação.
+type StatusFilter = ProcedureFilters["status"] | "awaiting_me";
 type Draft = ProcedureInput & { id?: string };
 type View = "write" | "preview" | "split";
 type Edit = (value: string, start: number, end: number) => { value: string; start: number; end: number };
 
 const CATEGORIES = ["Onboarding", "Operações", "Cultura", "RH", "TI"];
-const EMPTY_DRAFT: Draft = { title: "", summary: "", category: "", area_id: null, status: "published", content: "" };
+const EMPTY_DRAFT: Draft = { title: "", summary: "", category: "", area_id: null, content: "" };
+const REVIEW_LABELS = { submitted: "Enviado para aprovação", approved: "Aprovado", rejected: "Devolvido" } as const;
 const VIEWS: { id: View; label: string }[] = [
   { id: "write", label: "Escrever" },
   { id: "preview", label: "Pré-visualizar" },
@@ -89,9 +98,13 @@ function toDraft(procedure: Procedure): Draft {
     summary: procedure.summary ?? "",
     category: procedure.category ?? "",
     area_id: procedure.area_id,
-    status: procedure.status,
     content: procedure.content,
   };
+}
+
+function StatusBadge({ status }: { status: Procedure["status"] }) {
+  if (status === "published") return null;
+  return <span className={`procedures-badge procedures-badge--${status}`}>{PROCEDURE_STATUS_LABELS[status]}</span>;
 }
 
 function downloadMarkdown(procedure: Procedure) {
@@ -109,6 +122,12 @@ export function ProceduresPage() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [mine, setMine] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<ProcedureFilters>({ q: "", area_id: "", status: "" });
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
+  const [people, setPeople] = useState<OrgNode[]>([]);
+  const [awaitingIds, setAwaitingIds] = useState<Set<string>>(new Set());
+  const [reloadKey, setReloadKey] = useState(0);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [view, setView] = useState<View>("split");
@@ -120,16 +139,21 @@ export function ProceduresPage() {
   const user = useCurrentUser();
 
   const canCreate = mine.has("procedures.create");
-  const canEdit = mine.has("procedures.update");
+  // O RH (procedures.view) escolhe qualquer área e revisa qualquer etapa.
+  const isHr = mine.has("procedures.view");
+  const myArea = people.find((person) => person.id === user?.id) ?? null;
   const selected = procedures.find((procedure) => procedure.id === selectedId) ?? procedures[0] ?? null;
+  const isAuthor = (procedure: Procedure) => procedure.created_by_id === user?.id;
+  const canEdit = (procedure: Procedure) => mine.has("procedures.update") && (isHr || isAuthor(procedure));
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAreas(), getMyPermissions()])
-      .then(([areaList, permissions]) => {
+    Promise.all([listAreas(), getMyPermissions(), getOrgChart()])
+      .then(([areaList, permissions, chart]) => {
         if (!active) return;
         setAreas(areaList);
         setMine(new Set(permissions));
+        setPeople(chart);
       })
       .catch(() => undefined);
     return () => { active = false; };
@@ -137,10 +161,15 @@ export function ProceduresPage() {
 
   useEffect(() => {
     let active = true;
-    listProcedures(filters)
-      .then((items) => {
+    const status = statusFilter === "awaiting_me" ? "" : statusFilter;
+    Promise.all([
+      statusFilter === "awaiting_me" ? listAwaitingMyReview() : listProcedures({ ...filters, status }),
+      listAwaitingMyReview(),
+    ])
+      .then(([items, awaiting]) => {
         if (!active) return;
         setProcedures(items);
+        setAwaitingIds(new Set(awaiting.map((item) => item.id)));
         setLoadError("");
       })
       .catch((error: unknown) => {
@@ -150,7 +179,7 @@ export function ProceduresPage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [filters]);
+  }, [filters, statusFilter, reloadKey]);
 
   function applyEdit(edit: Edit) {
     const textarea = editorRef.current;
@@ -165,10 +194,22 @@ export function ProceduresPage() {
 
   function openEditor(next: Draft) {
     setNotice(null);
-    setDraft(next);
+    // Colaborador escreve sempre para a própria área.
+    setDraft(isHr ? next : { ...next, area_id: myArea?.area_id ?? null });
   }
 
-  async function save(event: FormEvent) {
+  function replace(saved: Procedure) {
+    setProcedures((current) => [saved, ...current.filter((procedure) => procedure.id !== saved.id)]);
+    setSelectedId(saved.id);
+  }
+
+  function statusMessage(saved: Procedure) {
+    return saved.status === "published"
+      ? `"${saved.title}" publicado.`
+      : `"${saved.title}" enviado. ${PROCEDURE_STATUS_LABELS[saved.status]}${saved.current_reviewer_name ? `: ${saved.current_reviewer_name}` : ""}.`;
+  }
+
+  async function save(event: FormEvent, submit = false) {
     event.preventDefault();
     if (!draft) return;
     const { id, ...input } = draft;
@@ -176,15 +217,29 @@ export function ProceduresPage() {
     setNotice(null);
     try {
       const payload = { ...input, title: input.title.trim() };
-      const saved = id ? await updateProcedure(id, payload) : await createProcedure(payload);
-      setProcedures((current) => [saved, ...current.filter((procedure) => procedure.id !== saved.id)]);
-      setSelectedId(saved.id);
+      let saved = id ? await updateProcedure(id, payload) : await createProcedure(payload);
+      if (submit) saved = await submitProcedure(saved.id);
+      replace(saved);
       setDraft(null);
-      setNotice({ type: "success", text: id ? `"${saved.title}" salvo na versão v${saved.version}.` : `"${saved.title}" criado.` });
+      setNotice({ type: "success", text: submit ? statusMessage(saved) : `"${saved.title}" salvo como rascunho (v${saved.version}).` });
     } catch (error) {
       setNotice({ type: "error", text: errorMessage(error, "Não foi possível salvar o procedimento.") });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function run(action: () => Promise<Procedure>, message: (saved: Procedure) => string) {
+    setNotice(null);
+    try {
+      const saved = await action();
+      replace(saved);
+      setRejecting(false);
+      setReason("");
+      setReloadKey((value) => value + 1);
+      setNotice({ type: "success", text: message(saved) });
+    } catch (error) {
+      setNotice({ type: "error", text: errorMessage(error, "Não foi possível concluir.") });
     }
   }
 
@@ -205,7 +260,9 @@ export function ProceduresPage() {
     <main className="procedures-page">
       <span className="procedures-page__eyebrow">PROCEDIMENTOS INTERNOS</span>
       <h1>Procedimentos</h1>
-      <p className="procedures-page__intro">Crie, edite e consulte como as coisas são feitas na empresa.</p>
+      <p className="procedures-page__intro">
+        Escreva como as coisas são feitas na sua área. Cada procedimento passa pelo seu gestor e depois pelo gerente antes de ser publicado.
+      </p>
 
       {notice && (
         <p className={`procedures-page__notice procedures-page__notice--${notice.type}`}
@@ -232,11 +289,13 @@ export function ProceduresPage() {
               <option value="">Todas as áreas</option>
               {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
             </select>
-            <select aria-label="Filtrar por status" value={filters.status}
-              onChange={(event) => setFilters({ ...filters, status: event.target.value as ProcedureFilters["status"] })}>
+            <select aria-label="Filtrar por status" value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="">Todos</option>
-              <option value="published">Publicados</option>
-              <option value="draft">Rascunhos</option>
+              <option value="awaiting_me">Aguardando minha aprovação{awaitingIds.size ? ` (${awaitingIds.size})` : ""}</option>
+              {(Object.keys(PROCEDURE_STATUS_LABELS) as Procedure["status"][]).map((status) => (
+                <option key={status} value={status}>{PROCEDURE_STATUS_LABELS[status]}</option>
+              ))}
             </select>
           </div>
 
@@ -256,7 +315,7 @@ export function ProceduresPage() {
                     <span className="procedures-badges">
                       {procedure.category && <span className="procedures-badge">{procedure.category}</span>}
                       <span className="procedures-badge">{procedure.area_name ?? "Geral"}</span>
-                      {procedure.status === "draft" && <span className="procedures-badge procedures-badge--draft">Rascunho</span>}
+                      <StatusBadge status={procedure.status} />
                       <span className="procedures-badge procedures-badge--version">v{procedure.version}</span>
                     </span>
                   </button>
@@ -290,19 +349,16 @@ export function ProceduresPage() {
               </label>
               <label>
                 Área
-                <select value={draft.area_id ?? ""}
-                  onChange={(event) => setDraft({ ...draft, area_id: event.target.value || null })}>
-                  <option value="">Geral (toda a organização)</option>
-                  {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
-                </select>
-              </label>
-              <label>
-                Status
-                <select value={draft.status}
-                  onChange={(event) => setDraft({ ...draft, status: event.target.value as Draft["status"] })}>
-                  <option value="published">Publicado</option>
-                  <option value="draft">Rascunho</option>
-                </select>
+                {isHr ? (
+                  <select value={draft.area_id ?? ""}
+                    onChange={(event) => setDraft({ ...draft, area_id: event.target.value || null })}>
+                    <option value="">Geral (toda a organização)</option>
+                    {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                  </select>
+                ) : (
+                  <input value={myArea?.area_name ?? "Você ainda não está em nenhuma área"} readOnly
+                    title="Você só pode escrever procedimentos da sua área." />
+                )}
               </label>
             </div>
 
@@ -348,9 +404,14 @@ export function ProceduresPage() {
             </div>
 
             <div className="procedures-editor__actions">
-              <button type="submit" className="procedures-page__primary"
+              <button type="submit" className="procedures-page__secondary"
                 disabled={saving || !draft.title.trim() || !draft.content.trim()}>
-                {saving ? "Salvando..." : "Salvar"}
+                {saving ? "Salvando..." : "Salvar rascunho"}
+              </button>
+              <button type="button" className="procedures-page__primary"
+                disabled={saving || !draft.title.trim() || !draft.content.trim()}
+                onClick={(event) => void save(event, true)}>
+                Enviar para aprovação
               </button>
               <button type="button" className="procedures-page__secondary" onClick={() => setDraft(null)}>
                 Cancelar
@@ -366,7 +427,7 @@ export function ProceduresPage() {
                 {selected.summary && <p className="procedures-reader__summary">{selected.summary}</p>}
                 <div className="procedures-badges">
                   <span className="procedures-badge">{selected.area_name ?? "Geral"}</span>
-                  {selected.status === "draft" && <span className="procedures-badge procedures-badge--draft">Rascunho</span>}
+                  <StatusBadge status={selected.status} />
                   <span className="procedures-badge procedures-badge--version">v{selected.version}</span>
                 </div>
                 <small className="procedures-reader__meta">
@@ -375,7 +436,7 @@ export function ProceduresPage() {
                 </small>
               </div>
               <div className="procedures-reader__actions">
-                {canEdit && (
+                {canEdit(selected) && (
                   <button type="button" onClick={() => openEditor(toDraft(selected))}>
                     <Icon name="edit" size={16} /> Editar
                   </button>
@@ -396,13 +457,80 @@ export function ProceduresPage() {
                 )}
               </div>
             </header>
+
+            {(selected.status === "pending_supervisor" || selected.status === "pending_manager") && (
+              <p className="procedures-flow procedures-flow--pending" role="status">
+                {PROCEDURE_STATUS_LABELS[selected.status]}: {selected.current_reviewer_name ?? "RH"}.
+                {" "}Depois do gestor, o gerente aprova, e então o procedimento é publicado.
+              </p>
+            )}
+            {selected.status === "rejected" && (
+              <p className="procedures-flow procedures-flow--rejected">
+                <strong>Devolvido:</strong> {selected.rejection_reason}
+              </p>
+            )}
+            {(selected.status === "draft" || selected.status === "rejected") && (isAuthor(selected) || isHr) && (
+              <div className="procedures-flow__actions">
+                <button type="button" className="procedures-page__primary"
+                  onClick={() => void run(() => submitProcedure(selected.id), statusMessage)}>
+                  {selected.status === "rejected" ? "Enviar de novo" : "Enviar para aprovação"}
+                </button>
+              </div>
+            )}
+            {awaitingIds.has(selected.id) && (
+              <div className="procedures-flow procedures-flow--review" aria-label="Sua aprovação">
+                <strong>Este procedimento espera a sua aprovação.</strong>
+                {rejecting ? (
+                  <>
+                    <label>
+                      Motivo da devolução
+                      <textarea value={reason} rows={2} maxLength={500} onChange={(event) => setReason(event.target.value)} />
+                    </label>
+                    <div className="procedures-flow__actions">
+                      <button type="button" className="procedures-reader__danger" disabled={reason.trim().length < 3}
+                        onClick={() => void run(() => rejectProcedure(selected.id, reason.trim()), (saved) => `"${saved.title}" devolvido ao autor.`)}>
+                        Confirmar devolução
+                      </button>
+                      <button type="button" className="procedures-page__secondary" onClick={() => setRejecting(false)}>Voltar</button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="procedures-flow__actions">
+                    <button type="button" className="procedures-page__primary"
+                      onClick={() => void run(() => approveProcedure(selected.id), (saved) => saved.status === "published"
+                        ? `"${saved.title}" aprovado e publicado.`
+                        : `"${saved.title}" aprovado. Agora: ${PROCEDURE_STATUS_LABELS[saved.status]}${saved.current_reviewer_name ? ` (${saved.current_reviewer_name})` : ""}.`)}>
+                      Aprovar
+                    </button>
+                    <button type="button" className="procedures-page__secondary" onClick={() => setRejecting(true)}>Devolver</button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <ProcedureMarkdown source={selected.content} />
+
+            {selected.reviews && selected.reviews.length > 0 && (
+              <section className="procedures-history" aria-label="Histórico de aprovação">
+                <h3>Histórico</h3>
+                <ol>
+                  {selected.reviews.map((review, index) => (
+                    <li key={index}>
+                      <strong>{REVIEW_LABELS[review.action]}</strong> por {review.reviewer_name ?? "—"}
+                      {" "}em {new Date(review.created_at).toLocaleDateString("pt-BR")}
+                      {review.comment && <span>: “{review.comment}”</span>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           </article>
         ) : (
           !loading && (
             <section className="procedures-panel procedures-page__placeholder">
               <Icon name="file-text" size={32} />
-              <p>{canCreate ? "Crie o primeiro procedimento da empresa." : "Ainda não há procedimentos para consultar."}</p>
+              <p>{statusFilter === "awaiting_me" ? "Nada esperando a sua aprovação."
+                : canCreate ? "Crie o primeiro procedimento da sua área." : "Ainda não há procedimentos para consultar."}</p>
             </section>
           )
         )}

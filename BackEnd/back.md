@@ -164,6 +164,29 @@ O 9-Box é restrito pelo organograma:
   `employees.delete`, desativam e reativam. Quem está inativo não entra e sai do
   organograma e do 9-Box, mas os dados ficam. Ninguém desativa a si mesmo.
 
+## Procedimentos internos
+
+Procedimentos são textos em Markdown escritos pelos próprios colaboradores e
+publicados só depois de duas aprovações.
+
+- `POST /api/v1/procedures/` cria um **rascunho**. O colaborador só escreve para
+  a própria área (outra área retorna `403`, e sem área `409`). Quem tem
+  `procedures.view` (RH) escolhe qualquer área ou nenhuma ("Geral").
+- `PATCH /api/v1/procedures/{id}` só para o autor ou o RH. Qualquer edição volta
+  o procedimento para rascunho. Mudar o conteúdo sobe a versão.
+- `POST /api/v1/procedures/{id}/submit` envia: vai para `pending_supervisor`
+  (supervisor direto do autor). `/approve` passa para `pending_manager`
+  (supervisor do gestor) e, na etapa do gerente, publica (`published`).
+  `/reject` exige `comment` e devolve ao autor (`rejected`).
+- Quem falta na cadeia é pulado; sem ninguém acima, o envio já publica.
+- Aprova a etapa o gestor ou o gerente esperado, ou o RH. Ninguém aprova o
+  próprio procedimento.
+- `GET /api/v1/procedures/approvals` lista o que espera a aprovação de quem está
+  logado, que também aparece no sino. A trilha fica em `procedure_reviews` e
+  volta em `reviews`.
+- Quem não é RH vê os publicados gerais e da própria área, os próprios e os da
+  equipe que aguardam a sua aprovação.
+
 ## Metas e progresso
 
 O RH ou o gestor cadastra a meta em `POST /api/v1/goals/`, com `goals.create`.

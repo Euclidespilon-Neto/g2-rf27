@@ -17,8 +17,8 @@ Em revisão nesta semana:
   prazo a partir da 360°, e o colaborador marca o que concluiu (#259).
 - **Documentação:** README, AGENTS.md, requisitos, arquitetura e estas notas
   (#265).
-- Remoção do módulo de procedimentos, que duplicava a Documentação por área
-  (PR #241).
+- **Procedimentos com aprovação:** o colaborador escreve procedimentos da
+  própria área, e eles só são publicados depois do gestor e do gerente (#276).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 

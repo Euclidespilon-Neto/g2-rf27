@@ -40,6 +40,7 @@ precisam passar.
 |---|---|---|
 | Colaboradores, organograma | `app/modules/people` | `EmployeesPage`, `OrgChartPage` |
 | Áreas e documentação | `app/modules/areas`, `documents` | `AreasPage`, `DocumentsPage` |
+| Procedimentos e aprovação | `app/modules/procedures` | `ProceduresPage` |
 | Metas, aceite e progresso | `app/modules/goals` | `GoalsPage`, `GoalProgress` |
 | Avaliação 360° e PDCA | `app/modules/assessment` | `AssessmentsPage`, `DevelopmentPlans` |
 | 9-Box e potencial | `app/modules/performance` | `NineBoxPage`, `nineBox.ts` |

@@ -3,7 +3,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-ProcedureStatus = Literal["published", "draft"]
+# Rascunho, aguardando o gestor, aguardando o gerente, publicado ou devolvido.
+ProcedureStatus = Literal["draft", "pending_supervisor", "pending_manager", "published", "rejected"]
 
 
 def required(value):
@@ -27,10 +28,9 @@ class ProcedureCreate(BaseModel):
     summary: Optional[str] = Field(default=None, max_length=300)
     category: Optional[str] = Field(default=None, max_length=80)
     area_id: Optional[str] = None
-    status: ProcedureStatus = "published"
     content: str
 
-    _required = field_validator("title", "content", "status")(required)
+    _required = field_validator("title", "content")(required)
     _title = field_validator("title")(clean_title)
     _optional = field_validator("summary", "category", "area_id")(blank_to_none)
 
@@ -40,12 +40,27 @@ class ProcedureUpdate(BaseModel):
     summary: Optional[str] = Field(default=None, max_length=300)
     category: Optional[str] = Field(default=None, max_length=80)
     area_id: Optional[str] = None
-    status: Optional[ProcedureStatus] = None
     content: Optional[str] = None
 
-    _required = field_validator("title", "content", "status")(required)
+    _required = field_validator("title", "content")(required)
     _title = field_validator("title")(clean_title)
     _optional = field_validator("summary", "category", "area_id")(blank_to_none)
+
+
+class ProcedureReviewItem(BaseModel):
+    action: Literal["submitted", "approved", "rejected"]
+    stage: str
+    reviewer_name: Optional[str]
+    comment: Optional[str]
+    created_at: datetime
+
+
+class ProcedureDecision(BaseModel):
+    comment: Optional[str] = Field(default=None, max_length=500)
+
+
+class ProcedureRejection(BaseModel):
+    comment: str = Field(min_length=3, max_length=500)
 
 
 class ProcedureResponse(BaseModel):
@@ -59,7 +74,13 @@ class ProcedureResponse(BaseModel):
     content: str
     version: int
     created_by_id: Optional[str]
+    created_by_name: Optional[str] = None
     updated_by_id: Optional[str]
     updated_by_name: Optional[str]
     created_at: datetime
     updated_at: datetime
+    # Quem precisa aprovar agora, quando está aguardando.
+    current_reviewer_name: Optional[str] = None
+    # Motivo da última devolução, quando está devolvido.
+    rejection_reason: Optional[str] = None
+    reviews: list[ProcedureReviewItem] = []
