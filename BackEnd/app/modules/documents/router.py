@@ -20,6 +20,7 @@ from app.modules.documents.schemas import (
     DocumentResponse,
     DocumentSearchRequest,
     DocumentSearchResponse,
+    DocumentText,
 )
 from app.modules.pops.embeddings import LocalEmbedder
 from app.modules.pops.router import get_embedder
@@ -134,6 +135,16 @@ def get_document(
     return service.to_response(
         db, service.get_visible_document_or_404(db, current_user, document_id)
     )
+
+
+@router.get("/{document_id}/text", response_model=DocumentText)
+def read_document(
+    document_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Conteúdo do arquivo para ler na tela, com a mesma regra do download."""
+    return service.readable_text(service.get_visible_document_or_404(db, current_user, document_id))
 
 
 @router.get("/{document_id}/file")

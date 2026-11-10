@@ -11,6 +11,7 @@ from app.modules.documents.schemas import (
     DocumentResponse,
     DocumentReviewItem,
     DocumentSearchResult,
+    DocumentText,
 )
 from app.modules.people.models import Employee
 from app.modules.people.organization import team_ids
@@ -33,6 +34,19 @@ def extract_text(file_name: str, content: bytes) -> str:
         return content.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise ValueError("O arquivo de texto precisa estar em UTF-8.") from error
+
+
+def readable_text(document: Document) -> DocumentText:
+    """Texto do arquivo para ler na tela; o MD vai como Markdown."""
+    try:
+        content = extract_text(document.file_name, document.content)
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    markdown = extension_of(document.file_name) == ".md"
+    return DocumentText(
+        id=document.id, name=document.name, file_name=document.file_name,
+        format="markdown" if markdown else "text", content=content,
+    )
 
 
 def to_response(db: Session, document: Document) -> DocumentResponse:

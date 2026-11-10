@@ -40,6 +40,15 @@ class DocumentResponse(BaseModel):
     reviews: list[DocumentReviewItem] = []
 
 
+class DocumentText(BaseModel):
+    id: str
+    name: str
+    file_name: str
+    # markdown para MD; text para TXT e DOCX.
+    format: str
+    content: str
+
+
 class DocumentSearchRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=4000)
     limit: int = Field(default=5, ge=1, le=10)

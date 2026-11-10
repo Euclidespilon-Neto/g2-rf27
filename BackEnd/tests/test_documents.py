@@ -179,3 +179,19 @@ class TestDocuments(AssessmentApiTestCase):
         self.assertEqual(response.status_code, 409)
         with self.session_factory() as db:
             self.assertIsNone(db.get(Employee, "carla").area_id)
+
+
+    def test_reads_markdown_and_docx_and_respects_visibility(self):
+        md = self.upload("Guia", file_name="guia.md", content="# Guia\n- passo **um**".encode()).json()
+        docx = self.upload("Férias", file_name="ferias.docx", content=docx_bytes("Trinta dias por ano.")).json()
+        other = self.upload("Orçamento", area=self.finance).json()
+
+        read = self.client.get(f"{DOCS}{md['id']}/text").json()
+        self.assertEqual((read["format"], read["content"]), ("markdown", "# Guia\n- passo **um**"))
+        read = self.client.get(f"{DOCS}{docx['id']}/text").json()
+        self.assertEqual((read["format"], read["content"], read["file_name"]), ("text", "Trinta dias por ano.", "ferias.docx"))
+
+        self.client.post(f"{AREAS}{self.tech['id']}/members/carla")
+        self.login("carla")
+        self.assertEqual(self.client.get(f"{DOCS}{md['id']}/text").status_code, 200)
+        self.assertEqual(self.client.get(f"{DOCS}{other['id']}/text").status_code, 404)
