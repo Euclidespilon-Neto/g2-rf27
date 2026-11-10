@@ -17,9 +17,8 @@ Em revisão nesta semana:
   prazo a partir da 360°, e o colaborador marca o que concluiu (#259).
 - **Documentação:** README, AGENTS.md, requisitos, arquitetura e estas notas
   (#265).
-- **Procedimentos com aprovação:** o colaborador escreve procedimentos da
-  própria área, e eles só são publicados depois do gestor e do gerente (#276).
-  As categorias passam a ser cadastradas pelo RH, sem texto livre (#284).
+- **Procedimentos removidos:** o módulo do PR #239 duplicava a Documentação
+  por área e saiu do projeto (#291).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 

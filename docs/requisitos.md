@@ -42,13 +42,6 @@ critérios de aceite completos estão nas issues do GitHub.
 | RF16 | Cada pessoa vê a documentação da própria área; quem tem permissão vê todas. | #187 |
 | RF17 | A busca semântica devolve os trechos mais parecidos com a pergunta, respeitando as áreas. | #187 |
 
-### Procedimentos internos
-
-| ID | Requisito | Origem |
-|---|---|---|
-| RF33 | O colaborador escreve procedimentos só da própria área; o RH escolhe qualquer área. | PR #239, #276 |
-| RF34 | O procedimento só é publicado depois da aprovação do gestor e, em seguida, do gerente do autor; a devolução exige motivo e fica no histórico. | #276 |
-
 ### Pilar 1: presença
 
 | ID | Requisito | Origem |

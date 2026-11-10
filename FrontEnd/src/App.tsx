@@ -25,7 +25,6 @@ import { RoutinesPage } from "./pages/RoutinesPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
 import { AreasPage } from "./pages/AreasPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
-import { ProceduresPage } from "./pages/ProceduresPage";
 import { OrgChartPage } from "./pages/OrgChartPage";
 
 function App() {
@@ -44,7 +43,6 @@ function App() {
   const isPermissionsRoute = currentPath === "/permissoes";
   const isAreasRoute = currentPath === "/areas";
   const isDocumentsRoute = currentPath === "/documentos";
-  const isProceduresRoute = currentPath === "/procedimentos";
   const isOrgChartRoute = currentPath === "/organograma";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
@@ -172,8 +170,6 @@ function App() {
     <AreasPage />
   ) : isDocumentsRoute ? (
     <DocumentsPage />
-  ) : isProceduresRoute ? (
-    <ProceduresPage />
   ) : isOrgChartRoute ? (
     <OrgChartPage />
   ) : (

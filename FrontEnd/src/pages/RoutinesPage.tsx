@@ -17,7 +17,6 @@ const ROUTINE_ICONS: Record<string, IconName> = {
   manage_permissions: "lock",
   manage_areas: "people",
   read_documents: "book",
-  read_procedures: "file-text",
   view_org_chart: "tree",
   upload_documents: "plus",
 };

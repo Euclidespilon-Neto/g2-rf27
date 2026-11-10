@@ -164,34 +164,15 @@ O 9-Box é restrito pelo organograma:
   `employees.delete`, desativam e reativam. Quem está inativo não entra e sai do
   organograma e do 9-Box, mas os dados ficam. Ninguém desativa a si mesmo.
 
-## Procedimentos internos
+## Procedimentos internos (removido)
 
-Procedimentos são textos em Markdown escritos pelos próprios colaboradores e
-publicados só depois de duas aprovações.
+O módulo de Procedimentos saiu do projeto porque duplicava a Documentação por
+área (história #291). As tabelas antigas ficam no banco, sem uso. Para apagá-las:
 
-- `POST /api/v1/procedures/` cria um **rascunho**. O colaborador só escreve para
-  a própria área (outra área retorna `403`, e sem área `409`). Quem tem
-  `procedures.view` (RH) escolhe qualquer área ou nenhuma ("Geral").
-- `PATCH /api/v1/procedures/{id}` só para o autor ou o RH. Qualquer edição volta
-  o procedimento para rascunho. Mudar o conteúdo sobe a versão.
-- `POST /api/v1/procedures/{id}/submit` envia: vai para `pending_supervisor`
-  (supervisor direto do autor). `/approve` passa para `pending_manager`
-  (supervisor do gestor) e, na etapa do gerente, publica (`published`).
-  `/reject` exige `comment` e devolve ao autor (`rejected`).
-- Quem falta na cadeia é pulado; sem ninguém acima, o envio já publica.
-- Aprova a etapa o gestor ou o gerente esperado, ou o RH. Ninguém aprova o
-  próprio procedimento.
-- `GET /api/v1/procedures/approvals` lista o que espera a aprovação de quem está
-  logado, que também aparece no sino. A trilha fica em `procedure_reviews` e
-  volta em `reviews`.
-- Quem não é RH vê os publicados gerais e da própria área, os próprios e os da
-  equipe que aguardam a sua aprovação.
-- **Categorias** são cadastradas pelo RH em `/api/v1/procedure-categories/`:
-  todos listam; criar, renomear e excluir exigem `procedure_categories.create`,
-  `update` e `delete`. O nome é único (`409`) e categoria com procedimentos não
-  pode ser excluída (`409`). O procedimento guarda `category_id` (categoria
-  inexistente retorna `422`), e a listagem aceita o filtro `category_id`.
-  Categorias antigas em texto viram categorias cadastradas no startup.
+```bash
+docker compose exec postgres psql -U postgres -d culture_os \
+  -c 'DROP TABLE IF EXISTS procedure_reviews, procedures, procedure_categories'
+```
 
 ## Metas e progresso
 
@@ -346,9 +327,7 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   gera uma e mostra no final. Não versione essa senha.
 - Duas avaliações ficam com o gestor sem responder, três progressos de meta
   ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
-  as pendências. Três pessoas já têm plano de desenvolvimento. O seed também
-  cadastra as categorias de procedimentos Onboarding, Operações, Cultura, RH e
-  TI. Todos têm data de
+  as pendências. Três pessoas já têm plano de desenvolvimento. Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

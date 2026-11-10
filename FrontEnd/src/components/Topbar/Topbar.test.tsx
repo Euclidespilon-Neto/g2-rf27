@@ -80,7 +80,7 @@ describe("Topbar", () => {
     await within(nav).findByRole("link", { name: "Colaboradores" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação", "Procedimentos",
+      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação",
     ]);
     expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");
@@ -102,7 +102,7 @@ describe("Topbar", () => {
     expect(screen.queryByRole("link", { name: "Colaboradores" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Avaliação" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Documentação" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Procedimentos" })).toHaveAttribute("href", "/procedimentos");
+    expect(screen.queryByRole("link", { name: "Procedimentos" })).not.toBeInTheDocument();
   });
 
   it("troca a paleta de cores pelo seletor", async () => {

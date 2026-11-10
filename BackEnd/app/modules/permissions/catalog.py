@@ -40,17 +40,6 @@ MODULES = (
         "create": "Enviar documentos",
         "delete": "Excluir documentos",
     }),
-    PermissionModule("procedures", "Procedimentos internos", {
-        "view": "Ver os procedimentos de todas as áreas e os rascunhos de todos",
-        "create": "Criar procedimentos",
-        "update": "Editar procedimentos",
-        "delete": "Excluir procedimentos de qualquer pessoa",
-    }),
-    PermissionModule("procedure_categories", "Categorias de procedimentos", {
-        "create": "Cadastrar categorias de procedimentos",
-        "update": "Renomear categorias de procedimentos",
-        "delete": "Excluir categorias de procedimentos",
-    }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
         "create": "Cadastrar metas",
@@ -90,11 +79,8 @@ PERMISSIONS = {
 ALL_PERMISSIONS = frozenset(PERMISSIONS)
 
 
-# Quem não está em nenhum grupo ainda pode responder às avaliações e
-# criar e editar procedimentos.
-DEFAULT_EMPLOYEE_PERMISSIONS = frozenset(
-    {"assessments.answer", "procedures.create", "procedures.update"}
-)
+# Quem não está em nenhum grupo ainda pode responder às avaliações.
+DEFAULT_EMPLOYEE_PERMISSIONS = frozenset({"assessments.answer"})
 
 
 def default_permissions_for_role(role: str) -> frozenset[str]:

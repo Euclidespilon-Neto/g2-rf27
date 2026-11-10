@@ -15,7 +15,7 @@ const QUICK_ACTIONS: { href: string; icon: IconName; title: string; description:
   { href: "/goals", icon: "target", title: "Metas e OKRs", description: "Cadastrar metas e acompanhar entregas técnicas" },
   { href: "/assessments", icon: "assessment", title: "Avaliação 360°", description: "Responder avaliações e acompanhar resultados" },
   { href: "/nine-box", icon: "grid", title: "9-Box", description: "Cruzar desempenho e potencial" },
-  { href: "/procedimentos", icon: "file-text", title: "Procedimentos internos", description: "Criar e consultar procedimentos da empresa" },
+  { href: "/documentos", icon: "file-text", title: "Documentação", description: "Enviar e consultar os documentos da sua área" },
 ];
 
 interface Employee {
