@@ -96,3 +96,17 @@ export function rejectDocument(id: string, comment: string): Promise<DocumentIte
     `${DOCUMENTS}${id}/reject`, { method: "POST", body: JSON.stringify({ comment }) }, auth,
   );
 }
+
+export interface DocumentText {
+  id: string;
+  name: string;
+  file_name: string;
+  /** markdown para MD; text para TXT e DOCX. */
+  format: "markdown" | "text";
+  content: string;
+}
+
+/** Conteúdo do arquivo para ler na tela, sem baixar. */
+export function readDocument(id: string): Promise<DocumentText> {
+  return apiRequest<DocumentText>(`${DOCUMENTS}${id}/text`, {}, auth);
+}

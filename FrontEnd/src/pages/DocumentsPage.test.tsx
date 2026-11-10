@@ -11,6 +11,7 @@ import {
   downloadDocument,
   listAwaitingMyReview,
   listDocuments,
+  readDocument,
   rejectDocument,
   replaceDocumentFile,
   uploadDocument,
@@ -30,6 +31,7 @@ vi.mock("../api/documents", async (importOriginal) => ({
   downloadDocument: vi.fn(),
   listAwaitingMyReview: vi.fn(),
   listDocuments: vi.fn(),
+  readDocument: vi.fn(),
   rejectDocument: vi.fn(),
   replaceDocumentFile: vi.fn(),
   uploadDocument: vi.fn(),
@@ -289,5 +291,20 @@ describe("DocumentsPage", () => {
       await screen.findByRole("form", { name: "Enviar documento" });
       expect(screen.queryByRole("button", { name: "Categorias" })).not.toBeInTheDocument();
     });
+  });
+
+  it("abre o documento para ler sem baixar e fecha", async () => {
+    vi.mocked(readDocument).mockResolvedValue({
+      id: "d2", name: "Reembolso", file_name: "reembolso.txt", format: "text", content: "Envie a nota em até 30 dias.",
+    });
+    render(<DocumentsPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ler Reembolso" }));
+    expect(await screen.findByText("Envie a nota em até 30 dias.")).toBeInTheDocument();
+    expect(readDocument).toHaveBeenCalledWith("d2");
+    expect(downloadDocument).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
