@@ -338,7 +338,6 @@ export function DocumentsPage() {
                       <th scope="col">Área</th>
                       <th scope="col">Situação</th>
                       <th scope="col">Tamanho</th>
-                      <th scope="col">Trechos</th>
                       <th scope="col">Enviado em</th>
                       <th scope="col"><span className="documents-table__sr">Ações</span></th>
                     </tr>
@@ -347,22 +346,31 @@ export function DocumentsPage() {
                     {visible.map((item) => (
                       <tr key={item.id}>
                         <th scope="row">
-                          <strong>{item.name}</strong>
-                          <small>{item.file_name}{item.uploaded_by_name ? ` · ${item.uploaded_by_name}` : ""}</small>
-                          <DocumentHistory name={item.name} reviews={item.reviews ?? []} />
+                          <div className="documents-table__name">
+                            <strong>{item.name}</strong>
+                            <small>{item.file_name}{item.uploaded_by_name ? ` · ${item.uploaded_by_name}` : ""}</small>
+                            <DocumentHistory name={item.name} reviews={item.reviews ?? []} />
+                          </div>
                         </th>
                         <td>{item.area_name}</td>
-                        <td className="documents-table__status">
-                          <span className={`documents-status documents-status--${item.status}`}>
-                            {DOCUMENT_STATUS_LABELS[item.status]}
-                          </span>
-                          {item.current_reviewer_name && <small>Com {item.current_reviewer_name}</small>}
-                          {item.rejection_reason && <small>Motivo: {item.rejection_reason}</small>}
+                        <td>
+                          <div className="documents-table__status">
+                            <span className={`documents-status documents-status--${item.status}`}>
+                              {DOCUMENT_STATUS_LABELS[item.status]}
+                            </span>
+                            {item.current_reviewer_name && <small>Com {item.current_reviewer_name}</small>}
+                            {item.rejection_reason && <small>Motivo: {item.rejection_reason}</small>}
+                          </div>
                         </td>
-                        <td>{formatSize(item.size_bytes)}</td>
-                        <td>{item.chunk_count}</td>
+                        <td>
+                          {formatSize(item.size_bytes)}
+                          <small className="documents-table__hint">
+                            {item.chunk_count === 1 ? "1 trecho" : `${item.chunk_count} trechos`}
+                          </small>
+                        </td>
                         <td>{formatDate(item.created_at)}</td>
-                        <td className="documents-table__actions">
+                        <td>
+                          <div className="documents-table__actions">
                           <button type="button" disabled={busyId === item.id}
                             aria-label={`Baixar ${item.name}`} onClick={() => void download(item)}>
                             Baixar
@@ -391,6 +399,7 @@ export function DocumentsPage() {
                               Excluir
                             </button>
                           )}
+                          </div>
                         </td>
                       </tr>
                     ))}
