@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import deferred, relationship
 
 from app.modules.areas.models import Area
+from app.modules.people.models import Employee
 from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.shared.db import Base
 
@@ -34,12 +35,43 @@ class Document(Base):
     content = deferred(Column(LargeBinary, nullable=False))
     chunk_count = Column(Integer, nullable=False, default=0)
     uploaded_by_id = Column(String, nullable=True)
+    # pending_supervisor, pending_manager, published ou rejected.
+    status = Column(String(20), nullable=False, default="published")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     area = relationship(Area, lazy="joined")
+    uploaded_by = relationship(
+        Employee, primaryjoin="foreign(Document.uploaded_by_id) == Employee.id", lazy="joined"
+    )
     chunks = relationship(
         "DocumentChunk", cascade="all, delete-orphan"
     )
+    reviews = relationship(
+        "DocumentReview",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="DocumentReview.created_at",
+    )
+
+
+class DocumentReview(Base):
+    """Trilha da aprovação: envio, aprovações e devoluções."""
+
+    __tablename__ = "document_reviews"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id = Column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reviewer_id = Column(String, ForeignKey("employees.id", ondelete="SET NULL"), nullable=True)
+    # submitted, approved ou rejected
+    action = Column(String(20), nullable=False)
+    # Situação do documento quando a ação aconteceu.
+    stage = Column(String(20), nullable=False)
+    comment = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    reviewer = relationship(Employee, lazy="joined")
 
 
 class DocumentChunk(Base):

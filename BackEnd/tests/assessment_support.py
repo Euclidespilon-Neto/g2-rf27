@@ -18,7 +18,7 @@ from app.modules.assessment.likert_scale.models import (
 )
 from app.modules.areas.models import Area
 from app.modules.attendance.models import AttendanceOccurrence
-from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.models import Document, DocumentChunk, DocumentReview
 from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 from app.modules.people.models import Employee
 from app.modules.performance.models import PotentialAssessment
@@ -49,6 +49,7 @@ TABLES = (
     PermissionGroupMember,
     Document,
     DocumentChunk,
+    DocumentReview,
 )
 
 

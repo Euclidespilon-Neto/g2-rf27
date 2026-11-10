@@ -54,7 +54,7 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
 from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
-from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.models import Document, DocumentChunk, DocumentReview
 from app.modules.documents.router import router as documents_router
 
 
@@ -130,6 +130,13 @@ def initialize_storage():
     PopChunk.__table__.create(bind=engine, checkfirst=True)
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        # Documentos enviados antes da aprovação continuam publicados.
+        connection.exec_driver_sql(
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS status VARCHAR(20) "
+            "NOT NULL DEFAULT 'published'"
+        )
+    DocumentReview.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
     GoalAcceptance.__table__.create(bind=engine, checkfirst=True)

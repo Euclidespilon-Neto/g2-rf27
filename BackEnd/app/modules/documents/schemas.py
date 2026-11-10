@@ -4,6 +4,22 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+class DocumentReviewItem(BaseModel):
+    action: str
+    stage: str
+    comment: Optional[str]
+    reviewer_name: Optional[str]
+    created_at: datetime
+
+
+class DocumentDecision(BaseModel):
+    comment: Optional[str] = Field(default=None, max_length=1000)
+
+
+class DocumentRejection(BaseModel):
+    comment: str = Field(..., min_length=3, max_length=1000)
+
+
 class DocumentResponse(BaseModel):
     id: str
     name: str
@@ -14,7 +30,12 @@ class DocumentResponse(BaseModel):
     size_bytes: int
     chunk_count: int
     uploaded_by_id: Optional[str]
+    uploaded_by_name: Optional[str] = None
+    status: str
     created_at: datetime
+    current_reviewer_name: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    reviews: list[DocumentReviewItem] = []
 
 
 class DocumentSearchRequest(BaseModel):

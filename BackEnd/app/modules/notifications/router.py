@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.modules.assessment.assessment_360.service import pending_assessments_for_user
+from app.modules.documents.service import awaiting_review
 from app.modules.goals.models import Goal
 from app.modules.goals.progress import name_of, reviewable_requests
 from app.modules.people.models import Employee
@@ -97,6 +98,17 @@ def list_notifications(
                 text=f"Aprovar progresso de {name_of(db, goal.employee_id)}",
                 detail=f"{goal.title}: {decimal(request.previous_value)} → {decimal(request.requested_value)}",
                 href="/goals",
+            )
+        )
+    for document in awaiting_review(db, current_user):
+        stage = "gestor" if document.status == "pending_supervisor" else "gerente"
+        author = document.uploaded_by.full_name if document.uploaded_by else "autor"
+        notifications.append(
+            NotificationResponse(
+                id=f"document-{document.id}",
+                text=f"Aprovar documento: {document.name}",
+                detail=f"Etapa do {stage} · {author}",
+                href="/documentos",
             )
         )
     if has_permission(db, current_user, "nine_box.view"):
