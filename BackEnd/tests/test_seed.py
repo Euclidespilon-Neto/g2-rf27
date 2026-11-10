@@ -59,11 +59,6 @@ class TestSeed(unittest.TestCase):
         self.assertEqual(summary["completed"], len(seed.PEOPLE) - len(seed.PENDING_MANAGER))
         self.assertGreaterEqual(len(summary["quadrants"]), 4)
         self.assertEqual(summary["incongruences"], 1)
-        names = [c["name"] for c in self.client.get(
-            "/api/v1/procedure-categories/",
-            headers={"Authorization": f"Bearer {seed.Api(self.client, PASSWORD).token(seed.PEOPLE[1].email)}"},
-        ).json()]
-        self.assertEqual(sorted(names), sorted(seed.PROCEDURE_CATEGORIES))
         with self.session_factory() as db:
             people = {e.email: e for e in db.query(Employee).all()}
             juliana = people[f"juliana.rocha@{seed.DOMAIN}"]

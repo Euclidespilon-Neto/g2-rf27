@@ -10,7 +10,6 @@ from app.modules.goals.progress import name_of, reviewable_requests
 from app.modules.people.models import Employee
 from app.modules.performance.service import calculate_nine_box
 from app.modules.permissions.service import has_permission
-from app.modules.procedures.service import awaiting_review
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -98,16 +97,6 @@ def list_notifications(
                 text=f"Aprovar progresso de {name_of(db, goal.employee_id)}",
                 detail=f"{goal.title}: {decimal(request.previous_value)} → {decimal(request.requested_value)}",
                 href="/goals",
-            )
-        )
-    for procedure in awaiting_review(db, current_user):
-        stage = "gestor" if procedure.status == "pending_supervisor" else "gerente"
-        notifications.append(
-            NotificationResponse(
-                id=f"procedure-{procedure.id}",
-                text=f"Aprovar procedimento: {procedure.title}",
-                detail=f"Etapa do {stage} · {procedure.created_by.full_name if procedure.created_by else 'autor'}",
-                href="/procedimentos",
             )
         )
     if has_permission(db, current_user, "nine_box.view"):

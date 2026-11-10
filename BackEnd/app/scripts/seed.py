@@ -92,8 +92,6 @@ def admission_for(index: int, key: str) -> date:
     return date.today() - timedelta(days=days)
 
 
-# Categorias de procedimentos cadastradas pelo RH.
-PROCEDURE_CATEGORIES = ("Onboarding", "Operações", "Cultura", "RH", "TI")
 
 # Planos de desenvolvimento montados pelo gestor depois da 360°.
 DEVELOPMENT_PLANS = {
@@ -334,13 +332,6 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             hr.email, "POST", "/areas/", json={"name": name, "description": description}
         )["id"]
     log(f"{len(area_ids)} áreas prontas.")
-
-    # Categorias de procedimentos: reaproveita as que já existem com o mesmo nome.
-    existing_categories = {c["name"].lower() for c in api.call(hr.email, "GET", "/procedure-categories/")}
-    for name in PROCEDURE_CATEGORIES:
-        if name.lower() not in existing_categories:
-            api.call(hr.email, "POST", "/procedure-categories/", json={"name": name})
-    log(f"{len(PROCEDURE_CATEGORIES)} categorias de procedimentos prontas.")
 
     # Colaboradores na ordem da hierarquia, para o supervisor já existir.
     for index, person in enumerate(PEOPLE, start=1):
