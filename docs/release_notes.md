@@ -21,7 +21,7 @@ Em revisão nesta semana:
   por área e saiu do projeto (#291).
 - **Documentação com aprovação:** o colaborador envia documentos da própria
   área, e eles só entram na área e na busca depois do gestor e do gerente
-  (#295).
+  (#295). As categorias são cadastradas pelo RH, sem texto livre (#302).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 
