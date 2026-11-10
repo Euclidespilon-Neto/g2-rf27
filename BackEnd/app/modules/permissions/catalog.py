@@ -28,7 +28,7 @@ MODULES = (
         "view": "Consultar colaboradores",
         "create": "Cadastrar colaboradores",
         "update": "Alterar dados, área e supervisor de colaboradores",
-        "delete": "Excluir colaboradores",
+        "delete": "Desativar e reativar colaboradores",
     }),
     PermissionModule("areas", "Áreas da empresa", {
         "create": "Criar áreas",

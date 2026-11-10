@@ -135,6 +135,21 @@ O 9-Box é restrito pelo organograma:
 - Faixas dos eixos: baixo abaixo de 50, médio de 50 a 74,99 e alto a partir de 75.
 - Se faltar dado, `quadrant` vem nulo e `missing` informa o que falta.
 
+## Colaboradores
+
+- `GET /api/v1/people/` lista os colaboradores **sem CPF**. Sem uma das
+  permissões de lista, a pessoa só vê a si mesma.
+- `GET /api/v1/people/{employee_id}` traz um colaborador para a própria pessoa
+  ou quem tem `employees.view`. O CPF só vem para a própria pessoa ou quem tem
+  `employees.update`.
+- `PATCH /api/v1/people/{employee_id}`, com `employees.update`, corrige nome,
+  e-mail, CPF, telefone, cargo, nascimento, admissão e carga horária. E-mail ou
+  CPF de outra pessoa retorna `409`. Senha e papel não mudam por aqui.
+- `admission_date` é a data de admissão, opcional e nunca no futuro (`422`).
+- `POST /api/v1/people/{employee_id}/deactivate` e `/activate`, com
+  `employees.delete`, desativam e reativam. Quem está inativo não entra e sai do
+  organograma e do 9-Box, mas os dados ficam. Ninguém desativa a si mesmo.
+
 ## Metas e progresso
 
 O RH ou o gestor cadastra a meta em `POST /api/v1/goals/`, com `goals.create`.
