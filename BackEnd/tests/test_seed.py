@@ -58,6 +58,7 @@ class TestSeed(unittest.TestCase):
         self.assertEqual(summary["pending"], len(seed.PENDING_MANAGER))
         self.assertEqual(summary["completed"], len(seed.PEOPLE) - len(seed.PENDING_MANAGER))
         self.assertGreaterEqual(len(summary["quadrants"]), 4)
+        self.assertEqual(summary["incongruences"], 1)
         with self.session_factory() as db:
             people = {e.email: e for e in db.query(Employee).all()}
             juliana = people[f"juliana.rocha@{seed.DOMAIN}"]

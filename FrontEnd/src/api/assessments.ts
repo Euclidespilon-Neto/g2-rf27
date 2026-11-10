@@ -67,6 +67,9 @@ export interface NineBoxEntry {
   potential_y: number | null;
   quadrant: string | null;
   missing: string[];
+  // Meses de casa e se é Estrela com menos de 6 meses (Banca de Calibração).
+  tenure_months?: number | null;
+  incongruent?: boolean;
 }
 
 export const PERSPECTIVE_LABELS: Record<Perspective, string> = {

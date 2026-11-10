@@ -139,6 +139,30 @@ describe("NineBoxPage", () => {
       .toEqual(["Selecione um colaborador", "Thiago Ramos"]);
   });
 
+  it("destaca em roxo a Estrela com menos de 6 meses de casa", async () => {
+    vi.mocked(listNineBox).mockResolvedValue([{ ...juliana, tenure_months: 3, incongruent: true }, thiago]);
+    render(<NineBoxPage />);
+
+    const alerts = await screen.findByRole("region", { name: "Alertas de incongruência" });
+    expect(alerts).toHaveTextContent("Juliana Rocha");
+    expect(alerts).toHaveTextContent("3 meses de casa");
+    expect(within(screen.getByRole("region", { name: "Estrela" })).getByText("Rampa")).toBeInTheDocument();
+
+    await userEvent.click(within(alerts).getByRole("button", { name: "Juliana Rocha" }));
+    expect(screen.getByRole("complementary", { name: "Como Juliana Rocha foi avaliado" }))
+      .toHaveTextContent("Incongruência: Estrela com 3 meses de casa.");
+  });
+
+  it("supervisor sem a empresa inteira não vê os alertas", async () => {
+    vi.mocked(getMyPermissions).mockResolvedValue(["potential.create"]);
+    vi.mocked(listNineBox).mockResolvedValue([{ ...juliana, tenure_months: 3, incongruent: true }, thiago]);
+    render(<NineBoxPage />);
+
+    await screen.findByRole("region", { name: "Estrela" });
+    expect(screen.queryByRole("region", { name: "Alertas de incongruência" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Rampa")).not.toBeInTheDocument();
+  });
+
   it("tem os nove quadrantes com as faixas certas", () => {
     expect(QUADRANTS.flat()).toHaveLength(9);
     expect(bandOf(49.99)).toBe("low");

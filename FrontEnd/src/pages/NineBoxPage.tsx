@@ -128,9 +128,10 @@ interface CellProps {
   search: string;
   onHelp: (name: string | null) => void;
   onSelect: (id: string) => void;
+  flagIncongruence: boolean;
 }
 
-function QuadrantCell({ info, people, total, openHelp, selectedId, search, onHelp, onSelect }: CellProps) {
+function QuadrantCell({ info, people, total, openHelp, selectedId, search, onHelp, onSelect, flagIncongruence }: CellProps) {
   const helpOpen = openHelp === info.name;
   const share = total ? Math.round((people.length / total) * 100) : 0;
   const term = search.trim().toLowerCase();
@@ -169,6 +170,9 @@ function QuadrantCell({ info, people, total, openHelp, selectedId, search, onHel
                 onClick={() => onSelect(entry.employee_id)}>
                 <span className="nine-person__avatar" aria-hidden="true">{initials(name)}</span>
                 <span className="nine-person__name">{name}</span>
+                {flagIncongruence && entry.incongruent && (
+                  <span className="nine-person__ramp" title="Estrela com menos de 6 meses de casa">Rampa</span>
+                )}
                 <span className="nine-person__scores" aria-hidden="true">
                   {formatScore(entry.performance_x)} · {formatScore(entry.potential_y)}
                 </span>
@@ -182,7 +186,9 @@ function QuadrantCell({ info, people, total, openHelp, selectedId, search, onHel
   );
 }
 
-function Detail({ entry, name, onClose }: { entry: NineBoxEntry; name: string; onClose?: () => void }) {
+function Detail({ entry, name, onClose, flagIncongruence }: {
+  entry: NineBoxEntry; name: string; onClose?: () => void; flagIncongruence: boolean;
+}) {
   const info = entry.quadrant ? QUADRANT_BY_NAME.get(entry.quadrant) : undefined;
   const parts = breakdownOf(entry);
 
@@ -197,6 +203,12 @@ function Detail({ entry, name, onClose }: { entry: NineBoxEntry; name: string; o
         {onClose && <button type="button" className="nine-detail__close" onClick={onClose} aria-label="Fechar detalhe">×</button>}
       </header>
 
+      {flagIncongruence && entry.incongruent && (
+        <p className="nine-detail__ramp" role="note">
+          <strong>Incongruência:</strong> Estrela com {entry.tenure_months} {entry.tenure_months === 1 ? "mês" : "meses"} de casa.
+          Levar à Banca de Calibração de Rampa antes de qualquer decisão de carreira.
+        </p>
+      )}
       {info && <p className="nine-detail__meaning">{info.meaning} <strong>O que fazer:</strong> {info.action}</p>}
 
       <h3>Desempenho (eixo X)</h3>
@@ -303,6 +315,7 @@ export function NineBoxPage() {
   // Só dá para avaliar quem está no alcance e nunca a si mesmo.
   const assessable = employees.filter((employee) => visibleIds.has(employee.id) && employee.id !== myId);
   const placed = entries.filter((entry) => entry.quadrant);
+  const incongruent = entries.filter((entry) => entry.incongruent);
   const incomplete = entries.filter((entry) => !entry.quadrant);
   // Quem só vê o próprio 9-Box já abre com o detalhe dele.
   const detailId = selectedId ?? (seesOthers ? null : myId);
@@ -322,6 +335,21 @@ export function NineBoxPage() {
       {success && <div className="goals-page__message goals-page__message--success" role="status">{success}</div>}
 
       <HowItWorks />
+
+      {seesEveryone && incongruent.length > 0 && (
+        <section className="nine-ramp" aria-label="Alertas de incongruência">
+          <h2><span aria-hidden="true">!</span> Alertas de incongruência</h2>
+          <p>Estrela com menos de 6 meses de casa. Leve cada caso à Banca de Calibração de Rampa antes de qualquer decisão de carreira.</p>
+          <ul>
+            {incongruent.map((entry) => (
+              <li key={entry.employee_id}>
+                <button type="button" onClick={() => setSelectedId(entry.employee_id)}>{employeeName(entry.employee_id)}</button>
+                <span>{entry.tenure_months} {entry.tenure_months === 1 ? "mês" : "meses"} de casa · desempenho {formatScore(entry.performance_x)} · potencial {formatScore(entry.potential_y)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="goals-page__panel nine-board">
         <div className="nine-board__top">
@@ -356,6 +384,7 @@ export function NineBoxPage() {
               {QUADRANTS.flat().map((info) => (
                 <QuadrantCell key={info.name} info={info} total={placed.length} openHelp={openHelp}
                   selectedId={detailId} search={search} onHelp={setOpenHelp} onSelect={setSelectedId}
+                  flagIncongruence={seesEveryone}
                   people={placed
                     .filter((entry) => entry.quadrant === info.name)
                     .map((entry) => ({ entry, name: employeeName(entry.employee_id) }))
@@ -370,7 +399,7 @@ export function NineBoxPage() {
               <span className="nine-matrix__title nine-matrix__title--x">Desempenho →</span>
             </div>
             {detail && (
-              <Detail entry={detail} name={employeeName(detail.employee_id)}
+              <Detail entry={detail} name={employeeName(detail.employee_id)} flagIncongruence={seesEveryone}
                 onClose={seesOthers ? () => setSelectedId(null) : undefined} />
             )}
           </div>

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.modules.assessment.assessment_360.models import Assessment360
 from app.modules.attendance.service import count_unjustified_absences
 from app.modules.goals.models import Goal
+from app.modules.people.models import Employee
 from app.modules.performance.models import PotentialAssessment
 
 OKR_WEIGHT = 0.6
@@ -12,6 +13,9 @@ BEHAVIORAL_WEIGHT = 0.4
 PENALTY_PER_ABSENCE = 5
 MAX_ABSENCE_PENALTY = 20
 ABSENCE_WINDOW_DAYS = 365
+# Gatilho de incongruência: Estrela com menos de 6 meses de casa vai para a
+# Banca de Calibração de Rampa.
+RAMP_UP_DAYS = 183
 MEDIUM_THRESHOLD = 50
 HIGH_THRESHOLD = 75
 
@@ -176,6 +180,13 @@ def calculate_nine_box(db: Session, employee_id: str) -> dict:
             (classify_axis(performance_x), classify_axis(potential_y))
         ]
 
+    employee = db.get(Employee, employee_id)
+    tenure_days = (
+        (today - employee.admission_date).days
+        if employee is not None and employee.admission_date
+        else None
+    )
+
     return {
         "employee_id": employee_id,
         "okr_score": okr_score,
@@ -185,4 +196,10 @@ def calculate_nine_box(db: Session, employee_id: str) -> dict:
         "potential_y": potential_y,
         "quadrant": quadrant,
         "missing": missing,
+        "tenure_months": tenure_days // 30 if tenure_days is not None else None,
+        "incongruent": is_incongruent(quadrant, tenure_days),
     }
+
+
+def is_incongruent(quadrant: str | None, tenure_days: int | None) -> bool:
+    return quadrant == "Estrela" and tenure_days is not None and tenure_days < RAMP_UP_DAYS

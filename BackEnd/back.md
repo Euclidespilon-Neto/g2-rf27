@@ -134,6 +134,10 @@ O 9-Box é restrito pelo organograma:
 - Eixo Y = média do questionário de potencial, convertida de 1 a 5 para 0 a 100.
 - Faixas dos eixos: baixo abaixo de 50, médio de 50 a 74,99 e alto a partir de 75.
 - Se faltar dado, `quadrant` vem nulo e `missing` informa o que falta.
+- Gatilho de incongruência: quem é **Estrela** com menos de 6 meses de casa
+  (183 dias, pela `admission_date`) vem com `incongruent: true` e
+  `tenure_months`. Quem tem `nine_box.view` recebe um alerta nas notificações
+  para levar o caso à Banca de Calibração de Rampa.
 
 ## Colaboradores
 
@@ -291,7 +295,9 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   `--password` ou da variável `SEED_PASSWORD`; sem nenhuma das duas, o script
   gera uma e mostra no final. Não versione essa senha.
 - Duas avaliações ficam com o gestor sem responder, e três progressos de meta
-  ficam aguardando aprovação, para testar as pendências.
+  ficam aguardando aprovação, para testar as pendências. Todos têm data de
+  admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
+  incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o
   que o seed criou e cria tudo de novo. As áreas ficam, porque podem ter outros
   dados.
