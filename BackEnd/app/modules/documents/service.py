@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.areas.models import Area
 from app.modules.documents import workflow
-from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.models import Document, DocumentCategory, DocumentChunk
 from app.modules.documents.schemas import (
     DocumentResponse,
     DocumentReviewItem,
@@ -45,6 +45,8 @@ def to_response(db: Session, document: Document) -> DocumentResponse:
         name=document.name,
         area_id=document.area_id,
         area_name=document.area.name,
+        category_id=document.category_id,
+        category_name=document.category.name if document.category else None,
         file_name=document.file_name,
         content_type=document.content_type,
         size_bytes=document.size_bytes,
@@ -107,10 +109,19 @@ def upload_area(db: Session, user: dict, requested: str | None) -> str:
     return employee.area_id
 
 
-def list_documents(db: Session, user: dict, area_id: str | None = None) -> list[Document]:
+def ensure_category_exists(db: Session, category_id: str | None) -> None:
+    if category_id and db.get(DocumentCategory, category_id) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Escolha uma categoria cadastrada.")
+
+
+def list_documents(
+    db: Session, user: dict, area_id: str | None = None, category_id: str | None = None
+) -> list[Document]:
     query = db.query(Document).filter(visible_filter(db, user))
     if area_id:
         query = query.filter(Document.area_id == area_id)
+    if category_id:
+        query = query.filter(Document.category_id == category_id)
     return query.order_by(Document.created_at.desc()).all()
 
 
@@ -135,8 +146,11 @@ def create_document(
     content: bytes,
     embedder: LocalEmbedder,
     user: dict,
+    category_id: str | None = None,
 ) -> Document:
-    document = Document(name=name, area_id=area_id, uploaded_by_id=user["user_id"])
+    document = Document(
+        name=name, area_id=area_id, category_id=category_id, uploaded_by_id=user["user_id"]
+    )
     index_file(document, file_name, content_type, content, embedder)
     workflow.submit(db, user, document)
     db.add(document)

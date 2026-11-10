@@ -54,7 +54,8 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
 from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
-from app.modules.documents.models import Document, DocumentChunk, DocumentReview
+from app.modules.documents.categories import router as document_categories_router
+from app.modules.documents.models import Document, DocumentCategory, DocumentChunk, DocumentReview
 from app.modules.documents.router import router as documents_router
 
 
@@ -83,6 +84,7 @@ app.include_router(routines_router, prefix="/api/v1")
 app.include_router(permissions_router, prefix="/api/v1")
 app.include_router(areas_router, prefix="/api/v1")
 app.include_router(documents_router, prefix="/api/v1")
+app.include_router(document_categories_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
@@ -128,6 +130,7 @@ def initialize_storage():
         )
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+    DocumentCategory.__table__.create(bind=engine, checkfirst=True)
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
     with engine.begin() as connection:
@@ -135,6 +138,10 @@ def initialize_storage():
         connection.exec_driver_sql(
             "ALTER TABLE documents ADD COLUMN IF NOT EXISTS status VARCHAR(20) "
             "NOT NULL DEFAULT 'published'"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS category_id VARCHAR "
+            "REFERENCES document_categories(id) ON DELETE RESTRICT"
         )
     DocumentReview.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)

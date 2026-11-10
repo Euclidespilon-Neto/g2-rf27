@@ -41,6 +41,11 @@ MODULES = (
         "update": "Aprovar documentos em qualquer etapa e publicar direto",
         "delete": "Excluir documentos de qualquer pessoa",
     }),
+    PermissionModule("document_categories", "Categorias da documentação", {
+        "create": "Cadastrar categorias da documentação",
+        "update": "Renomear categorias da documentação",
+        "delete": "Excluir categorias da documentação",
+    }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
         "create": "Cadastrar metas",

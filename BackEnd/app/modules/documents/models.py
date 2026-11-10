@@ -20,6 +20,16 @@ from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.shared.db import Base
 
 
+class DocumentCategory(Base):
+    """Categorias cadastradas pelo RH; o documento escolhe uma da lista."""
+
+    __tablename__ = "document_categories"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String(80), unique=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class Document(Base):
     __tablename__ = "documents"
 
@@ -27,6 +37,9 @@ class Document(Base):
     name = Column(String(150), nullable=False)
     area_id = Column(
         String, ForeignKey("areas.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    category_id = Column(
+        String, ForeignKey("document_categories.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     file_name = Column(String(255), nullable=False)
     content_type = Column(String(120), nullable=False)
@@ -40,6 +53,7 @@ class Document(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     area = relationship(Area, lazy="joined")
+    category = relationship(DocumentCategory, lazy="joined")
     uploaded_by = relationship(
         Employee, primaryjoin="foreign(Document.uploaded_by_id) == Employee.id", lazy="joined"
     )
