@@ -38,6 +38,7 @@ MODULES = (
     PermissionModule("documents", "Documentação", {
         "view": "Ver a documentação de todas as áreas",
         "create": "Enviar documentos para qualquer área",
+        "update": "Aprovar documentos em qualquer etapa e publicar direto",
         "delete": "Excluir documentos de qualquer pessoa",
     }),
     PermissionModule("goals", "Metas e OKRs", {

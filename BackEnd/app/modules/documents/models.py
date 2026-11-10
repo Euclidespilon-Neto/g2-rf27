@@ -46,6 +46,32 @@ class Document(Base):
     chunks = relationship(
         "DocumentChunk", cascade="all, delete-orphan"
     )
+    reviews = relationship(
+        "DocumentReview",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="DocumentReview.created_at",
+    )
+
+
+class DocumentReview(Base):
+    """Trilha da aprovação: envio, aprovações e devoluções."""
+
+    __tablename__ = "document_reviews"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id = Column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reviewer_id = Column(String, ForeignKey("employees.id", ondelete="SET NULL"), nullable=True)
+    # submitted, approved ou rejected
+    action = Column(String(20), nullable=False)
+    # Situação do documento quando a ação aconteceu.
+    stage = Column(String(20), nullable=False)
+    comment = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    reviewer = relationship(Employee, lazy="joined")
 
 
 class DocumentChunk(Base):
