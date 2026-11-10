@@ -278,18 +278,40 @@ porque elas aparecem nos cadastros. Criar, alterar e excluir exigem
 A documentação fica em `/api/v1/documents/`:
 
 - `POST` recebe `multipart/form-data` com `name`, `area_id` e `file` (DOCX, TXT
-  ou MD, até 10 MB) e exige `documents.create`.
+  ou MD, até 10 MB). Qualquer pessoa logada envia para a própria área e pode
+  omitir `area_id` (outra área retorna `403`, e sem área `409`). Quem tem
+  `documents.create` (RH) escolhe qualquer área.
 - O texto é extraído e dividido em trechos de até 1.200 caracteres. Cada trecho
   passa pelo mesmo modelo de embeddings dos POPs
   (`paraphrase-multilingual-MiniLM-L12-v2`, local) e é salvo com o vetor em
   `document_chunks`. O arquivo original fica guardado para download.
 - `GET /` lista os documentos (filtro opcional `?area_id=`), `GET /{id}` traz um
-  documento e `GET /{id}/file` baixa o arquivo. `DELETE /{id}` exige
-  `documents.delete` e apaga os trechos junto.
+  documento e `GET /{id}/file` baixa o arquivo. `DELETE /{id}` apaga os trechos
+  junto: o autor exclui o próprio antes de publicar, e `documents.delete` exclui
+  qualquer um.
 - `POST /search` recebe `question`, `limit` e `area_id` opcional e devolve os
-  trechos mais parecidos pela distância de cosseno no pgvector.
-- Quem tem `documents.view` vê a documentação de todas as áreas. Os demais veem
-  só a da própria área, e quem não tem área não vê nenhum documento.
+  trechos mais parecidos pela distância de cosseno no pgvector. Só entram
+  documentos publicados.
+- Quem tem `documents.view` vê os publicados de todas as áreas. Os demais veem
+  os publicados da própria área. Todos veem os próprios, em qualquer situação.
+
+**Aprovação.** O documento novo segue a hierarquia de quem enviou (`status`):
+
+- O envio vai para `pending_supervisor` (supervisor direto do autor).
+  `POST /{id}/approve` passa para `pending_manager` (supervisor do gestor) e, na
+  etapa do gerente, publica (`published`). `POST /{id}/reject` exige `comment` e
+  devolve ao autor (`rejected`).
+- Quem falta na cadeia é pulado; sem ninguém acima do autor, o envio já publica.
+- Aprova a etapa o gestor ou o gerente esperado, ou quem tem `documents.update`
+  (RH). Quem tem `documents.update` também publica direto o que envia. Ninguém
+  aprova o próprio documento.
+- `PUT /{id}/file` é o reenvio do autor com o arquivo corrigido: os embeddings
+  são refeitos e a aprovação recomeça. Publicado não pode ser trocado (`409`).
+- `GET /approvals` lista o que espera a aprovação de quem está logado, que
+  também aparece no sino. Gestor e gerente veem os documentos da equipe que
+  aguardam aprovação. A trilha fica em `document_reviews` e volta em `reviews`,
+  junto com `current_reviewer_name` e `rejection_reason`.
+- Os documentos enviados antes da aprovação existir continuam publicados.
 
 ### Organograma
 
@@ -327,7 +349,9 @@ docker compose exec backend python -m app.scripts.seed --password 'sua-senha-loc
   gera uma e mostra no final. Não versione essa senha.
 - Duas avaliações ficam com o gestor sem responder, três progressos de meta
   ficam aguardando aprovação e duas metas ficam aguardando aceite, para testar
-  as pendências. Três pessoas já têm plano de desenvolvimento. Todos têm data de
+  as pendências. Três pessoas já têm plano de desenvolvimento. Dois documentos
+  esperam aprovação: o do Pedro está com a Juliana (gestora) e o da Camila, com
+  o Marcos (gerente). Todos têm data de
   admissão, e o Lucas Martins, Estrela recém-contratado, gera um alerta de
   incongruência.
 - Rodar de novo recusa, para não duplicar. Com `--reset`, o script apaga só o

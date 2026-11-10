@@ -35,7 +35,7 @@ Cada domínio é um módulo em `BackEnd/app/modules/` com `models.py`
 | `auth` | Login, token JWT, redefinição de senha por e-mail |
 | `people` | Colaboradores, foto de perfil, organograma (`organization.py`) |
 | `areas` | Áreas da empresa e membros |
-| `documents` | Documentação por área, trechos e busca semântica |
+| `documents` | Documentação por área, trechos, busca semântica e aprovação (`workflow.py`) |
 | `pops` | Extração de texto de DOCX, divisão em trechos e embeddings |
 | `goals` | Metas, aceite digital, pedidos de progresso (`progress.py`) |
 | `attendance` | Faltas e atrasos, cálculo do P1 |
@@ -121,6 +121,7 @@ flowchart LR
 | Permissões por rotina e ação em grupos | O RH ajusta o acesso sem mudar código; o papel fica só como padrão. |
 | Hierarquia pelo organograma | O gestor vê e aprova só a própria equipe sem precisar de grupo por equipe. |
 | Valor da meta só muda por aprovação | O 9-Box usa números conferidos pelo gestor. |
+| Documento passa por gestor e gerente | O conhecimento da área é enviado por quem faz e conferido por duas lideranças antes de entrar na busca. |
 | Aceite digital com foto da meta | Trilha de auditoria do que foi combinado; mudar o combinado reabre o aceite. |
 | Tabelas criadas no startup | Simplicidade no ambiente da disciplina; migrações (Alembic) ficam para depois. |
 | Seed pela própria API | Valida as regras e os cálculos de ponta a ponta com dados realistas. |

@@ -128,9 +128,23 @@ LEADERSHIP_PERMISSIONS = [
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
-    "assessments.create", "documents.create", "documents.view", "employees.create",
+    "assessments.create", "documents.create", "documents.update", "documents.view", "employees.create",
     "employees.update", "employees.view",
 ]
+
+# Documentos enviados por colaboradores que esperam aprovação. Quem está na
+# última coluna já aprovou a sua etapa: o da Camila está com o gerente.
+PENDING_DOCUMENTS = (
+    ("pedro.alves", "Checklist de deploy", "checklist-de-deploy.md", """# Checklist de deploy
+1. Conferir se os testes do back e do front passaram.
+2. Avisar o time no canal de deploy.
+3. Publicar e acompanhar os logs por 15 minutos.
+""", ()),
+    ("camila.nunes", "Guia de testes do front", "guia-de-testes-do-front.md", """# Guia de testes do front
+Os testes ficam ao lado do componente e buscam os elementos por papel e nome,
+como uma pessoa usando leitor de tela faria.
+""", ("juliana.rocha",)),
+)
 
 QUESTIONS = (
     ("Comunicação", "Comunica ideias e decisões com clareza."),
@@ -488,6 +502,13 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                  files={"file": (file_name, text.encode(), "text/markdown")})
     log(f"{len(DOCUMENTS)} documentos enviados para a base de conhecimento.")
 
+    for key, name, file_name, text, approvers in PENDING_DOCUMENTS:
+        document = api.call(by_key[key].email, "POST", "/documents/", data={"name": name},
+                            files={"file": (file_name, text.encode(), "text/markdown")})
+        for approver in approvers:
+            api.call(by_key[approver].email, "POST", f"/documents/{document['id']}/approve", json={})
+    log(f"{len(PENDING_DOCUMENTS)} documentos aguardando o gestor ou o gerente.")
+
     nine_box = api.call(hr.email, "GET", "/performance/nine-box")
     seeded = set(ids.values())
     quadrants = {}
@@ -497,6 +518,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
     return {"people": len(ids), "goals": goal_count, "occurrences": occurrences,
             "completed": completed, "pending": pending, "quadrants": quadrants,
             "progress_requests": len(PROGRESS_REQUESTS),
+            "pending_documents": len(PENDING_DOCUMENTS),
             "incongruences": sum(1 for item in nine_box if item["employee_id"] in seeded and item.get("incongruent"))}
 
 
@@ -523,6 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  {summary['people']} pessoas, {summary['goals']} metas, {summary['occurrences']} ocorrências")
     print(f"  360°: {summary['completed']} concluídas, {summary['pending']} pendentes")
     print(f"  Progressos de meta aguardando o gestor: {summary['progress_requests']}")
+    print(f"  Documentos aguardando aprovação: {summary['pending_documents']}")
     print(f"  Alertas de incongruência (Estrela com menos de 6 meses): {summary['incongruences']}")
     print("  9-Box: " + ", ".join(f"{name} {count}" for name, count in sorted(summary["quadrants"].items())))
     print(f"\nSenha de todas as pessoas do seed: {password}")

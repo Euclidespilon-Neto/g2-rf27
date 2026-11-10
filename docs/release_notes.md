@@ -19,6 +19,9 @@ Em revisão nesta semana:
   (#265).
 - **Procedimentos removidos:** o módulo do PR #239 duplicava a Documentação
   por área e saiu do projeto (#291).
+- **Documentação com aprovação:** o colaborador envia documentos da própria
+  área, e eles só entram na área e na busca depois do gestor e do gerente
+  (#295).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 
