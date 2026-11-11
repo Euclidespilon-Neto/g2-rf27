@@ -1,9 +1,11 @@
+import calendar
 from datetime import date
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.modules.attendance.models import AttendanceOccurrence
+from app.modules.people.models import Employee
 from app.modules.people.organization import team_ids
 from app.modules.permissions.service import effective_permissions
 
@@ -32,6 +34,13 @@ def ensure_not_self(user: dict, employee_id: str) -> None:
         )
 
 
+def get_occurrence(db: Session, occurrence_id: str) -> AttendanceOccurrence:
+    occurrence = db.get(AttendanceOccurrence, occurrence_id)
+    if occurrence is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ocorrência não encontrada.")
+    return occurrence
+
+
 def to_response(occurrence: AttendanceOccurrence) -> dict:
     return {
         "id": occurrence.id,
@@ -47,6 +56,11 @@ def to_response(occurrence: AttendanceOccurrence) -> dict:
         ),
         "created_at": occurrence.created_at,
     }
+
+
+def month_range(month: str) -> tuple[date, date]:
+    year, number = (int(part) for part in month.split("-"))
+    return date(year, number, 1), date(year, number, calendar.monthrange(year, number)[1])
 
 
 def totals(occurrences: list[AttendanceOccurrence]) -> dict:
@@ -99,6 +113,42 @@ def calculate_p1(
         **result,
         "absenteeism_percentage": absenteeism(result["absence_hours"], planned_hours),
     }
+
+
+def month_summary(db: Session, user: dict, month: str) -> list[dict]:
+    """Uma linha por pessoa ativa que a pessoa logada pode ver."""
+    start, end = month_range(month)
+    visible = visible_employee_ids(db, user)
+    people = db.query(Employee).filter(Employee.is_active.is_(True))
+    if visible is not None:
+        people = people.filter(Employee.id.in_(visible))
+    people = people.order_by(Employee.full_name).all()
+
+    by_person: dict[str, list[AttendanceOccurrence]] = {}
+    for occurrence in (
+        db.query(AttendanceOccurrence)
+        .filter(
+            AttendanceOccurrence.employee_id.in_([p.id for p in people]),
+            AttendanceOccurrence.occurrence_date >= start,
+            AttendanceOccurrence.occurrence_date <= end,
+        )
+    ):
+        by_person.setdefault(occurrence.employee_id, []).append(occurrence)
+
+    rows = []
+    for person in people:
+        result = totals(by_person.get(person.id, []))
+        rows.append({
+            "employee_id": person.id,
+            "employee_name": person.full_name,
+            "area_name": person.area.name if person.area else None,
+            "planned_hours": person.monthly_working_hours,
+            **result,
+            "absenteeism_percentage": absenteeism(
+                result["absence_hours"], person.monthly_working_hours
+            ),
+        })
+    return rows
 
 
 def count_unjustified_absences(

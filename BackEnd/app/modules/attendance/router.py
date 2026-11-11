@@ -1,7 +1,7 @@
 import calendar
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.modules.attendance import service
@@ -9,6 +9,8 @@ from app.modules.attendance.models import AttendanceOccurrence
 from app.modules.attendance.schemas import (
     AttendanceOccurrenceCreate,
     AttendanceOccurrenceResponse,
+    AttendanceOccurrenceUpdate,
+    AttendanceSummaryRow,
 )
 from app.modules.people.models import Employee
 from app.modules.permissions.dependencies import require_permission
@@ -40,6 +42,45 @@ def create_occurrence(
     db.commit()
     db.refresh(occurrence)
     return service.to_response(occurrence)
+
+
+@router.get("/summary", response_model=list[AttendanceSummaryRow])
+def month_summary(
+    month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Mês no formato AAAA-MM"),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Uma linha por pessoa que você pode ver: você, sua equipe ou todos."""
+    return service.month_summary(db, current_user, month)
+
+
+@router.put("/{occurrence_id}", response_model=AttendanceOccurrenceResponse)
+def update_occurrence(
+    occurrence_id: str,
+    payload: AttendanceOccurrenceUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("attendance.update")),
+):
+    occurrence = service.get_occurrence(db, occurrence_id)
+    service.ensure_not_self(current_user, occurrence.employee_id)
+    for field, value in payload.model_dump().items():
+        setattr(occurrence, field, value)
+    db.commit()
+    db.refresh(occurrence)
+    return service.to_response(occurrence)
+
+
+@router.delete("/{occurrence_id}", status_code=204)
+def delete_occurrence(
+    occurrence_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("attendance.delete")),
+):
+    occurrence = service.get_occurrence(db, occurrence_id)
+    service.ensure_not_self(current_user, occurrence.employee_id)
+    db.delete(occurrence)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/employee/{employee_id}", response_model=list[AttendanceOccurrenceResponse])
