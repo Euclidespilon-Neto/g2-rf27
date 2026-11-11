@@ -128,7 +128,7 @@ LEADERSHIP_PERMISSIONS = [
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
-    "attendance.create", "attendance.update", "attendance.view",
+    "attendance.create", "attendance.delete", "attendance.update", "attendance.view",
     "assessments.create", "document_categories.create", "document_categories.update",
     "documents.create", "documents.update", "documents.view", "employees.create",
     "employees.update", "employees.view",

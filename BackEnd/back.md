@@ -174,6 +174,29 @@ docker compose exec postgres psql -U postgres -d culture_os \
   -c 'DROP TABLE IF EXISTS procedure_reviews, procedures, procedure_categories'
 ```
 
+## Presença
+
+Faltas, atrasos e outras ocorrências ficam em `attendance_occurrences` e
+alimentam o P1 (absenteísmo) e o redutor de faltas do Eixo X.
+
+- `POST /api/v1/attendance/`, com `attendance.create`, lança a ocorrência:
+  `employee_id`, `occurrence_date`, `occurrence_type` (`absence`, `lateness` ou
+  `other`), `duration_hours` (até 24), `is_justified` e `notes`. Data no futuro
+  dá `422`. A ocorrência guarda quem lançou (`registered_by_id`).
+- `PUT /api/v1/attendance/{id}`, com `attendance.update`, corrige a ocorrência,
+  e `DELETE /api/v1/attendance/{id}`, com `attendance.delete`, apaga.
+- Ninguém lança, altera nem exclui a própria presença (`403`), mesmo com a
+  permissão.
+- Cada pessoa vê a própria presença e a da equipe abaixo dela no organograma;
+  com `attendance.view`, a de todos. Vale para
+  `GET /api/v1/attendance/employee/{id}` (com `start_date` e `end_date`
+  opcionais) e para `GET /api/v1/attendance/p1/{id}` (mês completo).
+- `GET /api/v1/attendance/summary?month=AAAA-MM` devolve uma linha por pessoa
+  ativa visível, com horas previstas, faltas justificadas e não justificadas,
+  atrasos e absenteísmo. Sem carga horária cadastrada, o percentual vem `null`.
+
+A tela fica em `/presenca`.
+
 ## Metas e progresso
 
 O RH ou o gestor cadastra a meta em `POST /api/v1/goals/`, com `goals.create`.

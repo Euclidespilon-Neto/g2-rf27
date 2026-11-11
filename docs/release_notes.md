@@ -22,6 +22,10 @@ Em revisão nesta semana:
 - **Documentação com aprovação:** o colaborador envia documentos da própria
   área, e eles só entram na área e na busca depois do gestor e do gerente
   (#295). As categorias são cadastradas pelo RH, sem texto livre (#302).
+  O botão Ler abre o documento na própria tela, sem baixar (#310).
+- **Tela de presença:** o RH lança, corrige e exclui faltas, atrasos e
+  atestados, e cada gestor acompanha o resumo do mês da própria equipe. As
+  permissões de presença entram no catálogo, no lugar do papel antigo (#314).
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 

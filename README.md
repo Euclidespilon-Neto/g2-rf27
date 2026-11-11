@@ -12,7 +12,7 @@ feito pela BitStudioLabs.
 
 | Pilar | O que mede | Onde fica |
 |---|---|---|
-| 1. Presença e disciplina | Faltas e atrasos; falta sem justificativa desconta do desempenho | `/api/v1/attendance` |
+| 1. Presença e disciplina | Faltas e atrasos; falta sem justificativa desconta do desempenho | Presença |
 | 2. Entregas técnicas (OKR) | Quanto das metas aceitas foi entregue, no máximo 100% por meta | Metas e OKRs |
 | 3. Comportamento (360°) | Avaliação Likert de gestor, pares, autoavaliação e liderados | Avaliação |
 | 4. Potencial | Questionário da liderança: aprendizado, liderança e ambição | 9-Box |
@@ -139,7 +139,6 @@ docs/             requisitos, arquitetura, notas de versão e planejamento
 
 ## Roadmap
 
-- Tela de presença e disciplina (o back já calcula o P1).
 - Assistente de IA no chat, usando a busca semântica da documentação, com
   anonimização antes de qualquer chamada externa.
 - Fluxo da Banca de Calibração de Rampa (hoje há o alerta).
