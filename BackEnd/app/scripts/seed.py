@@ -128,6 +128,7 @@ LEADERSHIP_PERMISSIONS = [
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
+    "attendance.create", "attendance.update", "attendance.view",
     "assessments.create", "document_categories.create", "document_categories.update",
     "documents.create", "documents.update", "documents.view", "employees.create",
     "employees.update", "employees.view",
@@ -427,14 +428,16 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                  json={"requested_value": value, "note": note})
     log(f"{len(PROGRESS_REQUESTS)} progressos de meta aguardando o gestor.")
 
-    # Presença: quem tem desempenho menor falta mais sem justificar.
+    # Presença: quem tem desempenho menor falta mais sem justificar. Ninguém
+    # lança a própria, então a da Helena fica com a analista de RH.
     occurrences = 0
     for person in PEOPLE:
+        launcher = by_key["livia.castro"].email if person.key == hr.key else hr.email
         unjustified = 3 if person.performance < 2.7 else 1 if person.performance < 3.5 else 0
         events = [("absence", 8, False)] * unjustified + [("absence", 8, True)] * rng.randint(0, 2)
         events += [("lateness", 1, rng.random() < 0.5)] * rng.randint(0, 3)
         for kind, hours, justified in events:
-            api.call(hr.email, "POST", "/attendance/", json={
+            api.call(launcher, "POST", "/attendance/", json={
                 "employee_id": ids[person.key], "occurrence_type": kind, "duration_hours": hours,
                 "occurrence_date": str(today - timedelta(days=rng.randint(5, 330))),
                 "is_justified": justified,

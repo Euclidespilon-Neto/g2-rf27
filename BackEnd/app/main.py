@@ -152,10 +152,12 @@ def initialize_storage():
             "ALTER TABLE goals ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMP"
         )
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
-    AttendanceOccurrence.__table__.create(
-    bind=engine,
-    checkfirst=True,
-)
+    AttendanceOccurrence.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE attendance_occurrences ADD COLUMN IF NOT EXISTS registered_by_id VARCHAR "
+            "REFERENCES employees(id) ON DELETE SET NULL"
+        )
     PermissionGroup.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
