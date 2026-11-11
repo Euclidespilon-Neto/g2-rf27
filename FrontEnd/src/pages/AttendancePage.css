@@ -1,0 +1,78 @@
+.attendance-page {
+  width: min(100% - 48px, 1180px);
+  margin: 0 auto;
+  padding: 34px 0 56px;
+}
+
+.attendance-page__eyebrow { color: var(--color-success-dark); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.attendance-page h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 36px); }
+.attendance-page__intro { margin: 0 0 24px; color: var(--color-text-secondary); }
+.attendance-page__empty { margin: 0; color: var(--color-text-secondary); }
+
+.attendance-page__notice { margin: 0 0 18px; padding: 12px 16px; border: 1px solid; border-radius: 10px; }
+.attendance-page__notice--error { border-color: #f0b9c4; color: var(--color-error-text); background: #fdeef1; }
+.attendance-page__notice--success { border-color: #b9e2cf; color: #1e5c45; background: #e9f7f0; }
+
+.attendance-page label { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }
+.attendance-page input,
+.attendance-page select { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-weight: 400; }
+.attendance-page__month { width: min(100%, 220px); margin: 0 0 20px; }
+
+.attendance-page__layout { display: grid; gap: 24px; }
+/* Sem isso a tabela larga estica o grid e a página rola para o lado no celular. */
+.attendance-page__layout > *,
+.attendance-panel > * { min-width: 0; }
+.attendance-panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.attendance-panel h2 { margin: 0; font-size: 18px; }
+
+.attendance-page button { padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.attendance-page button:disabled { cursor: not-allowed; opacity: .55; }
+
+.attendance-table__wrapper { position: relative; overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; }
+.attendance-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.attendance-table th,
+.attendance-table td { padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.attendance-table thead th { color: var(--color-text-secondary); background: var(--color-background-soft); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.attendance-table th[scope="row"] { font-weight: 400; }
+.attendance-table th small,
+.attendance-table td small { display: block; color: var(--color-text-secondary); font-size: 12px; }
+.attendance-table tbody tr:last-child th,
+.attendance-table tbody tr:last-child td { border-bottom: 0; }
+.attendance-table tbody tr:hover,
+.attendance-table__selected { background: var(--color-background-soft); }
+.attendance-table td:last-child { text-align: right; }
+.attendance-table button[aria-pressed="true"] { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.attendance-table__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.attendance-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.attendance-list li { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; }
+.attendance-list li > div:first-child { display: grid; gap: 4px; justify-items: start; }
+.attendance-list p { margin: 0; }
+.attendance-list small { color: var(--color-text-secondary); font-size: 12px; }
+.attendance-list__actions { display: flex; gap: 6px; }
+.attendance-page .attendance-list__danger { border: 1px solid #e3a3b1; color: var(--color-error-text); background: transparent; }
+
+.attendance-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.attendance-badge--ok { color: #1e5c45; background: #e9f7f0; }
+.attendance-badge--warn { color: #7a4a00; background: #fff3d6; }
+
+.attendance-form { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+.attendance-form > h2,
+.attendance-form__notes,
+.attendance-form__actions { grid-column: 1 / -1; }
+.attendance-page .attendance-form__check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.attendance-page .attendance-form__check input { width: auto; }
+.attendance-form__actions { display: flex; gap: 8px; }
+.attendance-page .attendance-form__secondary { border: 1px solid var(--color-border); color: var(--color-text); background: transparent; }
+
+:root[data-theme="dark"] .attendance-page__notice--error { border-color: #70424d; background: #422832; }
+:root[data-theme="dark"] .attendance-page__notice--success { border-color: #386e5c; color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .attendance-badge--ok { color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .attendance-badge--warn { color: #ffe1a3; background: #4a3a17; }
+:root[data-theme="dark"] .attendance-page button { color: #101820; }
+:root[data-theme="dark"] .attendance-page .attendance-list__danger,
+:root[data-theme="dark"] .attendance-page .attendance-form__secondary { color: var(--color-text); }
+
+@media (max-width: 640px) {
+  .attendance-page { width: calc(100% - 32px); }
+}
