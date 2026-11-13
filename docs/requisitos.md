@@ -49,6 +49,8 @@ critérios de aceite completos estão nas issues do GitHub.
 | ID | Requisito | Origem |
 |---|---|---|
 | RF18 | O RH registra faltas e atrasos, justificados ou não, e consulta o P1 (absenteísmo) do mês. | PR #101, PR #103 |
+| RF35 | Quem tem permissão lança, corrige e exclui ocorrências de presença pela tela, nunca as próprias; cada pessoa vê a própria presença e a da equipe abaixo dela, e o RH vê todos. | #314 |
+| RF36 | A tela de presença mostra o resumo do mês por pessoa: horas previstas, faltas justificadas e não justificadas, atrasos e absenteísmo. | #314 |
 
 ### Pilar 2: metas e OKRs
 

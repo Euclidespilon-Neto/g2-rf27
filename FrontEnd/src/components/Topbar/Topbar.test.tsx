@@ -80,7 +80,7 @@ describe("Topbar", () => {
     await within(nav).findByRole("link", { name: "Colaboradores" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Documentação",
+      "Visão geral", "Rotinas", "Colaboradores", "Metas e OKRs", "Avaliação", "Presença", "Documentação",
     ]);
     expect(within(nav).getByRole("link", { name: "Metas e OKRs" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Visão geral" })).not.toHaveAttribute("aria-current");

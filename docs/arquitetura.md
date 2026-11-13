@@ -38,7 +38,7 @@ Cada domínio é um módulo em `BackEnd/app/modules/` com `models.py`
 | `documents` | Documentação por área, trechos, busca semântica e aprovação (`workflow.py`) |
 | `pops` | Extração de texto de DOCX, divisão em trechos e embeddings |
 | `goals` | Metas, aceite digital, pedidos de progresso (`progress.py`) |
-| `attendance` | Faltas e atrasos, cálculo do P1 |
+| `attendance` | Faltas e atrasos, resumo do mês, cálculo do P1 |
 | `assessment` | Escalas e perguntas Likert, Avaliação 360°, PDCA (`assessment_360/pdca.py`) |
 | `performance` | P2, potencial, 9-Box e gatilho de incongruência |
 | `permissions` | Catálogo, grupos, `require_permission` |

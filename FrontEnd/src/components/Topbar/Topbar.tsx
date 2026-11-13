@@ -78,6 +78,7 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/employees", label: "Colaboradores", permission: "employees.view" },
   { href: "/goals", label: "Metas" },
   { href: "/assessments", label: "Avaliação" },
+  { href: "/presenca", label: "Presença" },
   { href: "/documentos", label: "Documentação" },
 ];
 

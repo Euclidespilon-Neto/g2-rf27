@@ -25,6 +25,7 @@ import { RoutinesPage } from "./pages/RoutinesPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
 import { AreasPage } from "./pages/AreasPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { AttendancePage } from "./pages/AttendancePage";
 import { OrgChartPage } from "./pages/OrgChartPage";
 
 function App() {
@@ -44,6 +45,7 @@ function App() {
   const isAreasRoute = currentPath === "/areas";
   const isDocumentsRoute = currentPath === "/documentos";
   const isOrgChartRoute = currentPath === "/organograma";
+  const isAttendanceRoute = currentPath === "/presenca";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -172,6 +174,8 @@ function App() {
     <DocumentsPage />
   ) : isOrgChartRoute ? (
     <OrgChartPage />
+  ) : isAttendanceRoute ? (
+    <AttendancePage />
   ) : (
     <HomePage />
   );
