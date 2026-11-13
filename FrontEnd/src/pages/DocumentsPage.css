@@ -36,7 +36,8 @@
 .documents-form > button:disabled,
 .documents-table__actions button:disabled { cursor: not-allowed; opacity: .55; }
 
-.documents-table__wrapper { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; }
+/* position: relative prende o rótulo invisível da coluna de ações dentro da tabela. */
+.documents-table__wrapper { position: relative; overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; }
 .documents-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .documents-table th,
 .documents-table td { padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
