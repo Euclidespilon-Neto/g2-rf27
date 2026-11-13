@@ -32,6 +32,9 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
 - **Pessoas:** cadastro, edição, desativação e data de admissão; áreas da
   empresa; organograma em árvore com supervisor direto. O CPF não aparece nas
   listas.
+- **Presença:** o RH lança, corrige e exclui faltas, atrasos e atestados;
+  cada pessoa vê a própria presença e a da equipe, com o resumo do mês e o
+  absenteísmo (P1).
 - **Metas e OKRs:** cadastro, edição e exclusão; aceite digital do colaborador
   com trilha de auditoria; progresso informado pelo colaborador e aprovado pelo
   gestor, com histórico.
@@ -137,11 +140,19 @@ arquivos/         POPs de exemplo (DOCX)
 docs/             requisitos, arquitetura, notas de versão e planejamento
 ```
 
+## Versão atual
+
+A versão 1.0 foi entregue em 13/11/2026. O que entrou em cada sprint está nas [notas de versão](docs/release_notes.md), e o passo a passo
+para apresentar o sistema está no
+[roteiro de demonstração](docs/demonstracao.md).
+
 ## Roadmap
 
 - Assistente de IA no chat, usando a busca semântica da documentação, com
   anonimização antes de qualquer chamada externa.
 - Fluxo da Banca de Calibração de Rampa (hoje há o alerta).
+- Ponto eletrônico com marcação de entrada e saída, gerando as ocorrências de
+  presença.
 - Deploy público.
 
 ## Equipe

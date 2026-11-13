@@ -3,9 +3,9 @@
 As sprints são semanais, de 03/08 a 13/11/2026. Cada item aponta para o PR ou a
 história no GitHub.
 
-## Sprint 15 (09–13/11) — release final
+## Sprint 15 (09–13/11) — release final, versão 1.0
 
-Em revisão nesta semana:
+Entregue na versão 1.0:
 
 - **Colaboradores:** editar dados cadastrais, desativar e reativar, data de
   admissão, e CPF fora das listas (história #242).
@@ -26,6 +26,21 @@ Em revisão nesta semana:
 - **Tela de presença:** o RH lança, corrige e exclui faltas, atrasos e
   atestados, e cada gestor acompanha o resumo do mês da própria equipe. As
   permissões de presença entram no catálogo, no lugar do papel antigo (#314).
+  A Visão geral leva para a Presença pelo pilar 1 e pelos atalhos (#328).
+- **Celular:** nenhuma tela rola para o lado em 320 ou 390 px. A barra
+  superior encolhe, as tabelas rolam dentro do próprio painel e a matriz do
+  9-Box mantém os nomes legíveis (#321).
+- **Entrega:** notas de versão, README e roteiro de demonstração para a banca
+  (#330).
+
+Ficou para depois da versão 1.0:
+
+- Assistente de IA no chat sobre a documentação, com anonimização antes de
+  qualquer chamada externa.
+- Fluxo da Banca de Calibração de Rampa (a versão 1.0 tem o alerta).
+- Ponto eletrônico: a presença é lançada pelo RH, sem marcação de entrada e
+  saída.
+- Deploy público.
 
 ## Sprint 14 (02–06/11) — bug bash e consolidação
 
