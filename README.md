@@ -142,8 +142,7 @@ docs/             requisitos, arquitetura, notas de versão e planejamento
 
 ## Versão atual
 
-A versão 1.0 foi entregue em 13/11/2026 (tag `v1.0`). O que entrou em cada
-sprint está nas [notas de versão](docs/release_notes.md), e o passo a passo
+A versão 1.0 foi entregue em 13/11/2026. O que entrou em cada sprint está nas [notas de versão](docs/release_notes.md), e o passo a passo
 para apresentar o sistema está no
 [roteiro de demonstração](docs/demonstracao.md).
 

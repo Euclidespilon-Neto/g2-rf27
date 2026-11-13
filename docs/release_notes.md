@@ -5,7 +5,7 @@ história no GitHub.
 
 ## Sprint 15 (09–13/11) — release final, versão 1.0
 
-Entregue na versão 1.0 (tag `v1.0`):
+Entregue na versão 1.0:
 
 - **Colaboradores:** editar dados cadastrais, desativar e reativar, data de
   admissão, e CPF fora das listas (história #242).
