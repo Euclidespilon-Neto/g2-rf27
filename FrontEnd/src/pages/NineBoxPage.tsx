@@ -373,6 +373,8 @@ export function NineBoxPage() {
           <p>Carregando 9-Box...</p>
         ) : (
           <div className={`nine-board__layout${detail ? " nine-board__layout--detail" : ""}`}>
+            {/* No celular a matriz mantém uma largura mínima e rola para o lado aqui dentro. */}
+            <div className="nine-matrix__scroll" tabIndex={0} role="group" aria-label="Matriz 9-Box">
             <div className="nine-matrix">
               <span className="nine-matrix__title nine-matrix__title--y">Potencial ↑</span>
               {BANDS_DOWN.map((band, row) => (
@@ -397,6 +399,7 @@ export function NineBoxPage() {
                 </div>
               ))}
               <span className="nine-matrix__title nine-matrix__title--x">Desempenho →</span>
+            </div>
             </div>
             {detail && (
               <Detail entry={detail} name={employeeName(detail.employee_id)} flagIncongruence={seesEveryone}
