@@ -15,6 +15,7 @@ const QUICK_ACTIONS: { href: string; icon: IconName; title: string; description:
   { href: "/goals", icon: "target", title: "Metas e OKRs", description: "Cadastrar metas e acompanhar entregas técnicas" },
   { href: "/assessments", icon: "assessment", title: "Avaliação 360°", description: "Responder avaliações e acompanhar resultados" },
   { href: "/nine-box", icon: "grid", title: "9-Box", description: "Cruzar desempenho e potencial" },
+  { href: "/presenca", icon: "clock", title: "Presença", description: "Faltas, atrasos e absenteísmo do mês" },
   { href: "/documentos", icon: "file-text", title: "Documentação", description: "Enviar e consultar os documentos da sua área" },
 ];
 
@@ -57,8 +58,8 @@ const pillars = [
   {
     number: "01",
     title: "Presença e disciplina",
-    href: null,
-    linkLabel: "Módulo em breve",
+    href: "/presenca",
+    linkLabel: "Abrir Presença",
     description: "Acompanhe os indicadores de presença e absenteísmo.",
     color: "primary",
   },
@@ -497,15 +498,9 @@ useEffect(() => {
                 <span className="home__pillar-indicator">
                   {pillarIndicators[pillar.number]}
                 </span>
-                {pillar.href ? (
-                  <a className="home__pillar-link" href={pillar.href}>
-                    {pillar.linkLabel} <span aria-hidden="true">→</span>
-                  </a>
-                ) : (
-                  <span className="home__pillar-link home__pillar-link--disabled">
-                    {pillar.linkLabel}
-                  </span>
-                )}
+                <a className="home__pillar-link" href={pillar.href}>
+                  {pillar.linkLabel} <span aria-hidden="true">→</span>
+                </a>
               </Card>
             ))}
           </div>

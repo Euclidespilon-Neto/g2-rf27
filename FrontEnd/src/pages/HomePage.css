@@ -293,15 +293,6 @@
   outline: none;
 }
 
-.home__pillar-link--disabled {
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-.home__pillar-link--disabled::after {
-  content: none;
-}
-
 /* Atividade e insights */
 .home__lower-grid {
   display: grid;
@@ -396,9 +387,10 @@
   margin-bottom: 0;
 }
 
+/* Seis atalhos: três por linha, sem card sobrando sozinho. */
 .home__quick-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
 }
