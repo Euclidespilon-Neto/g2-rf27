@@ -20,9 +20,9 @@ class PermissionModule:
     actions: dict[str, str]
 
 
-# Ver as próprias metas, a documentação da própria área e o 9-Box próprio e
-# da equipe abaixo no organograma vale para todos e não depende destas
-# permissões.
+# Ver as próprias metas, a documentação da própria área, a presença e o
+# 9-Box próprios e os da equipe abaixo no organograma vale para todos e não
+# depende destas permissões.
 MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
@@ -61,6 +61,12 @@ MODULES = (
     PermissionModule("assessment_questions", "Perguntas da 360°", {
         "create": "Cadastrar escalas e perguntas",
         "update": "Alterar perguntas",
+    }),
+    PermissionModule("attendance", "Presença", {
+        "view": "Ver a presença de todos",
+        "create": "Lançar faltas, atrasos e atestados",
+        "update": "Alterar ocorrências de presença",
+        "delete": "Excluir ocorrências de presença",
     }),
     PermissionModule("nine_box", "9-Box", {
         "view": "Ver o 9-Box da empresa inteira",
