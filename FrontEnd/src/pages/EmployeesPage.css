@@ -85,7 +85,8 @@
 
 .employees-page__toolbar input { width: 100%; }
 .employees-page__toolbar select { min-width: 140px; }
-.employees-page__table-wrap { overflow-x: auto; }
+/* position: relative prende o rótulo invisível da coluna de ações dentro da tabela. */
+.employees-page__table-wrap { position: relative; overflow-x: auto; }
 .employees-page__table { width: 100%; border-collapse: collapse; text-align: left; }
 .employees-page__table th { color: var(--color-text-muted); font-size: 12px; font-weight: 700; }
 .employees-page__table th,
