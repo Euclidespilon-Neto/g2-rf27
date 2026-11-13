@@ -42,7 +42,8 @@ describe("HomePage - pilares", () => {
     expect(screen.getByRole("link", { name: /Abrir Metas e OKRs/ })).toHaveAttribute("href", "/goals");
     expect(screen.getByRole("link", { name: /Abrir Avaliação 360°/ })).toHaveAttribute("href", "/assessments");
     expect(screen.getByRole("link", { name: /Abrir 9-Box/ })).toHaveAttribute("href", "/nine-box");
-    expect(screen.getByText("Módulo em breve")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Abrir Presença/ })).toHaveAttribute("href", "/presenca");
+    expect(screen.queryByText("Módulo em breve")).not.toBeInTheDocument();
 
     expect(await screen.findByText("3 de 4 avaliações concluídas")).toBeInTheDocument();
     expect(await screen.findByText("50% das entregas realizadas")).toBeInTheDocument();
