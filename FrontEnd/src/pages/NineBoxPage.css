@@ -137,7 +137,9 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 .nine-potential small { color: #64748b; font-size: 12px; }
 .nine-potential__scale { display: flex; gap: 6px; }
 .goals-form .nine-potential__scale label { display: block; flex: 1; }
-.nine-potential__scale input { position: absolute; opacity: 0; }
+/* O rádio fica escondido sobre a própria opção; antes ele era posicionado fora da tela e esticava a página. */
+.nine-potential__scale label { position: relative; }
+.nine-potential__scale input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .nine-potential__scale span { display: grid; place-items: center; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; color: #334155; font-weight: 700; cursor: pointer; transition: background .15s; }
 .nine-potential__scale input:checked + span { border-color: #2f8f6b; color: #fff; background: #2f8f6b; }
 .nine-potential__scale input:focus-visible + span { outline: 2px solid #2f8f6b; outline-offset: 2px; }
