@@ -88,3 +88,17 @@
   .topbar__link[aria-current="page"]::after { top: 10px; right: auto; bottom: 10px; left: 0; width: 3px; height: auto; }
   .topbar__panel { right: -48px; }
 }
+
+/* Em celulares estreitos a marca, os quatro ícones e o menu não cabiam em 390 px. */
+@media (max-width: 480px) {
+  .topbar { gap: 4px; padding: 0 8px; }
+  .topbar__actions { gap: 0; }
+  .topbar__icon-button,
+  .topbar__menu-toggle { width: 36px; height: 36px; }
+  .topbar .user-menu__trigger { padding: 4px; }
+}
+
+/* Abaixo disso fica só o logo; o link continua com o nome no aria-label. */
+@media (max-width: 350px) {
+  .topbar__brand span { display: none; }
+}
