@@ -8,6 +8,7 @@ from app.modules.attendance.models import AttendanceOccurrence
 from app.modules.people.models import Employee
 from app.modules.people.organization import team_ids
 from app.modules.permissions.service import effective_permissions
+from app.shared.dependencies import HR_ROLES
 
 
 def visible_employee_ids(db: Session, user: dict) -> set[str] | None:
@@ -31,6 +32,14 @@ def ensure_not_self(user: dict, employee_id: str) -> None:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Ninguém lança nem altera a própria presença. Peça para outra pessoa do RH.",
+        )
+
+
+def ensure_hr_role(user: dict) -> None:
+    if str(user.get("role", "")).lower() not in HR_ROLES:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Somente RH e administradores podem registrar ou alterar ocorrências.",
         )
 
 
