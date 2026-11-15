@@ -20,11 +20,11 @@ class AttendanceTestCase(AssessmentApiTestCase):
                 person.monthly_working_hours = 160
             db.commit()
 
-    def grant(self, user_id, *permissions):
+    def grant(self, user_id, *permissions, role="employee"):
         self.login("hr-1", "admin")
         group = self.client.post(GROUPS, json={"name": f"Grupo {user_id}", "permissions": list(permissions)}).json()
         self.client.post(f"{GROUPS}/{group['id']}/members/{user_id}")
-        self.login(user_id)
+        self.login(user_id, role)
 
     def launch(self, employee_id="ana", **fields):
         payload = {
@@ -45,17 +45,31 @@ class TestLaunch(AttendanceTestCase):
         self.login("carla")
         self.assertEqual(self.launch().status_code, 403)
 
-        self.grant("rh-2", "attendance.create")
+        self.grant("rh-2", "attendance.create", role="hr")
         created = self.launch(is_justified=True, notes="Atestado médico.")
         self.assertEqual(created.status_code, 200, created.text)
         body = created.json()
         self.assertEqual((body["employee_name"], body["registered_by_name"]), ("ana", "rh-2"))
 
     def test_nobody_launches_for_themselves(self):
-        self.grant("rh-2", "attendance.create")
+        self.grant("rh-2", "attendance.create", role="hr")
         response = self.launch("rh-2")
         self.assertEqual(response.status_code, 403)
         self.assertIn("própria presença", response.json()["detail"])
+
+    def test_group_permissions_do_not_allow_non_hr_to_change_attendance(self):
+        existing = self.launch("ana").json()
+        self.grant("carla", "attendance.create", "attendance.update", "attendance.delete")
+        self.assertEqual(self.launch("ana").status_code, 403)
+        change = {
+            "occurrence_date": str(date.today()),
+            "occurrence_type": "lateness",
+            "duration_hours": 1,
+        }
+        self.assertEqual(self.client.put(f"{URL}/{existing['id']}", json=change).status_code, 403)
+        self.assertEqual(self.client.delete(f"{URL}/{existing['id']}").status_code, 403)
+        self.assertEqual(self.occurrences("ana").status_code, 200)
+        self.assertEqual(self.occurrences("carla").status_code, 200)
 
     def test_rejects_future_date_and_unknown_person(self):
         self.assertEqual(self.launch(day=date.today() + timedelta(days=1)).status_code, 422)
@@ -113,7 +127,7 @@ class TestChangeAndSummary(AttendanceTestCase):
         self.assertEqual(self.client.put(self.url, json=self.change).status_code, 403)
         self.assertEqual(self.client.delete(self.url).status_code, 403)
 
-        self.grant("rh-2", "attendance.update", "attendance.delete", "attendance.view")
+        self.grant("rh-2", "attendance.update", "attendance.delete", "attendance.view", role="hr")
         updated = self.client.put(self.url, json=self.change)
         self.assertEqual(updated.status_code, 200, updated.text)
         self.assertEqual((updated.json()["duration_hours"], updated.json()["is_justified"]), (4, True))
