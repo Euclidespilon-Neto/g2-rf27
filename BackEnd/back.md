@@ -185,6 +185,8 @@ alimentam o P1 (absenteísmo) e o redutor de faltas do Eixo X.
   dá `422`. A ocorrência guarda quem lançou (`registered_by_id`).
 - `PUT /api/v1/attendance/{id}`, com `attendance.update`, corrige a ocorrência,
   e `DELETE /api/v1/attendance/{id}`, com `attendance.delete`, apaga.
+- Além da permissão da ação, lançar, corrigir ou excluir exige o papel `hr`,
+  `rh` ou `admin`; uma permissão concedida a outro papel não libera a alteração.
 - Ninguém lança, altera nem exclui a própria presença (`403`), mesmo com a
   permissão.
 - Cada pessoa vê a própria presença e a da equipe abaixo dela no organograma;
