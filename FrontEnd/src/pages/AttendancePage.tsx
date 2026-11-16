@@ -50,7 +50,10 @@ export function AttendancePage() {
     getMonthSummary(month)
       .then((result) => { if (active) setRows(result); })
       .catch((err: unknown) => {
-        if (active) setError(errorText(err, "Não foi possível carregar a presença do mês."));
+        if (active) {
+          setRows([]);
+          setError(errorText(err, "Não foi possível carregar a presença do mês."));
+        }
       });
     return () => { active = false; };
   }, [month, reloadKey]);
@@ -120,13 +123,23 @@ export function AttendancePage() {
       <label className="attendance-page__month">
         Mês
         <input type="month" value={month} max={todayIso().slice(0, 7)} required
-          onChange={(event) => { if (event.target.value) setMonth(event.target.value); }} />
+          onChange={(event) => {
+            if (event.target.value) {
+              setRows(null);
+              setOccurrences(null);
+              setError("");
+              setMessage("");
+              setMonth(event.target.value);
+            }
+          }} />
       </label>
 
       <div className="attendance-page__layout">
         <section className="attendance-panel" aria-label="Resumo do mês">
           <h2>Resumo do mês</h2>
-          {!rows ? <p className="attendance-page__empty">Carregando...</p> : (
+          {!rows ? <p className="attendance-page__empty">Carregando...</p> : rows.length === 0 ? (
+            <p className="attendance-page__empty">{error ? "Não foi possível mostrar o resumo do mês." : "Nenhum colaborador disponível para este mês."}</p>
+          ) : (
             <div className="attendance-table__wrapper">
               <table className="attendance-table">
                 <thead>

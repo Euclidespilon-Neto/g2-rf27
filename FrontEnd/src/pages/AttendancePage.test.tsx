@@ -44,7 +44,7 @@ const ROWS = [
 ];
 
 function setup(permissions: string[]) {
-  vi.mocked(useCurrentUser).mockReturnValue({ id: "helena", email: "helena@exemplo.cultureos.com", role: "hr" });
+  vi.mocked(useCurrentUser).mockReturnValue({ id: "helena", email: "helena@exemplo.cultureos.com", role: "employee" });
   vi.mocked(usePermissions).mockReturnValue(new Set(permissions));
   render(<AttendancePage />);
 }
@@ -77,6 +77,19 @@ describe("AttendancePage", () => {
     const own = await screen.findByRole("region", { name: "Ocorrências de Helena Prado" });
     await within(own).findByText("Sem aviso.");
     expect(within(own).queryByRole("button", { name: /Alterar/ })).not.toBeInTheDocument();
+  });
+
+  it("mostra estados vazios e falhas de carregamento", async () => {
+    vi.mocked(getMonthSummary).mockResolvedValueOnce([]);
+    setup([]);
+    expect(await screen.findByText("Nenhum colaborador disponível para este mês.")).toBeInTheDocument();
+  });
+
+  it("mostra erro quando o resumo do mês falha", async () => {
+    vi.mocked(getMonthSummary).mockRejectedValueOnce(new Error("indisponível"));
+    setup([]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a presença do mês.");
+    expect(screen.getByText("Não foi possível mostrar o resumo do mês.")).toBeInTheDocument();
   });
 
   it("lança uma ocorrência para a pessoa escolhida", async () => {

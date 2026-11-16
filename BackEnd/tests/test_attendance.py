@@ -45,11 +45,11 @@ class TestLaunch(AttendanceTestCase):
         self.login("carla")
         self.assertEqual(self.launch().status_code, 403)
 
-        self.grant("rh-2", "attendance.create")
+        self.grant("carla", "attendance.create")
         created = self.launch(is_justified=True, notes="Atestado médico.")
         self.assertEqual(created.status_code, 200, created.text)
         body = created.json()
-        self.assertEqual((body["employee_name"], body["registered_by_name"]), ("ana", "rh-2"))
+        self.assertEqual((body["employee_name"], body["registered_by_name"]), ("ana", "carla"))
 
     def test_nobody_launches_for_themselves(self):
         self.grant("rh-2", "attendance.create")
