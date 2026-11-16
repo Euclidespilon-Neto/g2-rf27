@@ -38,10 +38,9 @@ export function AttendancePage() {
 
   const [reloadKey, setReloadKey] = useState(0);
 
-  const isHr = ["admin", "hr", "rh"].includes(user?.role.toLowerCase() ?? "");
-  const canCreate = isHr && (permissions?.has("attendance.create") ?? false);
-  const canUpdate = isHr && (permissions?.has("attendance.update") ?? false);
-  const canDelete = isHr && (permissions?.has("attendance.delete") ?? false);
+  const canCreate = permissions?.has("attendance.create") ?? false;
+  const canUpdate = permissions?.has("attendance.update") ?? false;
+  const canDelete = permissions?.has("attendance.delete") ?? false;
   // Começa pela própria pessoa até alguém ser escolhido no resumo.
   const personId = selectedId || user?.id || "";
   const selected = rows?.find((row) => row.employee_id === personId) ?? null;

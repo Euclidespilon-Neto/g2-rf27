@@ -33,7 +33,6 @@ def create_occurrence(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_permission("attendance.create")),
 ):
-    service.ensure_hr_role(current_user)
     service.ensure_not_self(current_user, payload.employee_id)
     get_employee(db, payload.employee_id)
     occurrence = AttendanceOccurrence(
@@ -62,7 +61,6 @@ def update_occurrence(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_permission("attendance.update")),
 ):
-    service.ensure_hr_role(current_user)
     occurrence = service.get_occurrence(db, occurrence_id)
     service.ensure_not_self(current_user, occurrence.employee_id)
     for field, value in payload.model_dump().items():
@@ -78,7 +76,6 @@ def delete_occurrence(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_permission("attendance.delete")),
 ):
-    service.ensure_hr_role(current_user)
     occurrence = service.get_occurrence(db, occurrence_id)
     service.ensure_not_self(current_user, occurrence.employee_id)
     db.delete(occurrence)

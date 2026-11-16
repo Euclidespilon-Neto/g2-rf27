@@ -43,8 +43,8 @@ const ROWS = [
   row("helena", "Helena Prado", { planned_hours: null, absenteeism_percentage: null }),
 ];
 
-function setup(permissions: string[], role = "hr") {
-  vi.mocked(useCurrentUser).mockReturnValue({ id: "helena", email: "helena@exemplo.cultureos.com", role });
+function setup(permissions: string[]) {
+  vi.mocked(useCurrentUser).mockReturnValue({ id: "helena", email: "helena@exemplo.cultureos.com", role: "employee" });
   vi.mocked(usePermissions).mockReturnValue(new Set(permissions));
   render(<AttendancePage />);
 }
@@ -77,17 +77,6 @@ describe("AttendancePage", () => {
     const own = await screen.findByRole("region", { name: "Ocorrências de Helena Prado" });
     await within(own).findByText("Sem aviso.");
     expect(within(own).queryByRole("button", { name: /Alterar/ })).not.toBeInTheDocument();
-  });
-
-  it("não mostra ações de registro a quem não é do RH, mesmo com permissão no grupo", async () => {
-    const user = userEvent.setup();
-    setup(["attendance.create", "attendance.update", "attendance.delete"], "employee");
-
-    await user.click(await screen.findByRole("button", { name: "Ver ocorrências de Ana Lima" }));
-    const panel = await screen.findByRole("region", { name: "Ocorrências de Ana Lima" });
-    expect(within(panel).queryByRole("button", { name: /Alterar ocorrência/ })).not.toBeInTheDocument();
-    expect(within(panel).queryByRole("button", { name: /Excluir ocorrência/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Lançar ocorrência" })).not.toBeInTheDocument();
   });
 
   it("mostra estados vazios e falhas de carregamento", async () => {

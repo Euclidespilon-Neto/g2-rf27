@@ -63,8 +63,8 @@ PEOPLE = (
     Person("rafael.monteiro", "Rafael Monteiro", "Diretor Geral", "Diretoria", None, 4.3, 4.4),
     Person("helena.prado", "Helena Prado", "Gerente de Pessoas e Cultura", "Pessoas e Cultura",
            "rafael.monteiro", 4.4, 3.9, role="hr"),
-    Person("livia.castro", "Lívia Castro", "Analista de RH", "Pessoas e Cultura", "helena.prado", 3.7, 4.2, role="hr"),
-    Person("otavio.reis", "Otávio Reis", "Assistente de RH", "Pessoas e Cultura", "helena.prado", 2.6, 2.4, role="hr"),
+    Person("livia.castro", "Lívia Castro", "Analista de RH", "Pessoas e Cultura", "helena.prado", 3.7, 4.2),
+    Person("otavio.reis", "Otávio Reis", "Assistente de RH", "Pessoas e Cultura", "helena.prado", 2.6, 2.4),
     Person("marcos.teixeira", "Marcos Teixeira", "Gerente de Tecnologia", "Tecnologia",
            "rafael.monteiro", 4.0, 3.6),
     Person("juliana.rocha", "Juliana Rocha", "Tech Lead", "Tecnologia", "marcos.teixeira", 4.6, 4.7),
@@ -374,13 +374,6 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             "admission_date": str(admission_for(index, person.key)),
         })
         ids[person.key] = created["id"]
-    # O cadastro público cria colaboradores comuns; o seed identifica seus analistas de RH.
-    from app.modules.people.models import Employee
-    with session_factory() as db:
-        for person in PEOPLE:
-            if person.role == "hr" and person.key != hr.key:
-                db.get(Employee, ids[person.key]).role = "hr"
-        db.commit()
     api.call(hr.email, "PATCH", f"/people/{hr_id}/organization", json={
         "area_id": area_ids[hr.area], "manager_id": ids[hr.manager],
     })
