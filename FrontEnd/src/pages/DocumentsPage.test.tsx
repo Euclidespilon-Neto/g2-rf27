@@ -14,6 +14,7 @@ import {
   readDocument,
   rejectDocument,
   replaceDocumentFile,
+  searchDocuments,
   uploadDocument,
   type DocumentItem,
 } from "../api/documents";
@@ -34,6 +35,7 @@ vi.mock("../api/documents", async (importOriginal) => ({
   readDocument: vi.fn(),
   rejectDocument: vi.fn(),
   replaceDocumentFile: vi.fn(),
+  searchDocuments: vi.fn(),
   uploadDocument: vi.fn(),
 }));
 
@@ -306,5 +308,27 @@ describe("DocumentsPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("pergunta à documentação na área filtrada e lê o documento do trecho", async () => {
+    vi.mocked(searchDocuments).mockResolvedValue([{
+      document_id: "d2", document_name: "Reembolso", area_name: "Financeiro",
+      content: "Envie a nota fiscal em até 30 dias.", similarity: 0.71,
+    }]);
+    vi.mocked(readDocument).mockResolvedValue({
+      id: "d2", name: "Reembolso", file_name: "reembolso.txt", format: "text", content: "Texto completo do reembolso.",
+    });
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+
+    await user.selectOptions(await screen.findByLabelText("Filtrar por área"), "f1");
+    const search = screen.getByRole("region", { name: "Pergunte à documentação" });
+    await user.type(within(search).getByLabelText("Sua pergunta"), "prazo do reembolso");
+    await user.click(within(search).getByRole("button", { name: "Perguntar" }));
+    expect(searchDocuments).toHaveBeenCalledWith("prazo do reembolso", "f1");
+
+    await user.click(await within(search).findByRole("button", { name: "Abrir Reembolso" }));
+    expect(await screen.findByText("Texto completo do reembolso.")).toBeInTheDocument();
+    expect(readDocument).toHaveBeenCalledWith("d2");
   });
 });

@@ -16,11 +16,13 @@ import {
   replaceDocumentFile,
   uploadDocument,
   type DocumentItem,
+  type DocumentSearchResult,
 } from "../api/documents";
 import { getMyPermissions } from "../api/permissions";
 import { DocumentCategoryManager } from "./DocumentCategoryManager";
 import { DocumentHistory } from "./DocumentHistory";
 import { DocumentReader } from "./DocumentReader";
+import { DocumentSearch } from "./DocumentSearch";
 import "./DocumentsPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
@@ -247,6 +249,12 @@ export function DocumentsPage() {
     }
   }
 
+  function readFromSearch(result: DocumentSearchResult) {
+    const item = documents.find((doc) => doc.id === result.document_id);
+    if (item) setReading(item);
+    else setNotice({ type: "error", text: `"${result.document_name}" não está mais na lista. Atualize a página.` });
+  }
+
   const visible = documents.filter(
     (doc) => (!areaFilter || doc.area_id === areaFilter)
       && (!categoryFilter || doc.category_id === categoryFilter)
@@ -282,6 +290,8 @@ export function DocumentsPage() {
 
       {!loading && !loadError && (
         <div className="documents-page__layout">
+          <DocumentSearch areaId={areaFilter || undefined} onRead={readFromSearch} />
+
             <form className="documents-panel documents-form" onSubmit={submit} aria-label="Enviar documento">
               <h2>Enviar documento</h2>
               {choosesArea && areas.length === 0 ? (
