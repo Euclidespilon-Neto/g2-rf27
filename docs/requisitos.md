@@ -40,7 +40,7 @@ critérios de aceite completos estão nas issues do GitHub.
 |---|---|---|
 | RF15 | O colaborador envia documentos (DOCX, TXT ou MD, até 10 MB) da própria área, e o RH de qualquer área; o texto vira trechos com embeddings locais no pgvector. | #187, #295 |
 | RF16 | Cada pessoa vê a documentação da própria área; quem tem permissão vê todas. | #187 |
-| RF17 | A busca semântica devolve os trechos mais parecidos com a pergunta, respeitando as áreas e só com documentos publicados. | #187, #295 |
+| RF17 | A busca semântica devolve os trechos mais parecidos com a pergunta, respeitando as áreas e só com documentos publicados. A tela de Documentação tem a caixa "Pergunte à documentação". | #187, #295, #339 |
 | RF33 | O documento só é publicado depois da aprovação do gestor e, em seguida, do gerente de quem enviou; a devolução exige motivo e fica no histórico. | #295 |
 | RF34 | O RH cadastra as categorias da documentação; quem envia escolhe da lista, e a lista filtra por categoria. | #302 |
 
