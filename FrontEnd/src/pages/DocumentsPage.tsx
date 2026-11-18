@@ -10,6 +10,7 @@ import {
   approveDocument,
   deleteDocument,
   downloadDocument,
+  getDocument,
   listAwaitingMyReview,
   listDocuments,
   rejectDocument,
@@ -249,10 +250,20 @@ export function DocumentsPage() {
     }
   }
 
-  function readFromSearch(result: DocumentSearchResult) {
-    const item = documents.find((doc) => doc.id === result.document_id);
-    if (item) setReading(item);
-    else setNotice({ type: "error", text: `"${result.document_name}" não está mais na lista. Atualize a página.` });
+  async function readFromSearch(result: DocumentSearchResult) {
+    const listed = documents.find((doc) => doc.id === result.document_id);
+    if (listed) {
+      setReading(listed);
+      return;
+    }
+    // Publicado depois que a tela abriu: busca pelo ID e já põe na lista.
+    try {
+      const item = await getDocument(result.document_id);
+      setDocuments((current) => (current.some((doc) => doc.id === item.id) ? current : [item, ...current]));
+      setReading(item);
+    } catch (error) {
+      setNotice({ type: "error", text: errorMessage(error, `Não foi possível abrir "${result.document_name}".`) });
+    }
   }
 
   const visible = documents.filter(
@@ -290,7 +301,7 @@ export function DocumentsPage() {
 
       {!loading && !loadError && (
         <div className="documents-page__layout">
-          <DocumentSearch areaId={areaFilter || undefined} onRead={readFromSearch} />
+          <DocumentSearch areaId={areaFilter || undefined} onRead={(result) => void readFromSearch(result)} />
 
             <form className="documents-panel documents-form" onSubmit={submit} aria-label="Enviar documento">
               <h2>Enviar documento</h2>

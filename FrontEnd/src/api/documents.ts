@@ -56,6 +56,11 @@ export function listDocuments(areaId?: string): Promise<DocumentItem[]> {
   return apiRequest<DocumentItem[]>(`${DOCUMENTS}${query}`, {}, auth);
 }
 
+/** Um documento que a pessoa pode ver, mesmo que não esteja na lista carregada. */
+export function getDocument(id: string): Promise<DocumentItem> {
+  return apiRequest<DocumentItem>(`${DOCUMENTS}${encodeURIComponent(id)}`, {}, auth);
+}
+
 export function uploadDocument({ name, areaId, categoryId, file }: DocumentUpload): Promise<DocumentItem> {
   const body = new FormData();
   body.append("name", name);
