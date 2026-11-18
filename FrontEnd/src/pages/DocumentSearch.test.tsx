@@ -74,4 +74,18 @@ describe("DocumentSearch", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Serviço de busca indisponível.");
     expect(screen.queryByRole("list", { name: "Trechos encontrados" })).not.toBeInTheDocument();
   });
+
+  it("limpa os trechos quando o filtro de área muda e mantém a pergunta", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DocumentSearch areaId="a1" onRead={vi.fn()} />);
+    await ask(user, "como faço o deploy?");
+    expect(await screen.findByRole("list", { name: "Trechos encontrados" })).toBeInTheDocument();
+
+    rerender(<DocumentSearch areaId="a2" onRead={vi.fn()} />);
+    expect(screen.queryByRole("list", { name: "Trechos encontrados" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Sua pergunta")).toHaveValue("como faço o deploy?");
+
+    await user.click(screen.getByRole("button", { name: "Perguntar" }));
+    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", "a2");
+  });
 });

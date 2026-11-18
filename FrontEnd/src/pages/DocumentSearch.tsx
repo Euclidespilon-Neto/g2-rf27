@@ -21,6 +21,14 @@ export function DocumentSearch({ areaId, onRead }: DocumentSearchProps) {
   const [results, setResults] = useState<DocumentSearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
+  const [searchedArea, setSearchedArea] = useState(areaId);
+
+  // Trocou o filtro de área: os trechos da busca anterior não valem mais.
+  if (searchedArea !== areaId) {
+    setSearchedArea(areaId);
+    setResults(null);
+    setError("");
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
