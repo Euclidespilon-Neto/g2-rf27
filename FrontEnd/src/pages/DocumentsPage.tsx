@@ -92,6 +92,7 @@ export function DocumentsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   const fileInput = useRef<HTMLInputElement>(null);
   const fixInput = useRef<HTMLInputElement>(null);
   const [fixing, setFixing] = useState<DocumentItem | null>(null);
@@ -242,6 +243,7 @@ export function DocumentsPage() {
     try {
       await deleteDocument(item.id);
       setDocuments((current) => current.filter((doc) => doc.id !== item.id));
+      setDeletedIds((current) => new Set(current).add(item.id));
       setNotice({ type: "success", text: `"${item.name}" excluído.` });
     } catch (error) {
       setNotice({ type: "error", text: errorMessage(error, "Não foi possível excluir o documento.") });
@@ -302,7 +304,7 @@ export function DocumentsPage() {
       {!loading && !loadError && (
         <div className="documents-page__layout">
           <DocumentSearch areaId={areaFilter || undefined} categoryId={categoryFilter || undefined}
-            onRead={(result) => void readFromSearch(result)} />
+            hiddenIds={deletedIds} onRead={(result) => void readFromSearch(result)} />
 
             <form className="documents-panel documents-form" onSubmit={submit} aria-label="Enviar documento">
               <h2>Enviar documento</h2>

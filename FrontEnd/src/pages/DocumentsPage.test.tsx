@@ -358,4 +358,24 @@ describe("DocumentsPage", () => {
     await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(within(screen.getByRole("table")).getByRole("row", { name: /Checklist de deploy/ })).toBeInTheDocument();
   });
+
+  it("tira dos trechos da busca o documento excluído na tabela", async () => {
+    vi.mocked(searchDocuments).mockResolvedValue([{
+      document_id: "d2", document_name: "Reembolso", area_name: "Financeiro",
+      content: "Envie a nota fiscal em até 30 dias.", similarity: 0.71,
+    }]);
+    vi.mocked(deleteDocument).mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+
+    const search = await screen.findByRole("region", { name: "Pergunte à documentação" });
+    await user.type(within(search).getByLabelText("Sua pergunta"), "prazo do reembolso");
+    await user.click(within(search).getByRole("button", { name: "Perguntar" }));
+    expect(await within(search).findByRole("button", { name: "Abrir Reembolso" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Excluir Reembolso" }));
+    expect(await within(search).findByText(/Nenhum trecho encontrado/)).toBeInTheDocument();
+    expect(within(search).queryByRole("button", { name: "Abrir Reembolso" })).not.toBeInTheDocument();
+  });
 });

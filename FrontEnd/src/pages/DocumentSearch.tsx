@@ -7,6 +7,8 @@ interface DocumentSearchProps {
   /** Filtros escolhidos na tela; vazios buscam em tudo o que a pessoa vê. */
   areaId?: string;
   categoryId?: string;
+  /** Documentos excluídos nesta tela, que saem dos trechos já mostrados. */
+  hiddenIds?: ReadonlySet<string>;
   onRead: (result: DocumentSearchResult) => void;
 }
 
@@ -17,7 +19,7 @@ function similarityText(value: number) {
 }
 
 /** Pergunta em linguagem natural e mostra os trechos mais parecidos dos documentos publicados. */
-export function DocumentSearch({ areaId, categoryId, onRead }: DocumentSearchProps) {
+export function DocumentSearch({ areaId, categoryId, hiddenIds, onRead }: DocumentSearchProps) {
   const [question, setQuestion] = useState("");
   const [results, setResults] = useState<DocumentSearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -59,6 +61,8 @@ export function DocumentSearch({ areaId, categoryId, onRead }: DocumentSearchPro
     }
   }
 
+  const shown = results?.filter((result) => !hiddenIds?.has(result.document_id)) ?? null;
+
   function clear() {
     latestSearch.current += 1;
     setSearching(false);
@@ -90,11 +94,11 @@ export function DocumentSearch({ areaId, categoryId, onRead }: DocumentSearchPro
 
       {error && <p className="documents-page__notice documents-page__notice--error" role="alert">{error}</p>}
 
-      {results && (results.length === 0 ? (
+      {shown && (shown.length === 0 ? (
         <p className="documents-page__empty" role="status">Nenhum trecho encontrado. Tente com outras palavras.</p>
       ) : (
         <ol className="document-search__results" aria-label="Trechos encontrados">
-          {results.map((result, index) => (
+          {shown.map((result, index) => (
             <li key={`${result.document_id}-${index}`}>
               <div className="document-search__meta">
                 <strong>{result.document_name}</strong>
