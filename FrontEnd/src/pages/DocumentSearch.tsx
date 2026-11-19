@@ -4,8 +4,9 @@ import { searchDocuments, type DocumentSearchResult } from "../api/documents";
 import "./DocumentSearch.css";
 
 interface DocumentSearchProps {
-  /** Filtro de área escolhido na tela; vazio busca em todas as que a pessoa vê. */
+  /** Filtros escolhidos na tela; vazios buscam em tudo o que a pessoa vê. */
   areaId?: string;
+  categoryId?: string;
   onRead: (result: DocumentSearchResult) => void;
 }
 
@@ -16,27 +17,28 @@ function similarityText(value: number) {
 }
 
 /** Pergunta em linguagem natural e mostra os trechos mais parecidos dos documentos publicados. */
-export function DocumentSearch({ areaId, onRead }: DocumentSearchProps) {
+export function DocumentSearch({ areaId, categoryId, onRead }: DocumentSearchProps) {
   const [question, setQuestion] = useState("");
   const [results, setResults] = useState<DocumentSearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
-  const [searchedArea, setSearchedArea] = useState(areaId);
+  const filters = `${areaId ?? ""}|${categoryId ?? ""}`;
+  const [searchedFilters, setSearchedFilters] = useState(filters);
   // Número da busca que ainda vale; respostas de buscas anteriores são ignoradas.
   const latestSearch = useRef(0);
 
-  // Trocou o filtro de área: os trechos da busca anterior não valem mais.
-  if (searchedArea !== areaId) {
-    setSearchedArea(areaId);
+  // Trocou a área ou a categoria: os trechos da busca anterior não valem mais.
+  if (searchedFilters !== filters) {
+    setSearchedFilters(filters);
     setResults(null);
     setError("");
     setSearching(false);
   }
 
   useEffect(() => {
-    // Uma busca que ainda estava carregando era da área anterior.
+    // Uma busca que ainda estava carregando era dos filtros anteriores.
     latestSearch.current += 1;
-  }, [areaId]);
+  }, [filters]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -46,7 +48,7 @@ export function DocumentSearch({ areaId, onRead }: DocumentSearchProps) {
     setSearching(true);
     setError("");
     try {
-      const found = await searchDocuments(text, areaId);
+      const found = await searchDocuments(text, { areaId, categoryId });
       if (search === latestSearch.current) setResults(found);
     } catch (err) {
       if (search !== latestSearch.current) return;

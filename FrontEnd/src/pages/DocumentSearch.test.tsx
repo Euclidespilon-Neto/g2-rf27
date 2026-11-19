@@ -33,7 +33,7 @@ describe("DocumentSearch", () => {
     const { onRead, user } = setup("a1");
     await ask(user, "como faço o deploy?");
 
-    expect(searchDocuments).toHaveBeenCalledWith("como faço o deploy?", "a1");
+    expect(searchDocuments).toHaveBeenCalledWith("como faço o deploy?", { areaId: "a1", categoryId: undefined });
     const list = await screen.findByRole("list", { name: "Trechos encontrados" });
     const item = within(list).getByRole("listitem");
     expect(item).toHaveTextContent("Checklist de deploy");
@@ -86,7 +86,7 @@ describe("DocumentSearch", () => {
     expect(screen.getByLabelText("Sua pergunta")).toHaveValue("como faço o deploy?");
 
     await user.click(screen.getByRole("button", { name: "Perguntar" }));
-    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", "a2");
+    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", { areaId: "a2", categoryId: undefined });
   });
 
   it("ignora a resposta de uma busca que começou antes da troca de área", async () => {
@@ -103,7 +103,19 @@ describe("DocumentSearch", () => {
     expect(screen.queryByRole("list", { name: "Trechos encontrados" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Perguntar" }));
-    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", "a2");
+    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", { areaId: "a2", categoryId: undefined });
     expect(await screen.findByRole("list", { name: "Trechos encontrados" })).toBeInTheDocument();
+  });
+
+  it("limpa os trechos e busca na categoria nova quando o filtro de categoria muda", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DocumentSearch onRead={vi.fn()} />);
+    await ask(user, "como faço o deploy?");
+    expect(await screen.findByRole("list", { name: "Trechos encontrados" })).toBeInTheDocument();
+
+    rerender(<DocumentSearch categoryId="c1" onRead={vi.fn()} />);
+    expect(screen.queryByRole("list", { name: "Trechos encontrados" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Perguntar" }));
+    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", { areaId: undefined, categoryId: "c1" });
   });
 });

@@ -53,6 +53,7 @@ class DocumentSearchRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=4000)
     limit: int = Field(default=5, ge=1, le=10)
     area_id: Optional[str] = None
+    category_id: Optional[str] = None
 
 
 class DocumentSearchResult(BaseModel):

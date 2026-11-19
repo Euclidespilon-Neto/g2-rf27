@@ -235,6 +235,7 @@ def search_documents(
     limit: int,
     embedder: LocalEmbedder,
     area_id: str | None = None,
+    category_id: str | None = None,
 ) -> list[DocumentSearchResult]:
     distance = DocumentChunk.embedding.cosine_distance(embedder.embed_query(question))
     query = db.query(DocumentChunk, Document, distance.label("distance")).join(
@@ -245,6 +246,8 @@ def search_documents(
         query = query.filter(Document.area_id.in_(allowed))
     if area_id:
         query = query.filter(Document.area_id == area_id)
+    if category_id:
+        query = query.filter(Document.category_id == category_id)
     return [
         DocumentSearchResult(
             document_id=document.id,

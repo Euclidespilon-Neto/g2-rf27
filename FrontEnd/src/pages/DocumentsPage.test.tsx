@@ -327,7 +327,7 @@ describe("DocumentsPage", () => {
     const search = screen.getByRole("region", { name: "Pergunte à documentação" });
     await user.type(within(search).getByLabelText("Sua pergunta"), "prazo do reembolso");
     await user.click(within(search).getByRole("button", { name: "Perguntar" }));
-    expect(searchDocuments).toHaveBeenCalledWith("prazo do reembolso", "f1");
+    expect(searchDocuments).toHaveBeenCalledWith("prazo do reembolso", { areaId: "f1", categoryId: undefined });
 
     await user.click(await within(search).findByRole("button", { name: "Abrir Reembolso" }));
     expect(await screen.findByText("Texto completo do reembolso.")).toBeInTheDocument();

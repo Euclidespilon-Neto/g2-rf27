@@ -126,9 +126,16 @@ export interface DocumentSearchResult {
   similarity: number;
 }
 
+export interface DocumentSearchFilters {
+  areaId?: string;
+  categoryId?: string;
+}
+
 /** Busca por significado nos documentos publicados que a pessoa pode ver. */
-export async function searchDocuments(question: string, areaId?: string): Promise<DocumentSearchResult[]> {
-  const body = JSON.stringify({ question, area_id: areaId || null });
+export async function searchDocuments(
+  question: string, { areaId, categoryId }: DocumentSearchFilters = {},
+): Promise<DocumentSearchResult[]> {
+  const body = JSON.stringify({ question, area_id: areaId || null, category_id: categoryId || null });
   const response = await apiRequest<{ results: DocumentSearchResult[] }>(
     `${DOCUMENTS}search`, { method: "POST", body }, auth,
   );

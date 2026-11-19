@@ -18,14 +18,14 @@ describe("searchDocuments", () => {
     await expect(searchDocuments("como faço o deploy?")).resolves.toEqual([result]);
     expect(apiRequest).toHaveBeenCalledWith(
       "/documents/search",
-      { method: "POST", body: JSON.stringify({ question: "como faço o deploy?", area_id: null }) },
+      { method: "POST", body: JSON.stringify({ question: "como faço o deploy?", area_id: null, category_id: null }) },
       { authenticated: true },
     );
   });
 
-  it("filtra pela área quando informada", async () => {
-    await searchDocuments("férias", "a1");
+  it("filtra pela área e pela categoria quando informadas", async () => {
+    await searchDocuments("férias", { areaId: "a1", categoryId: "c1" });
     const [, init] = vi.mocked(apiRequest).mock.calls[0];
-    expect(JSON.parse(String(init?.body))).toEqual({ question: "férias", area_id: "a1" });
+    expect(JSON.parse(String(init?.body))).toEqual({ question: "férias", area_id: "a1", category_id: "c1" });
   });
 });

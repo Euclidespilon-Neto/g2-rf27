@@ -301,7 +301,8 @@ export function DocumentsPage() {
 
       {!loading && !loadError && (
         <div className="documents-page__layout">
-          <DocumentSearch areaId={areaFilter || undefined} onRead={(result) => void readFromSearch(result)} />
+          <DocumentSearch areaId={areaFilter || undefined} categoryId={categoryFilter || undefined}
+            onRead={(result) => void readFromSearch(result)} />
 
             <form className="documents-panel documents-form" onSubmit={submit} aria-label="Enviar documento">
               <h2>Enviar documento</h2>

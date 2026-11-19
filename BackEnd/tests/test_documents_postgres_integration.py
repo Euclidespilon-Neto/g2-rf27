@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.main  # noqa: F401  registra todos os modelos no Base
 from app.modules.areas.models import Area
-from app.modules.documents.models import Document
+from app.modules.documents.models import Document, DocumentCategory
 from app.modules.documents.service import create_document, search_documents
 from app.modules.people.models import Employee
 from app.shared.db import Base
@@ -45,7 +45,8 @@ class TestDocumentsPostgresIntegration(unittest.TestCase):
 
         self.people = Area(name=f"Pessoas {self.suffix}")
         self.finance = Area(name=f"Financeiro {self.suffix}")
-        self.db.add_all([self.people, self.finance])
+        self.policy = DocumentCategory(name=f"Políticas {self.suffix}")
+        self.db.add_all([self.people, self.finance, self.policy])
         self.db.commit()
         # O admin também é colaborador: o envio do documento fica no histórico com ele.
         self.admin, self.employee = (
@@ -58,15 +59,17 @@ class TestDocumentsPostgresIntegration(unittest.TestCase):
         self.db.commit()
         self.as_admin = {"user_id": self.admin.id, "role": "admin"}
 
-        for name, area, content in (
-            ("Férias", self.people, "Férias podem ser divididas em três períodos."),
-            ("Reembolso", self.finance, "Notas de reembolso vão para o financeiro."),
-            ("Férias em revisão", self.people, "Rascunho sobre férias coletivas."),
+        for name, area, category, content in (
+            ("Férias", self.people, self.policy, "Férias podem ser divididas em três períodos."),
+            ("Reembolso", self.finance, None, "Notas de reembolso vão para o financeiro."),
+            ("Férias em revisão", self.people, None, "Rascunho sobre férias coletivas."),
+            ("Escala de férias", self.people, None, "Escala de férias da equipe de atendimento."),
         ):
             create_document(
                 self.db, name=name, area_id=area.id, file_name=f"{name}.txt",
                 content_type="text/plain", content=content.encode(),
                 embedder=AxisEmbedder(), user=self.as_admin,
+                category_id=category.id if category else None,
             )
         draft = self.db.query(Document).filter(Document.name == "Férias em revisão",
                                                Document.area_id == self.people.id).one()
@@ -83,14 +86,17 @@ class TestDocumentsPostgresIntegration(unittest.TestCase):
         self.db.commit()
         for area in (self.people, self.finance):
             self.db.delete(area)
+        self.db.delete(self.policy)
         self.db.commit()
         self.db.close()
         self.engine.dispose()
 
-    def names(self, user, area_id=None):
+    def names(self, user, area_id=None, category_id=None):
         """Nomes encontrados nas áreas deste teste (o banco pode ter outros documentos)."""
         ours = {self.people.name, self.finance.name}
-        results = search_documents(self.db, user, "Como tirar férias?", 10, AxisEmbedder(), area_id)
+        results = search_documents(
+            self.db, user, "Como tirar férias?", 10, AxisEmbedder(), area_id, category_id
+        )
         return [result.document_name for result in results if result.area_name in ours]
 
     def test_search_ranks_by_similarity_and_filters_by_area(self):
@@ -100,12 +106,16 @@ class TestDocumentsPostgresIntegration(unittest.TestCase):
 
         self.assertEqual(self.names(self.as_admin, self.finance.id), ["Reembolso"])
 
+    def test_search_filters_by_category(self):
+        self.assertEqual(self.names(self.as_admin, category_id=self.policy.id), ["Férias"])
+        self.assertIn("Escala de férias", self.names(self.as_admin))
+
     def test_search_only_returns_published_documents(self):
         self.assertNotIn("Férias em revisão", self.names(self.as_admin))
 
     def test_employee_without_view_permission_only_sees_own_area(self):
         user = {"user_id": self.employee.id, "role": "employee"}
-        self.assertEqual(self.names(user), ["Férias"])
+        self.assertEqual(sorted(self.names(user)), ["Escala de férias", "Férias"])
         self.assertEqual(self.names(user, self.finance.id), [])
 
 
