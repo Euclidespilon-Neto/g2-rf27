@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
@@ -87,5 +87,23 @@ describe("DocumentSearch", () => {
 
     await user.click(screen.getByRole("button", { name: "Perguntar" }));
     expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", "a2");
+  });
+
+  it("ignora a resposta de uma busca que começou antes da troca de área", async () => {
+    let answerOldArea: (results: DocumentSearchResult[]) => void = () => {};
+    vi.mocked(searchDocuments).mockReturnValueOnce(new Promise((resolve) => { answerOldArea = resolve; }));
+    const user = userEvent.setup();
+    const { rerender } = render(<DocumentSearch areaId="a1" onRead={vi.fn()} />);
+    await ask(user, "como faço o deploy?");
+    expect(screen.getByRole("button", { name: "Buscando..." })).toBeDisabled();
+
+    rerender(<DocumentSearch areaId="a2" onRead={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Perguntar" })).toBeEnabled();
+    await act(async () => answerOldArea([deploy]));
+    expect(screen.queryByRole("list", { name: "Trechos encontrados" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Perguntar" }));
+    expect(searchDocuments).toHaveBeenLastCalledWith("como faço o deploy?", "a2");
+    expect(await screen.findByRole("list", { name: "Trechos encontrados" })).toBeInTheDocument();
   });
 });

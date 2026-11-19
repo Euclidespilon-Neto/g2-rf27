@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
 import { searchDocuments, type DocumentSearchResult } from "../api/documents";
 import "./DocumentSearch.css";
@@ -22,31 +22,44 @@ export function DocumentSearch({ areaId, onRead }: DocumentSearchProps) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [searchedArea, setSearchedArea] = useState(areaId);
+  // Número da busca que ainda vale; respostas de buscas anteriores são ignoradas.
+  const latestSearch = useRef(0);
 
   // Trocou o filtro de área: os trechos da busca anterior não valem mais.
   if (searchedArea !== areaId) {
     setSearchedArea(areaId);
     setResults(null);
     setError("");
+    setSearching(false);
   }
+
+  useEffect(() => {
+    // Uma busca que ainda estava carregando era da área anterior.
+    latestSearch.current += 1;
+  }, [areaId]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const text = question.trim();
     if (text.length < MIN_QUESTION) return;
+    const search = ++latestSearch.current;
     setSearching(true);
     setError("");
     try {
-      setResults(await searchDocuments(text, areaId));
+      const found = await searchDocuments(text, areaId);
+      if (search === latestSearch.current) setResults(found);
     } catch (err) {
+      if (search !== latestSearch.current) return;
       setResults(null);
       setError(err instanceof ApiError ? err.message : "Não foi possível buscar na documentação.");
     } finally {
-      setSearching(false);
+      if (search === latestSearch.current) setSearching(false);
     }
   }
 
   function clear() {
+    latestSearch.current += 1;
+    setSearching(false);
     setQuestion("");
     setResults(null);
     setError("");
