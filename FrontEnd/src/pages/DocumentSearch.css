@@ -1,0 +1,17 @@
+.document-search__hint { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+
+.document-search__form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.document-search__form label { flex: 1 1 260px; min-width: 0; }
+.document-search__form button { padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.document-search__form button:disabled { cursor: not-allowed; opacity: .55; }
+.document-search__form .document-search__clear { border: 1px solid var(--color-border); color: var(--color-text); background: transparent; }
+
+.document-search__results { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.document-search__results li { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 10px; }
+.document-search__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+/* Nome sem espaços (ex.: arquivo) quebra em vez de esticar a página no celular. */
+.document-search__meta strong { min-width: 0; overflow-wrap: anywhere; }
+.document-search__meta small { color: var(--color-text-secondary); }
+/* Trechos longos ficam em 4 linhas; o documento inteiro abre no leitor. */
+.document-search__results p { display: -webkit-box; margin: 0; overflow: hidden; color: var(--color-text); overflow-wrap: anywhere; white-space: pre-line; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; }
+.document-search__results button { justify-self: start; padding: 8px 14px; border: 1px solid var(--color-primary); border-radius: 8px; color: var(--color-primary); background: transparent; font: inherit; font-weight: 700; cursor: pointer; }

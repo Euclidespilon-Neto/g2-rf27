@@ -46,7 +46,9 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
   alerta de incongruência para Estrela com menos de 6 meses de casa.
 - **Documentação por área:** cada colaborador envia DOCX, TXT ou MD da própria
   área, com embeddings locais e busca semântica no pgvector. O documento só é
-  publicado depois da aprovação do gestor e do gerente.
+  publicado depois da aprovação do gestor e do gerente. Na caixa **Pergunte à
+  documentação**, a pessoa escreve a dúvida e recebe os trechos mais parecidos,
+  sem a pergunta sair do servidor.
 - **Notificações:** avaliações pendentes, metas para aceitar, progressos e
   documentos para aprovar, prazos e alertas do 9-Box.
 

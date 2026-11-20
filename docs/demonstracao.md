@@ -84,10 +84,15 @@ docker compose exec backend python -m app.scripts.seed --reset --password '<senh
 1. Como Pedro, abrir **Documentação**. A área vem travada em Tecnologia. O
    "Checklist de deploy" está aguardando a Juliana.
 2. Clicar em **Ler** num documento publicado: ele abre na tela, sem baixar.
-3. Como Juliana, marcar **Aguardando minha aprovação** e aprovar o checklist,
+3. Em **Pergunte à documentação**, escrever "como faço o deploy?". Aparecem os
+   trechos mais parecidos, só da Tecnologia, com a semelhança de cada um.
+   **Ler documento** abre o documento do trecho. O "Checklist de deploy" ainda
+   não aparece, porque só entra na busca depois de publicado.
+4. Como Juliana, marcar **Aguardando minha aprovação** e aprovar o checklist,
    que segue para o Marcos.
-4. Como Marcos, aprovar o checklist e mostrar o histórico com os três passos.
-5. Como Pedro, abrir **Rotinas** e comparar com as da Helena.
+5. Como Marcos, aprovar o checklist e mostrar o histórico com os três passos.
+   Fazendo a mesma pergunta de novo, o checklist passa a aparecer.
+6. Como Pedro, abrir **Rotinas** e comparar com as da Helena.
 
 ## 8. Celular
 
@@ -100,6 +105,7 @@ Abrir qualquer tela com a largura de um celular (ferramentas do navegador,
   situação e permissões. A pasta `arquivos/` é versionada no git e não recebe
   uploads.
 - **A IA manda dados para fora?** Não. Os embeddings são gerados localmente
-  (fastembed) e ficam no pgvector.
+  (fastembed) e ficam no pgvector. A pergunta feita em "Pergunte à
+  documentação" também não sai do servidor.
 - **Como as permissões são garantidas?** Na API, com `403`. Esconder um botão
   na tela é só conforto. Os testes do back cobrem os dois lados.

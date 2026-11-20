@@ -3,6 +3,16 @@
 As sprints são semanais, de 03/08 a 13/11/2026. Cada item aponta para o PR ou a
 história no GitHub.
 
+## Ajustes depois da versão 1.0 (16–19/11)
+
+- **Presença por permissão:** lançar, corrigir e excluir ocorrências depende só
+  das permissões do grupo, e a tela avisa quando o resumo do mês está vazio ou
+  não carrega (#337).
+- **Pergunte à documentação:** a tela de Documentação ganhou a caixa de busca
+  por significado. A pessoa escreve a dúvida, vê os trechos mais parecidos dos
+  documentos publicados que pode ver e abre o documento pelo trecho. A busca
+  segue os filtros de área e de categoria da tela (#339).
+
 ## Sprint 15 (09–13/11) — release final, versão 1.0
 
 Entregue na versão 1.0:

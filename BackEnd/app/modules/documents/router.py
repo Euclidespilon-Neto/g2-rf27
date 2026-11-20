@@ -112,7 +112,8 @@ def search_documents(
 ):
     return DocumentSearchResponse(
         results=service.search_documents(
-            db, current_user, payload.question, payload.limit, embedder, payload.area_id
+            db, current_user, payload.question, payload.limit, embedder,
+            payload.area_id, payload.category_id,
         )
     )
 

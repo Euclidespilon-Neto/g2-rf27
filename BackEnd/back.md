@@ -314,9 +314,9 @@ A documentação fica em `/api/v1/documents/`:
   documento e `GET /{id}/file` baixa o arquivo. `DELETE /{id}` apaga os trechos
   junto: o autor exclui o próprio antes de publicar, e `documents.delete` exclui
   qualquer um.
-- `POST /search` recebe `question`, `limit` e `area_id` opcional e devolve os
-  trechos mais parecidos pela distância de cosseno no pgvector. Só entram
-  documentos publicados.
+- `POST /search` recebe `question`, `limit` e, opcionais, `area_id` e
+  `category_id`, e devolve os trechos mais parecidos pela distância de cosseno
+  no pgvector. Só entram documentos publicados das áreas que a pessoa vê.
 - Quem tem `documents.view` vê os publicados de todas as áreas. Os demais veem
   os publicados da própria área. Todos veem os próprios, em qualquer situação.
 

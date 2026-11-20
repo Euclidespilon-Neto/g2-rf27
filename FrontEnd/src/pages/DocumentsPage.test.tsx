@@ -9,11 +9,13 @@ import {
   approveDocument,
   deleteDocument,
   downloadDocument,
+  getDocument,
   listAwaitingMyReview,
   listDocuments,
   readDocument,
   rejectDocument,
   replaceDocumentFile,
+  searchDocuments,
   uploadDocument,
   type DocumentItem,
 } from "../api/documents";
@@ -29,11 +31,13 @@ vi.mock("../api/documents", async (importOriginal) => ({
   approveDocument: vi.fn(),
   deleteDocument: vi.fn(),
   downloadDocument: vi.fn(),
+  getDocument: vi.fn(),
   listAwaitingMyReview: vi.fn(),
   listDocuments: vi.fn(),
   readDocument: vi.fn(),
   rejectDocument: vi.fn(),
   replaceDocumentFile: vi.fn(),
+  searchDocuments: vi.fn(),
   uploadDocument: vi.fn(),
 }));
 
@@ -306,5 +310,72 @@ describe("DocumentsPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("pergunta à documentação na área filtrada e lê o documento do trecho", async () => {
+    vi.mocked(searchDocuments).mockResolvedValue([{
+      document_id: "d2", document_name: "Reembolso", area_name: "Financeiro",
+      content: "Envie a nota fiscal em até 30 dias.", similarity: 0.71,
+    }]);
+    vi.mocked(readDocument).mockResolvedValue({
+      id: "d2", name: "Reembolso", file_name: "reembolso.txt", format: "text", content: "Texto completo do reembolso.",
+    });
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+
+    await user.selectOptions(await screen.findByLabelText("Filtrar por área"), "f1");
+    const search = screen.getByRole("region", { name: "Pergunte à documentação" });
+    await user.type(within(search).getByLabelText("Sua pergunta"), "prazo do reembolso");
+    await user.click(within(search).getByRole("button", { name: "Perguntar" }));
+    expect(searchDocuments).toHaveBeenCalledWith("prazo do reembolso", { areaId: "f1", categoryId: undefined });
+
+    await user.click(await within(search).findByRole("button", { name: "Abrir Reembolso" }));
+    expect(await screen.findByText("Texto completo do reembolso.")).toBeInTheDocument();
+    expect(readDocument).toHaveBeenCalledWith("d2");
+  });
+
+  it("abre pelo ID o documento publicado depois que a tela foi aberta", async () => {
+    const novo: DocumentItem = { ...manual, id: "d9", name: "Checklist de deploy", file_name: "deploy.md" };
+    vi.mocked(searchDocuments).mockResolvedValue([{
+      document_id: "d9", document_name: "Checklist de deploy", area_name: "Pessoas e Cultura",
+      content: "Rode os testes antes do deploy.", similarity: 0.56,
+    }]);
+    vi.mocked(getDocument).mockResolvedValue(novo);
+    vi.mocked(readDocument).mockResolvedValue({
+      id: "d9", name: "Checklist de deploy", file_name: "deploy.md", format: "markdown", content: "Passo a passo do deploy.",
+    });
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+
+    const search = await screen.findByRole("region", { name: "Pergunte à documentação" });
+    await user.type(within(search).getByLabelText("Sua pergunta"), "como faço o deploy?");
+    await user.click(within(search).getByRole("button", { name: "Perguntar" }));
+    await user.click(await within(search).findByRole("button", { name: "Abrir Checklist de deploy" }));
+
+    expect(getDocument).toHaveBeenCalledWith("d9");
+    expect(await screen.findByText("Passo a passo do deploy.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(within(screen.getByRole("table")).getByRole("row", { name: /Checklist de deploy/ })).toBeInTheDocument();
+  });
+
+  it("tira dos trechos da busca o documento excluído na tabela", async () => {
+    vi.mocked(searchDocuments).mockResolvedValue([{
+      document_id: "d2", document_name: "Reembolso", area_name: "Financeiro",
+      content: "Envie a nota fiscal em até 30 dias.", similarity: 0.71,
+    }]);
+    vi.mocked(deleteDocument).mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+
+    const search = await screen.findByRole("region", { name: "Pergunte à documentação" });
+    await user.type(within(search).getByLabelText("Sua pergunta"), "prazo do reembolso");
+    await user.click(within(search).getByRole("button", { name: "Perguntar" }));
+    expect(await within(search).findByRole("button", { name: "Abrir Reembolso" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Excluir Reembolso" }));
+    expect(await within(search).findByText(/Nenhum trecho encontrado/)).toBeInTheDocument();
+    expect(within(search).queryByRole("button", { name: "Abrir Reembolso" })).not.toBeInTheDocument();
   });
 });

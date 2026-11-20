@@ -10,17 +10,20 @@ import {
   approveDocument,
   deleteDocument,
   downloadDocument,
+  getDocument,
   listAwaitingMyReview,
   listDocuments,
   rejectDocument,
   replaceDocumentFile,
   uploadDocument,
   type DocumentItem,
+  type DocumentSearchResult,
 } from "../api/documents";
 import { getMyPermissions } from "../api/permissions";
 import { DocumentCategoryManager } from "./DocumentCategoryManager";
 import { DocumentHistory } from "./DocumentHistory";
 import { DocumentReader } from "./DocumentReader";
+import { DocumentSearch } from "./DocumentSearch";
 import "./DocumentsPage.css";
 
 type Notice = { type: "success" | "error"; text: string } | null;
@@ -89,6 +92,7 @@ export function DocumentsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   const fileInput = useRef<HTMLInputElement>(null);
   const fixInput = useRef<HTMLInputElement>(null);
   const [fixing, setFixing] = useState<DocumentItem | null>(null);
@@ -239,11 +243,28 @@ export function DocumentsPage() {
     try {
       await deleteDocument(item.id);
       setDocuments((current) => current.filter((doc) => doc.id !== item.id));
+      setDeletedIds((current) => new Set(current).add(item.id));
       setNotice({ type: "success", text: `"${item.name}" excluído.` });
     } catch (error) {
       setNotice({ type: "error", text: errorMessage(error, "Não foi possível excluir o documento.") });
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function readFromSearch(result: DocumentSearchResult) {
+    const listed = documents.find((doc) => doc.id === result.document_id);
+    if (listed) {
+      setReading(listed);
+      return;
+    }
+    // Publicado depois que a tela abriu: busca pelo ID e já põe na lista.
+    try {
+      const item = await getDocument(result.document_id);
+      setDocuments((current) => (current.some((doc) => doc.id === item.id) ? current : [item, ...current]));
+      setReading(item);
+    } catch (error) {
+      setNotice({ type: "error", text: errorMessage(error, `Não foi possível abrir "${result.document_name}".`) });
     }
   }
 
@@ -282,6 +303,9 @@ export function DocumentsPage() {
 
       {!loading && !loadError && (
         <div className="documents-page__layout">
+          <DocumentSearch areaId={areaFilter || undefined} categoryId={categoryFilter || undefined}
+            hiddenIds={deletedIds} onRead={(result) => void readFromSearch(result)} />
+
             <form className="documents-panel documents-form" onSubmit={submit} aria-label="Enviar documento">
               <h2>Enviar documento</h2>
               {choosesArea && areas.length === 0 ? (

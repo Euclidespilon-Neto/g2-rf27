@@ -56,6 +56,11 @@ export function listDocuments(areaId?: string): Promise<DocumentItem[]> {
   return apiRequest<DocumentItem[]>(`${DOCUMENTS}${query}`, {}, auth);
 }
 
+/** Um documento que a pessoa pode ver, mesmo que não esteja na lista carregada. */
+export function getDocument(id: string): Promise<DocumentItem> {
+  return apiRequest<DocumentItem>(`${DOCUMENTS}${encodeURIComponent(id)}`, {}, auth);
+}
+
 export function uploadDocument({ name, areaId, categoryId, file }: DocumentUpload): Promise<DocumentItem> {
   const body = new FormData();
   body.append("name", name);
@@ -109,4 +114,30 @@ export interface DocumentText {
 /** Conteúdo do arquivo para ler na tela, sem baixar. */
 export function readDocument(id: string): Promise<DocumentText> {
   return apiRequest<DocumentText>(`${DOCUMENTS}${id}/text`, {}, auth);
+}
+
+export interface DocumentSearchResult {
+  document_id: string;
+  document_name: string;
+  area_name: string;
+  /** Trecho do documento mais parecido com a pergunta. */
+  content: string;
+  /** De 0 a 1; quanto maior, mais parecido. */
+  similarity: number;
+}
+
+export interface DocumentSearchFilters {
+  areaId?: string;
+  categoryId?: string;
+}
+
+/** Busca por significado nos documentos publicados que a pessoa pode ver. */
+export async function searchDocuments(
+  question: string, { areaId, categoryId }: DocumentSearchFilters = {},
+): Promise<DocumentSearchResult[]> {
+  const body = JSON.stringify({ question, area_id: areaId || null, category_id: categoryId || null });
+  const response = await apiRequest<{ results: DocumentSearchResult[] }>(
+    `${DOCUMENTS}search`, { method: "POST", body }, auth,
+  );
+  return response.results;
 }
