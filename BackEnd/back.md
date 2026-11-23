@@ -365,9 +365,14 @@ Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`)
   e-mail, cargo, área e supervisor, sem CPF nem outros dados pessoais. Todos os
   logados podem consultar. A árvore sai do `manager_id`: quem não tem
   supervisor ativo fica na raiz.
+- `GET /api/v1/people/org-chart?as_of=AAAA-MM-DD` mostra a situação na data
+  escolhida, incluindo quem estava ativo. O histórico começa no primeiro
+  snapshot da implantação; datas anteriores retornam `422`.
 - `PATCH /api/v1/people/{employee_id}/organization` altera `area_id` e
   `manager_id` (só os campos enviados) e exige `employees.update`. Enviar `null`
   tira a área ou o supervisor.
+- Mudanças de área, supervisor e ativação/desativação salvam snapshots para
+  permitir a consulta histórica.
 - O supervisor precisa existir e estar ativo, não pode ser a própria pessoa e
   não pode estar abaixo dela na árvore, para não formar ciclo. Nesses casos a
   API retorna `422`.

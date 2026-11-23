@@ -55,8 +55,9 @@ export interface OrganizationChanges {
   manager_id?: string | null;
 }
 
-export function getOrgChart(): Promise<OrgNode[]> {
-  return apiRequest<OrgNode[]>("/people/org-chart", {}, { authenticated: true });
+export function getOrgChart(asOf?: string): Promise<OrgNode[]> {
+  const query = asOf ? `?as_of=${encodeURIComponent(asOf)}` : "";
+  return apiRequest<OrgNode[]>(`/people/org-chart${query}`, {}, { authenticated: true });
 }
 
 export function updateOrganization(id: string, changes: OrganizationChanges): Promise<OrgNode> {

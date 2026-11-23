@@ -1,7 +1,10 @@
+from datetime import date, datetime, time, timedelta
+
 from assessment_support import AssessmentApiTestCase
 
 from app.modules.areas.models import Area
-from app.modules.people.models import Employee
+from app.modules.people.models import Employee, EmployeeOrganizationHistory
+from app.modules.people.organization import initialize_history
 
 PEOPLE = "/api/v1/people"
 
@@ -16,6 +19,7 @@ class TestOrgChart(AssessmentApiTestCase):
                 employee.cpf = f"{index:011d}"
             db.get(Employee, "saiu").is_active = False
             db.commit()
+            initialize_history(db)
 
     def organize(self, employee_id, **changes):
         return self.client.patch(f"{PEOPLE}/{employee_id}/organization", json=changes)
@@ -79,3 +83,27 @@ class TestOrgChart(AssessmentApiTestCase):
         self.assertEqual(response.json()["manager_id"], "gestora")
         payload.update(email="x@cultureos.com", cpf="98765432101", manager_id="saiu")
         self.assertEqual(self.client.post(f"{PEOPLE}/", json=payload).status_code, 422)
+
+    def test_historical_chart_restores_area_manager_and_active_status(self):
+        baseline = date.today() - timedelta(days=2)
+        with self.session_factory() as db:
+            for snapshot in db.query(EmployeeOrganizationHistory).all():
+                snapshot.effective_at = datetime.combine(baseline, time.min)
+            db.commit()
+
+        self.organize("dev", manager_id="gestora", area_id="tec")
+        self.assertEqual(self.client.post(f"{PEOPLE}/saiu/activate").status_code, 200)
+        historical = self.client.get(f"{PEOPLE}/org-chart", params={"as_of": baseline})
+        self.assertEqual(historical.status_code, 200, historical.text)
+        current = self.chart()
+        old = {person["id"]: person for person in historical.json()}
+
+        self.assertIsNone(old["dev"]["manager_id"])
+        self.assertIsNone(old["dev"]["area_id"])
+        self.assertNotIn("saiu", old)
+        self.assertEqual(current["dev"]["manager_id"], "gestora")
+        self.assertIn("saiu", current)
+        before_history = self.client.get(
+            f"{PEOPLE}/org-chart", params={"as_of": baseline - timedelta(days=1)}
+        )
+        self.assertEqual(before_history.status_code, 422)

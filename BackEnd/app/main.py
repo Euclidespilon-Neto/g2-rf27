@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
-from app.shared.db import engine, Base
+from app.shared.db import engine, Base, SessionLocal
 from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 
 
@@ -12,7 +12,8 @@ from app.modules.areas.models import Area
 import app.modules.people.models
 import app.modules.attendance.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
-from app.modules.people.models import Employee
+from app.modules.people.models import Employee, EmployeeOrganizationHistory
+from app.modules.people import organization
 from app.modules.auth.models import PasswordResetRequest
 from app.modules.assessment.assessment_360.models import (
     Assessment360,
@@ -92,6 +93,7 @@ app.include_router(document_categories_router, prefix="/api/v1")
 def initialize_storage():
     Area.__table__.create(bind=engine, checkfirst=True)
     Employee.__table__.create(bind=engine, checkfirst=True)
+    EmployeeOrganizationHistory.__table__.create(bind=engine, checkfirst=True)
 
     with engine.begin() as connection:
         connection.exec_driver_sql(
@@ -164,6 +166,8 @@ def initialize_storage():
     PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
     PasswordResetRequest.__table__.create(bind=engine, checkfirst=True)
+    with SessionLocal() as db:
+        organization.initialize_history(db)
     
 
     

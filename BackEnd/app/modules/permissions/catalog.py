@@ -27,14 +27,10 @@ class PermissionModule:
 MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
+        "export": "Exportar organograma",
         "create": "Cadastrar colaboradores",
         "update": "Alterar dados, área e supervisor de colaboradores",
-<<<<<<< HEAD
         "delete": "Desativar e reativar colaboradores",
-=======
-        "delete": "Excluir colaboradores",
-        "export": "Exportar organograma",
->>>>>>> 26b2011 (FEAT: Relatórios e exportações)
     }),
     PermissionModule("areas", "Áreas da empresa", {
         "create": "Criar áreas",

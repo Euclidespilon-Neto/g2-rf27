@@ -147,17 +147,18 @@ export function OrgChartPage() {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice>(null);
   const [areaFilter, setAreaFilter] = useState("");
+  const [historyDate, setHistoryDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
-    Promise.all([getOrgChart(), listAreas(), getMyPermissions()])
+    Promise.all([getOrgChart(historyDate || undefined), listAreas(), getMyPermissions()])
       .then(([chart, areaList, permissions]) => {
         if (!active) return;
         setPeople(chart);
         setAreas(areaList);
-        setCanEdit(permissions.includes("employees.update"));
+        setCanEdit(!historyDate && permissions.includes("employees.update"));
         setLoadError("");
       })
       .catch((error: unknown) => {
@@ -167,7 +168,7 @@ export function OrgChartPage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, historyDate]);
 
   const tree = useMemo(() => buildTree(people), [people]);
   const colors = useMemo(() => new Map(areas.map((area, index) => [area.id, AREA_COLORS[index % AREA_COLORS.length]])), [areas]);
@@ -221,6 +222,13 @@ export function OrgChartPage() {
       {!loading && !loadError && (
         <>
           <div className="org-toolbar">
+            <label>
+              Ver organograma na data
+              <input type="date" value={historyDate} onChange={(event) => {
+                setLoading(true);
+                setHistoryDate(event.target.value);
+              }} />
+            </label>
             <label>
               Destacar área
               <select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>

@@ -1,8 +1,11 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash
+from app.modules.people import organization
 from app.modules.people.models import Employee
 from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
 from app.modules.people.schemas import (
@@ -39,6 +42,8 @@ async def create_employee(
             detail="Já existe um colaborador cadastrado com este CPF."
         )
 
+    organization.ensure_area_exists(db, payload.area_id)
+    organization.ensure_valid_manager(db, None, payload.manager_id)
     employee = Employee(
         full_name=payload.full_name,
         email=payload.email,
@@ -57,6 +62,8 @@ async def create_employee(
     )
     db.add(employee)
     try:
+        db.flush()
+        organization.record_snapshot(db, employee)
         db.commit()
         db.refresh(employee)
     except IntegrityError as exc:
@@ -88,10 +95,11 @@ async def list_employees(
 # Todos os logados veem o organograma, mas só com nome, cargo e área.
 @router.get("/org-chart", response_model=list[OrgChartNode])
 async def get_org_chart(
+    as_of: date | None = None,
     db: Session = Depends(get_db),
     _user: dict = Depends(get_current_user),
 ):
-    return organization.org_chart(db)
+    return organization.org_chart(db, as_of)
 
 
 @router.patch("/{employee_id}/organization", response_model=OrgChartNode)
@@ -163,7 +171,9 @@ def set_active(db: Session, user: dict, employee_id: str, active: bool) -> Emplo
     employee = get_employee_or_404(db, employee_id)
     if not active and employee_id == user["user_id"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Você não pode desativar a si mesmo.")
-    employee.is_active = active
+    if employee.is_active != active:
+        employee.is_active = active
+        organization.record_snapshot(db, employee)
     db.commit()
     db.refresh(employee)
     return employee
