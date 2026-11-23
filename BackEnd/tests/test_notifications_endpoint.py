@@ -4,7 +4,7 @@ from assessment_support import AssessmentApiTestCase
 
 from app.main import app
 from app.modules.assessment.assessment_360.models import EvaluationSubmission
-from app.modules.goals.models import Goal
+from app.modules.goals.models import Goal, GoalProgressRequest
 from app.shared.dependencies import get_current_user
 
 
@@ -66,3 +66,40 @@ class TestNotificationsEndpoint(AssessmentApiTestCase):
         self.assertEqual(
             self.client.get("/api/v1/notifications/").status_code, 401
         )
+
+    def test_reminds_only_for_own_goals_without_recent_approved_progress(self):
+        now = datetime.utcnow()
+        old = now - timedelta(days=10)
+        recent = now - timedelta(days=2)
+        with self.session_factory() as db:
+            db.add_all([
+                Goal(id="stale", employee_id="peer-1", title="Meta antiga",
+                     target_value=1, accepted_at=old, created_at=old),
+                Goal(id="recent", employee_id="peer-1", title="Meta atualizada",
+                     target_value=1, accepted_at=old, created_at=old),
+                Goal(id="pending", employee_id="peer-1", title="Meta aguardando",
+                     target_value=1, accepted_at=old, created_at=old),
+                Goal(id="other-stale", employee_id="outsider-1", title="Meta alheia antiga",
+                     target_value=1, accepted_at=old, created_at=old),
+            ])
+            db.flush()
+            db.add_all([
+                GoalProgressRequest(
+                    goal_id="recent", requested_by_id="peer-1", previous_value=0,
+                    requested_value=1, status="approved", created_at=recent,
+                    reviewed_at=recent,
+                ),
+                GoalProgressRequest(
+                    goal_id="pending", requested_by_id="peer-1", previous_value=0,
+                    requested_value=1, status="pending", created_at=old,
+                ),
+            ])
+            db.commit()
+
+        self.login("peer-1")
+        ids = {item["id"] for item in self.client.get("/api/v1/notifications/").json()}
+
+        self.assertIn("goal-stale-stale", ids)
+        self.assertNotIn("goal-stale-recent", ids)
+        self.assertNotIn("goal-stale-pending", ids)
+        self.assertNotIn("goal-stale-other-stale", ids)
