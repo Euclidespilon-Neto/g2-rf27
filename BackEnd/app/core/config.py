@@ -8,6 +8,15 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
     INTENT_ROUTER_URL: str = "http://localhost:8100"
     INTENT_ROUTER_TIMEOUT_SECONDS: float = 45
+    FRONTEND_BASE_URL: str = "http://localhost"
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_FROM_EMAIL: str = "no-reply@cultureos.local"
+    SMTP_SECURITY: str = "none"
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TIMEOUT_SECONDS: float = 10
+    PROFILE_PHOTOS_DIR: str = "profile-photos"
     BACKEND_CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

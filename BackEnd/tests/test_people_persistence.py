@@ -2,9 +2,12 @@ import asyncio
 import unittest
 from datetime import datetime
 
+from pydantic import ValidationError
+
 from app.core.security import verify_password
+from app.modules.people.models import Employee
 from app.modules.people.router import create_employee, list_employees
-from app.modules.people.schemas import EmployeeCreate
+from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
 
 
 class FakeQuery:
@@ -67,6 +70,28 @@ class TestPeoplePersistence(unittest.TestCase):
 
         result = asyncio.run(list_employees(db, {"role": "admin"}))
         self.assertEqual(result, db.employees)
+
+    def test_response_serializes_legacy_cpf_while_create_rejects_it(self):
+        legacy = Employee(
+            id="legacy-1",
+            full_name="Usuário Legado",
+            email="legado@example.com",
+            hashed_password="hash",
+            cpf="teste-08df5118ad1940e6b7814e15b88836d3",
+            role="admin",
+            is_active=True,
+            created_at=datetime.utcnow(),
+        )
+        serialized = EmployeeResponse.model_validate(legacy)
+        self.assertEqual(serialized.cpf, legacy.cpf)
+
+        with self.assertRaises(ValidationError):
+            EmployeeCreate(
+                full_name="Novo",
+                email="novo@example.com",
+                cpf="teste-08df5118ad1940e6b7814e15b88836d3",
+                password="senha-segura",
+            )
 
 
 if __name__ == "__main__":

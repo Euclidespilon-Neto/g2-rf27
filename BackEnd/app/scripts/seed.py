@@ -82,6 +82,36 @@ PEOPLE = (
     Person("vinicius.prates", "Vinícius Prates", "Assistente Financeiro", "Financeiro", "roberto.lima", 2.9, 3.7),
 )
 
+# Dias de casa de cada pessoa. O Lucas é Estrela e entrou há pouco tempo, então
+# dispara o gatilho de incongruência (menos de 6 meses de casa).
+RECENT_HIRE = "lucas.martins"
+
+
+def admission_for(index: int, key: str) -> date:
+    days = 95 if key == RECENT_HIRE else 400 + (index * 173) % 2400
+    return date.today() - timedelta(days=days)
+
+
+
+# Planos de desenvolvimento montados pelo gestor depois da 360°.
+DEVELOPMENT_PLANS = {
+    "thiago.ramos": ("do", ["Reduzir o retrabalho nos testes"], [
+        ("Qualidade", "Automatizar os testes de regressão do módulo de metas", 30, True),
+        ("Comunicação", "Apresentar os bugs críticos na daily", 45, False),
+    ]),
+    "camila.nunes": ("plan", ["Ganhar autonomia nas entregas do front"], [
+        ("Autonomia", "Liderar a entrega de uma tela do roadmap", 60, False),
+        ("Colaboração", "Revisar um PR por semana de outra pessoa", 30, False),
+    ]),
+    "beatriz.souza": ("check", ["Aumentar a taxa de renovação"], [
+        ("Negociação", "Fazer o curso interno de negociação", 20, True),
+        ("Entrega", "Montar o plano de contas dos 10 maiores clientes", 40, True),
+    ]),
+}
+
+# Estas pessoas ainda não aceitaram a última meta, para a tela de aceite.
+PENDING_ACCEPTANCE = {"gabriel.costa", "vinicius.prates"}
+
 # Estas avaliações ficam com o gestor sem responder, para a tela de pendências.
 PENDING_MANAGER = {"gabriel.costa", "vinicius.prates"}
 
@@ -98,9 +128,37 @@ LEADERSHIP_PERMISSIONS = [
 ]
 HR_PERMISSIONS = [
     "areas.create", "areas.update", "assessment_questions.create", "assessments.answer",
-    "assessments.create", "documents.create", "documents.view", "employees.create",
+    "attendance.create", "attendance.delete", "attendance.update", "attendance.view",
+    "assessments.create", "document_categories.create", "document_categories.update",
+    "documents.create", "documents.update", "documents.view", "employees.create",
     "employees.update", "employees.view",
 ]
+
+# Categorias da documentação cadastradas pelo RH e a de cada documento do seed.
+DOCUMENT_CATEGORIES = ("Onboarding", "Operações", "Cultura", "RH", "TI")
+CATEGORY_OF = {
+    "Código de conduta": "Cultura",
+    "Política de férias": "RH",
+    "Guia de onboarding técnico": "Onboarding",
+    "Processo comercial": "Operações",
+    "Política de reembolso": "RH",
+    "Checklist de deploy": "TI",
+    "Guia de testes do front": "TI",
+}
+
+# Documentos enviados por colaboradores que esperam aprovação. Quem está na
+# última coluna já aprovou a sua etapa: o da Camila está com o gerente.
+PENDING_DOCUMENTS = (
+    ("pedro.alves", "Checklist de deploy", "checklist-de-deploy.md", """# Checklist de deploy
+1. Conferir se os testes do back e do front passaram.
+2. Avisar o time no canal de deploy.
+3. Publicar e acompanhar os logs por 15 minutos.
+""", ()),
+    ("camila.nunes", "Guia de testes do front", "guia-de-testes-do-front.md", """# Guia de testes do front
+Os testes ficam ao lado do componente e buscam os elementos por papel e nome,
+como uma pessoa usando leitor de tela faria.
+""", ("juliana.rocha",)),
+)
 
 QUESTIONS = (
     ("Comunicação", "Comunica ideias e decisões com clareza."),
@@ -200,7 +258,7 @@ def reset(db: Session) -> int:
     from app.modules.assessment.likert_scale.models import LikertOption, LikertScale, Question
     from app.modules.attendance.models import AttendanceOccurrence
     from app.modules.documents.models import Document
-    from app.modules.goals.models import Goal, GoalProgressRequest
+    from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
     from app.modules.people.models import Employee
     from app.modules.performance.models import PotentialAssessment
     from app.modules.permissions.models import PermissionGroup, PermissionGroupMember
@@ -231,6 +289,9 @@ def reset(db: Session) -> int:
         PotentialAssessment.employee_id.in_(ids), PotentialAssessment.evaluator_id.in_(ids),
     )).delete(synchronize_session=False)
     goal_ids = [g.id for g in db.query(Goal.id).filter(Goal.employee_id.in_(ids))]
+    db.query(GoalAcceptance).filter(GoalAcceptance.goal_id.in_(goal_ids)).delete(
+        synchronize_session=False
+    )
     db.query(GoalProgressRequest).filter(or_(
         GoalProgressRequest.goal_id.in_(goal_ids),
         GoalProgressRequest.requested_by_id.in_(ids),
@@ -263,6 +324,7 @@ def create_hr_user(db: Session, person: Person, password: str, cpf: str) -> str:
     employee = Employee(
         full_name=person.name, email=person.email, hashed_password=get_password_hash(password),
         cpf=cpf, position=person.position, role=person.role, monthly_working_hours=176,
+        admission_date=admission_for(1, person.key),
     )
     db.add(employee)
     db.commit()
@@ -309,6 +371,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             "monthly_working_hours": 176, "area_id": area_ids[person.area],
             "manager_id": ids.get(person.manager),
             "birth_date": str(date(1980 + index % 18, index % 12 + 1, index % 27 + 1)),
+            "admission_date": str(admission_for(index, person.key)),
         })
         ids[person.key] = created["id"]
     api.call(hr.email, "PATCH", f"/people/{hr_id}/organization", json={
@@ -330,10 +393,11 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
     log("Grupos de permissão criados.")
 
     # Metas: o progresso acompanha o desempenho de cada pessoa.
-    goal_count = 0
+    goal_count = accepted = 0
     open_goals: dict[tuple[str, str], dict] = {}
     for person in PEOPLE:
-        for title, target, unit in GOALS[person.area]:
+        area_goals = GOALS[person.area]
+        for position, (title, target, unit) in enumerate(area_goals):
             ratio = max(0.15, min(1.3, person.performance / 4.4 * rng.uniform(0.75, 1.15)))
             current = round(target * ratio, 1)
             start = today - timedelta(days=rng.randint(60, 150))
@@ -343,10 +407,16 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                 "due_date": str(start + timedelta(days=rng.choice([90, 120, 180]))),
                 "status": "completed" if current >= target else "active",
             })
+            goal_count += 1
+            # Aceite digital: cada pessoa aceita as próprias metas, menos a
+            # última de quem está em PENDING_ACCEPTANCE.
+            if person.key in PENDING_ACCEPTANCE and position == len(area_goals) - 1:
+                continue
+            api.call(person.email, "POST", f"/goals/{goal['id']}/accept")
+            accepted += 1
             if goal["status"] == "active":
                 open_goals[(person.key, title)] = goal
-            goal_count += 1
-    log(f"{goal_count} metas cadastradas.")
+    log(f"{goal_count} metas cadastradas, {accepted} aceitas e {goal_count - accepted} aguardando aceite.")
 
     for key, (title, note) in PROGRESS_REQUESTS.items():
         # Se a meta certa já estiver concluída, usa outra em andamento da pessoa.
@@ -358,14 +428,16 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
                  json={"requested_value": value, "note": note})
     log(f"{len(PROGRESS_REQUESTS)} progressos de meta aguardando o gestor.")
 
-    # Presença: quem tem desempenho menor falta mais sem justificar.
+    # Presença: quem tem desempenho menor falta mais sem justificar. Ninguém
+    # lança a própria, então a da Helena fica com a analista de RH.
     occurrences = 0
     for person in PEOPLE:
+        launcher = by_key["livia.castro"].email if person.key == hr.key else hr.email
         unjustified = 3 if person.performance < 2.7 else 1 if person.performance < 3.5 else 0
         events = [("absence", 8, False)] * unjustified + [("absence", 8, True)] * rng.randint(0, 2)
         events += [("lateness", 1, rng.random() < 0.5)] * rng.randint(0, 3)
         for kind, hours, justified in events:
-            api.call(hr.email, "POST", "/attendance/", json={
+            api.call(launcher, "POST", "/attendance/", json={
                 "employee_id": ids[person.key], "occurrence_type": kind, "duration_hours": hours,
                 "occurrence_date": str(today - timedelta(days=rng.randint(5, 330))),
                 "is_justified": justified,
@@ -387,6 +459,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
 
     bias = {"self": 0.4, "manager": 0.0, "peer": 0.1, "subordinate": 0.2}
     completed = pending = 0
+    assessment_ids: dict[str, str] = {}
     for person in PEOPLE:
         participants = [(person.key, "self")]
         if person.manager:
@@ -399,6 +472,7 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             "participants": [{"evaluator_id": ids[key], "feedback_type": kind} for key, kind in participants],
             "objectives": ["Fortalecer a comunicação com o time", "Cumprir as metas do ciclo"],
         })
+        assessment_ids[person.key] = assessment["id"]
         skipped = False
         for key, kind in participants:
             if kind == "manager" and person.key in PENDING_MANAGER:
@@ -416,6 +490,19 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             completed += 1
     log(f"Avaliações 360°: {completed} concluídas e {pending} aguardando o gestor.")
 
+    for key, (stage, objectives, actions) in DEVELOPMENT_PLANS.items():
+        person = by_key[key]
+        api.call(by_key[person.manager].email, "PUT", f"/assessment/360/{assessment_ids[key]}/pdca", json={
+            "current_stage": stage,
+            "objectives": objectives,
+            "development_actions": [
+                {"competency": competency, "action": action,
+                 "deadline": str(today + timedelta(days=days)), "completed": done}
+                for competency, action, days, done in actions
+            ],
+        })
+    log(f"{len(DEVELOPMENT_PLANS)} planos de desenvolvimento montados pelos gestores.")
+
     # Potencial: o supervisor avalia a equipe; o diretor é avaliado pelo RH.
     for person in PEOPLE:
         evaluator = by_key[person.manager].email if person.manager else hr.email
@@ -426,10 +513,30 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
         })
     log(f"{len(PEOPLE)} avaliações de potencial.")
 
+    # Reaproveita as categorias que já existem com o mesmo nome.
+    category_ids = {c["name"].lower(): c["id"] for c in api.call(hr.email, "GET", "/document-categories/")}
+    for category in DOCUMENT_CATEGORIES:
+        if category.lower() not in category_ids:
+            created = api.call(hr.email, "POST", "/document-categories/", json={"name": category})
+            category_ids[category.lower()] = created["id"]
+    log(f"{len(DOCUMENT_CATEGORIES)} categorias da documentação prontas.")
+
+    def category_of(name):
+        return category_ids[CATEGORY_OF[name].lower()] if name in CATEGORY_OF else ""
+
     for name, area, file_name, text in DOCUMENTS:
-        api.call(hr.email, "POST", "/documents/", data={"name": name, "area_id": area_ids[area]},
+        api.call(hr.email, "POST", "/documents/",
+                 data={"name": name, "area_id": area_ids[area], "category_id": category_of(name)},
                  files={"file": (file_name, text.encode(), "text/markdown")})
     log(f"{len(DOCUMENTS)} documentos enviados para a base de conhecimento.")
+
+    for key, name, file_name, text, approvers in PENDING_DOCUMENTS:
+        document = api.call(by_key[key].email, "POST", "/documents/",
+                            data={"name": name, "category_id": category_of(name)},
+                            files={"file": (file_name, text.encode(), "text/markdown")})
+        for approver in approvers:
+            api.call(by_key[approver].email, "POST", f"/documents/{document['id']}/approve", json={})
+    log(f"{len(PENDING_DOCUMENTS)} documentos aguardando o gestor ou o gerente.")
 
     nine_box = api.call(hr.email, "GET", "/performance/nine-box")
     seeded = set(ids.values())
@@ -439,7 +546,9 @@ def run(client, session_factory: Callable[[], Session], password: str, *,
             quadrants[item["quadrant"]] = quadrants.get(item["quadrant"], 0) + 1
     return {"people": len(ids), "goals": goal_count, "occurrences": occurrences,
             "completed": completed, "pending": pending, "quadrants": quadrants,
-            "progress_requests": len(PROGRESS_REQUESTS)}
+            "progress_requests": len(PROGRESS_REQUESTS),
+            "pending_documents": len(PENDING_DOCUMENTS),
+            "incongruences": sum(1 for item in nine_box if item["employee_id"] in seeded and item.get("incongruent"))}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -465,6 +574,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  {summary['people']} pessoas, {summary['goals']} metas, {summary['occurrences']} ocorrências")
     print(f"  360°: {summary['completed']} concluídas, {summary['pending']} pendentes")
     print(f"  Progressos de meta aguardando o gestor: {summary['progress_requests']}")
+    print(f"  Documentos aguardando aprovação: {summary['pending_documents']}")
+    print(f"  Alertas de incongruência (Estrela com menos de 6 meses): {summary['incongruences']}")
     print("  9-Box: " + ", ".join(f"{name} {count}" for name, count in sorted(summary["quadrants"].items())))
     print(f"\nSenha de todas as pessoas do seed: {password}")
     print("Logins para testar:")

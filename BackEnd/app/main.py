@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base
-from app.modules.goals.models import Goal, GoalProgressRequest
+from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 
 
 
@@ -13,6 +13,7 @@ import app.modules.people.models
 import app.modules.attendance.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
 from app.modules.people.models import Employee
+from app.modules.auth.models import PasswordResetRequest
 from app.modules.assessment.assessment_360.models import (
     Assessment360,
     EvaluationAnswer,
@@ -35,6 +36,7 @@ from app.modules.permissions.models import (
 # 2. IMPORTE OS ROUTERS
 from app.modules.auth.router import router as auth_router
 from app.modules.people.router import router as people_router
+from app.modules.people.photo import router as profile_photo_router
 from app.modules.assessment.assessment_360.router import (
     router as assessment_360_router
 )
@@ -52,7 +54,8 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.routines.router import router as routines_router
 from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
-from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.categories import router as document_categories_router
+from app.modules.documents.models import Document, DocumentCategory, DocumentChunk, DocumentReview
 from app.modules.documents.router import router as documents_router
 from app.modules.reports.router import router as reports_router
 
@@ -69,6 +72,7 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(people_router, prefix="/api/v1")
+app.include_router(profile_photo_router, prefix="/api/v1")
 app.include_router(assessment_360_router, prefix="/api/v1")
 app.include_router(likert_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
@@ -82,6 +86,7 @@ app.include_router(permissions_router, prefix="/api/v1")
 app.include_router(areas_router, prefix="/api/v1")
 app.include_router(documents_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
+app.include_router(document_categories_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
@@ -92,6 +97,9 @@ def initialize_storage():
         connection.exec_driver_sql(
             "ALTER TABLE employees "
             "ADD COLUMN IF NOT EXISTS monthly_working_hours FLOAT"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS admission_date DATE"
         )
         connection.exec_driver_sql(
             "ALTER TABLE employees ADD COLUMN IF NOT EXISTS area_id VARCHAR "
@@ -107,6 +115,9 @@ def initialize_storage():
         connection.exec_driver_sql(
             "CREATE INDEX IF NOT EXISTS ix_employees_manager_id ON employees (manager_id)"
         )
+        connection.exec_driver_sql(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 0"
+        )
         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
 
     LikertScale.__table__.create(bind=engine, checkfirst=True)
@@ -121,18 +132,38 @@ def initialize_storage():
         )
     EvaluationSubmission.__table__.create(bind=engine, checkfirst=True)
     PopChunk.__table__.create(bind=engine, checkfirst=True)
+    DocumentCategory.__table__.create(bind=engine, checkfirst=True)
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        # Documentos enviados antes da aprovação continuam publicados.
+        connection.exec_driver_sql(
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS status VARCHAR(20) "
+            "NOT NULL DEFAULT 'published'"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS category_id VARCHAR "
+            "REFERENCES document_categories(id) ON DELETE RESTRICT"
+        )
+    DocumentReview.__table__.create(bind=engine, checkfirst=True)
     Goal.__table__.create(bind=engine, checkfirst=True)
     GoalProgressRequest.__table__.create(bind=engine, checkfirst=True)
+    GoalAcceptance.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE goals ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMP"
+        )
     PotentialAssessment.__table__.create(bind=engine, checkfirst=True)
-    AttendanceOccurrence.__table__.create(
-    bind=engine,
-    checkfirst=True,
-)
+    AttendanceOccurrence.__table__.create(bind=engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE attendance_occurrences ADD COLUMN IF NOT EXISTS registered_by_id VARCHAR "
+            "REFERENCES employees(id) ON DELETE SET NULL"
+        )
     PermissionGroup.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
+    PasswordResetRequest.__table__.create(bind=engine, checkfirst=True)
     
 
     

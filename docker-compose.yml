@@ -30,6 +30,14 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    expose:
+      - "1025"
+
   ollama:
     image: ollama/ollama:latest
     restart: unless-stopped
@@ -97,11 +105,20 @@ services:
       INTENT_ROUTER_TIMEOUT_SECONDS: ${INTENT_ROUTER_TIMEOUT_SECONDS:-45}
       SECRET_KEY: ${SECRET_KEY:-development-only-change-this-secret-before-deploying}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@cultureos.local}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost","http://localhost:5173"]}
       # Guarda o modelo de embeddings fora do container para não baixar de novo.
       FASTEMBED_CACHE_PATH: /models/fastembed
+      PROFILE_PHOTOS_DIR: /data/profile-photos
     volumes:
       - fastembed_cache:/models/fastembed
+      - profile_photos:/data/profile-photos
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -109,6 +126,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
       intent-router:
         condition: service_healthy
 
@@ -129,3 +148,4 @@ volumes:
   redis_data:
   ollama_data:
   fastembed_cache:
+  profile_photos:

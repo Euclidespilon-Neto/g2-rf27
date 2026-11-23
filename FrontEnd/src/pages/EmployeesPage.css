@@ -85,7 +85,8 @@
 
 .employees-page__toolbar input { width: 100%; }
 .employees-page__toolbar select { min-width: 140px; }
-.employees-page__table-wrap { overflow-x: auto; }
+/* position: relative prende o rótulo invisível da coluna de ações dentro da tabela. */
+.employees-page__table-wrap { position: relative; overflow-x: auto; }
 .employees-page__table { width: 100%; border-collapse: collapse; text-align: left; }
 .employees-page__table th { color: var(--color-text-muted); font-size: 12px; font-weight: 700; }
 .employees-page__table th,
@@ -112,3 +113,26 @@
   .employees-page__toolbar { flex-direction: column; align-items: stretch; }
   .employees-page__table { min-width: 600px; }
 }
+
+/* Editar, desativar e reativar */
+.employees-page__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.employees-page__actions { white-space: nowrap; text-align: right; }
+.employees-page__actions button { margin-left: 6px; padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.employees-page__actions button:disabled { cursor: not-allowed; opacity: .55; }
+.employees-page__actions .employees-page__danger { border-color: #e3a3b1; color: var(--color-error-text); }
+.employees-page__notice { margin: 0 0 16px; padding: 12px 16px; border: 1px solid #b9e2cf; border-radius: 10px; color: #1e5c45; background: #e9f7f0; }
+.employee-edit { margin-bottom: 20px; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.employee-edit__header { display: flex; align-items: center; justify-content: space-between; }
+.employee-edit__header h2 { margin: 0 0 12px; font-size: 18px; }
+.employee-edit__close { border: 0; color: var(--color-text-secondary); background: none; font-size: 22px; cursor: pointer; }
+.employee-edit__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.employee-edit__form label { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }
+.employee-edit__form input { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-background); font: inherit; font-weight: 400; }
+.employee-edit__hint { grid-column: 1 / -1; margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+.employee-edit__actions { display: flex; grid-column: 1 / -1; gap: 8px; }
+.employee-edit__actions button { padding: 10px 16px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.employee-edit__actions .employee-edit__secondary { border: 1px solid var(--color-border); color: var(--color-text); background: transparent; }
+.employee-edit__error { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; color: var(--color-error-text); background: #fdeef1; }
+:root[data-theme="dark"] .employees-page__notice { border-color: #386e5c; color: #b6edcf; background: #1e4138; }
+:root[data-theme="dark"] .employee-edit__actions button:not(.employee-edit__secondary) { color: #101820; }
+:root[data-theme="dark"] .employee-edit__error { background: #422832; }

@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class FeedbackType(str, Enum):
@@ -102,7 +102,7 @@ class DevelopmentAction(BaseModel):
         example="Realizar treinamento de liderança",
     )
 
-    deadline: datetime | None = None
+    deadline: date | None = None
 
     completed: bool = False
 
@@ -117,6 +117,35 @@ class PDCAPlan(BaseModel):
     development_actions: list[DevelopmentAction] = Field(
         default_factory=list,
     )
+
+
+class DevelopmentActionInput(BaseModel):
+    competency: str = Field(..., min_length=1, max_length=80)
+    action: str = Field(..., min_length=1, max_length=300)
+    deadline: date | None = None
+    completed: bool = False
+
+    @field_validator("competency", "action")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Preencha a competência e a ação.")
+        return value
+
+
+class PDCAUpdate(BaseModel):
+    current_stage: PDCAStage
+    objectives: list[str] = Field(default_factory=list, max_length=10)
+    development_actions: list[DevelopmentActionInput] = Field(default_factory=list, max_length=20)
+
+    @field_validator("objectives")
+    @classmethod
+    def clean_objectives(cls, value: list[str]) -> list[str]:
+        cleaned = [item.strip() for item in value]
+        if any(not item or len(item) > 200 for item in cleaned):
+            raise ValueError("Cada objetivo precisa ter de 1 a 200 caracteres.")
+        return cleaned
 
 
 class Participant360(BaseModel):

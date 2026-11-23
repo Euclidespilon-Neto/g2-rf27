@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Date, Float, ForeignKey
+from sqlalchemy import Column, String, Boolean, DateTime, Date, Float, ForeignKey, Integer
 from sqlalchemy.orm import relationship
 
 from app.modules.areas.models import Area
@@ -13,11 +13,13 @@ class Employee(Base):
     full_name = Column(String, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)  # Mapeia a 'password' tratada com hash
+    auth_version = Column(Integer, default=0, nullable=False)
     cpf = Column(String, unique=True, nullable=False)
     phone = Column(String, nullable=True)
     department = Column(String, nullable=True)
     position = Column(String, nullable=True)
     birth_date = Column(Date, nullable=True)
+    admission_date = Column(Date, nullable=True)
     role = Column(String, default="employee", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

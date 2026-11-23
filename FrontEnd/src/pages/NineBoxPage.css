@@ -56,6 +56,9 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 .nine-board__search input { min-width: 220px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 400; }
 .nine-board__layout { display: grid; gap: 20px; }
 .nine-board__layout--detail { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+.nine-board__layout > * { min-width: 0; }
+.nine-matrix__scroll { overflow-x: auto; padding-bottom: 4px; }
+.nine-matrix__scroll:focus-visible { outline: 2px solid #2f8f6b; outline-offset: 4px; border-radius: 8px; }
 
 .nine-matrix { display: grid; grid-template-columns: 74px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(170px, auto)) auto auto; gap: 8px; }
 .nine-matrix__title { color: #64748b; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -134,21 +137,23 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 .nine-potential small { color: #64748b; font-size: 12px; }
 .nine-potential__scale { display: flex; gap: 6px; }
 .goals-form .nine-potential__scale label { display: block; flex: 1; }
-.nine-potential__scale input { position: absolute; opacity: 0; }
+/* O rádio fica escondido sobre a própria opção; antes ele era posicionado fora da tela e esticava a página. */
+.nine-potential__scale label { position: relative; }
+.nine-potential__scale input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .nine-potential__scale span { display: grid; place-items: center; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; color: #334155; font-weight: 700; cursor: pointer; transition: background .15s; }
 .nine-potential__scale input:checked + span { border-color: #2f8f6b; color: #fff; background: #2f8f6b; }
 .nine-potential__scale input:focus-visible + span { outline: 2px solid #2f8f6b; outline-offset: 2px; }
 .nine-potential__preview { margin: 0; color: #475569; font-size: 14px; }
 
 @media (max-width: 1000px) {
-  .nine-board__layout--detail { grid-template-columns: 1fr; }
+  .nine-board__layout--detail { grid-template-columns: minmax(0, 1fr); }
   .nine-detail { position: static; }
 }
 
 @media (max-width: 760px) {
   .nine-how__grid,
   .nine-potential { grid-template-columns: 1fr; }
-  .nine-matrix { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(140px, auto)) auto auto; }
+  .nine-matrix { min-width: 560px; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(140px, auto)) auto auto; }
   .nine-matrix__band--y { padding-left: 14px; }
   .nine-matrix__band small,
   .nine-person__scores,
@@ -178,3 +183,17 @@ button.nine-help[aria-expanded="true"] { color: #fff; background: var(--tone, #2
 
 .nine-scope { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px !important; padding: 6px 12px; border-radius: 999px; color: #1e5c45 !important; background: #e9f7f0; font-size: 13px; font-weight: 600; }
 :root[data-theme="dark"] .nine-scope { color: #b6edcf !important; background: #1e4138; }
+
+/* Gatilho de incongruência (roxo) */
+.nine-ramp { margin-bottom: 24px; padding: 18px 22px; border: 1px solid #c9b3ef; border-left: 5px solid #7c3aed; border-radius: 14px; color: #3b1d72; background: #f5f0ff; }
+.nine-ramp h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
+.nine-ramp h2 span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: #7c3aed; font-size: 13px; }
+.nine-ramp p { margin: 0 0 10px; font-size: 14px; }
+.nine-ramp ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.nine-ramp li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.nine-ramp li button { padding: 0; border: 0; color: #5b21b6; background: none; font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.nine-person__ramp { flex: none; padding: 1px 7px; border-radius: 999px; color: #fff; background: #7c3aed; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.nine-detail__ramp { margin: 0; padding: 10px; border-left: 4px solid #7c3aed; border-radius: 6px; color: #3b1d72; background: #f5f0ff; font-size: 13px; line-height: 1.45; }
+:root[data-theme="dark"] .nine-ramp,
+:root[data-theme="dark"] .nine-detail__ramp { border-color: #6d4bb3; color: #e2d6ff; background: #2a1f45; }
+:root[data-theme="dark"] .nine-ramp li button { color: #c4b1ff; }

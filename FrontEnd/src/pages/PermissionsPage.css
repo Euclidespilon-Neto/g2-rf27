@@ -14,7 +14,9 @@
 .permissions-page__notice--success { border-color: #b9e2cf; color: #1e5c45; background: #e9f7f0; }
 .permissions-page__notice button { padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; background: var(--color-primary); font-weight: 700; cursor: pointer; }
 
-.permissions-page__layout { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
+/* minmax(0, ...) deixa os painéis encolherem; com 1fr eles cresciam até a largura da tabela. */
+.permissions-page__layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.permissions-page__layout > * { min-width: 0; }
 
 .permissions-groups,
 .permissions-editor { padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-background); box-shadow: var(--shadow-sm); }
@@ -27,6 +29,7 @@
 .permissions-groups__item[aria-current="true"] { border-color: var(--color-success); background: var(--color-background-soft); box-shadow: inset 3px 0 0 #78c2a4; }
 
 .permissions-editor { display: grid; gap: 28px; }
+.permissions-editor > * { min-width: 0; }
 
 .permissions-form { display: grid; gap: 12px; }
 .permissions-form h3 { margin: 0; font-size: 15px; }
@@ -63,7 +66,7 @@
 
 .permissions-members ul { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .permissions-members li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; }
-.permissions-members li span { display: grid; gap: 2px; }
+.permissions-members li span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .permissions-members li small { color: var(--color-text-secondary); font-size: 12px; }
 .permissions-members .permissions-members__remove { padding: 6px 12px; border: 1px solid #e3a3b1; color: var(--color-error-text); background: transparent; }
 .permissions-members__add { grid-template-columns: 1fr auto; align-items: end; }
@@ -76,6 +79,6 @@
 :root[data-theme="dark"] .permissions-members .permissions-members__remove { color: #ffb4ba; }
 
 @media (max-width: 860px) {
-  .permissions-page__layout { grid-template-columns: 1fr; }
+  .permissions-page__layout { grid-template-columns: minmax(0, 1fr); }
   .permissions-members__add { grid-template-columns: 1fr; }
 }

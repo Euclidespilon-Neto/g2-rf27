@@ -14,17 +14,17 @@
 }
 
 .topbar__brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
-.topbar__brand strong { color: #78c2a4; }
+.topbar__brand strong { color: var(--color-accent); }
 .topbar__brand img { border-radius: 9px; }
 
 .topbar__nav { display: flex; align-items: stretch; gap: 8px; }
 .topbar__link { position: relative; display: flex; align-items: center; padding: 22px 16px; color: rgb(255 255 255 / 78%); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .topbar__link:hover { color: #fff; }
 .topbar__link[aria-current="page"] { color: #fff; }
-.topbar__link[aria-current="page"]::after { content: ""; position: absolute; right: 12px; bottom: 14px; left: 12px; height: 2px; border-radius: 2px; background: #78c2a4; }
+.topbar__link[aria-current="page"]::after { content: ""; position: absolute; right: 12px; bottom: 14px; left: 12px; height: 2px; border-radius: 2px; background: var(--color-accent); }
 .topbar__link:focus-visible,
 .topbar__brand:focus-visible,
-.topbar__menu-toggle:focus-visible { outline: 3px solid #78c2a4; outline-offset: 2px; }
+.topbar__menu-toggle:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 
 .topbar__menu-toggle { display: none; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 10px; color: #fff; background: transparent; cursor: pointer; }
 
@@ -34,13 +34,13 @@
 .topbar__icon-button:focus-visible,
 .topbar__panel button:focus-visible,
 .topbar__panel a:focus-visible { outline: 3px solid var(--color-success); outline-offset: 2px; }
-.topbar__badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 1px 4px; border-radius: 99px; color: #101820; background: #78c2a4; font-size: 11px; font-weight: 800; }
+.topbar__badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 1px 4px; border-radius: 99px; color: var(--color-on-accent); background: var(--color-accent); font-size: 11px; font-weight: 800; }
 
 .topbar .user-menu { margin-left: 4px; }
 .topbar .user-menu__trigger { padding: 2px; color: #fff; }
 .topbar .user-menu__trigger:hover,
 .topbar .user-menu__trigger[aria-expanded="true"] { border-color: rgb(255 255 255 / 30%); background: rgb(255 255 255 / 10%); }
-.topbar .user-menu__avatar { color: #101820; background: #78c2a4; }
+.topbar .user-menu__avatar { color: var(--color-on-accent); background: var(--color-accent); }
 .topbar .user-menu__identity { display: none; }
 .topbar .user-menu__list { color: var(--color-text); }
 
@@ -87,4 +87,18 @@
   .topbar__link[aria-current="page"] { background: rgb(255 255 255 / 8%); }
   .topbar__link[aria-current="page"]::after { top: 10px; right: auto; bottom: 10px; left: 0; width: 3px; height: auto; }
   .topbar__panel { right: -48px; }
+}
+
+/* Em celulares estreitos a marca, os quatro ícones e o menu não cabiam em 390 px. */
+@media (max-width: 480px) {
+  .topbar { gap: 4px; padding: 0 8px; }
+  .topbar__actions { gap: 0; }
+  .topbar__icon-button,
+  .topbar__menu-toggle { width: 36px; height: 36px; }
+  .topbar .user-menu__trigger { padding: 4px; }
+}
+
+/* Abaixo disso fica só o logo; o link continua com o nome no aria-label. */
+@media (max-width: 350px) {
+  .topbar__brand span { display: none; }
 }

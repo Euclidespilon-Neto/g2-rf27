@@ -5,8 +5,12 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.modules.assessment.assessment_360.service import pending_assessments_for_user
+from app.modules.documents.service import awaiting_review
 from app.modules.goals.models import Goal
 from app.modules.goals.progress import name_of, reviewable_requests
+from app.modules.people.models import Employee
+from app.modules.performance.service import calculate_nine_box
+from app.modules.permissions.service import has_permission
 from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
@@ -67,6 +71,25 @@ def list_notifications(
                 href="/goals",
             )
         )
+    to_accept = (
+        db.query(Goal)
+        .filter(
+            Goal.employee_id == user_id,
+            Goal.status != "cancelled",
+            Goal.accepted_at.is_(None),
+        )
+        .order_by(Goal.created_at)
+        .all()
+    )
+    for goal in to_accept:
+        notifications.append(
+            NotificationResponse(
+                id=f"goal-accept-{goal.id}",
+                text=f"Aceitar meta: {goal.title}",
+                detail="A meta só vale depois do seu aceite",
+                href="/goals",
+            )
+        )
     for request in reviewable_requests(db, current_user):
         goal = db.get(Goal, request.goal_id)
         notifications.append(
@@ -77,4 +100,35 @@ def list_notifications(
                 href="/goals",
             )
         )
+    for document in awaiting_review(db, current_user):
+        stage = "gestor" if document.status == "pending_supervisor" else "gerente"
+        author = document.uploaded_by.full_name if document.uploaded_by else "autor"
+        notifications.append(
+            NotificationResponse(
+                id=f"document-{document.id}",
+                text=f"Aprovar documento: {document.name}",
+                detail=f"Etapa do {stage} · {author}",
+                href="/documentos",
+            )
+        )
+    if has_permission(db, current_user, "nine_box.view"):
+        notifications.extend(incongruence_alerts(db))
     return notifications
+
+
+def incongruence_alerts(db: Session) -> list[NotificationResponse]:
+    """Estrela com menos de 6 meses de casa vai para a Banca de Calibração."""
+    alerts = []
+    for employee in db.query(Employee).filter(Employee.is_active.is_(True)).order_by(Employee.full_name):
+        result = calculate_nine_box(db, employee.id)
+        if result["incongruent"]:
+            months = result["tenure_months"]
+            alerts.append(
+                NotificationResponse(
+                    id=f"incongruence-{employee.id}",
+                    text=f"Incongruência: {employee.full_name} é Estrela com {months} {'mês' if months == 1 else 'meses'} de casa",
+                    detail="Levar à Banca de Calibração de Rampa",
+                    href="/nine-box",
+                )
+            )
+    return alerts

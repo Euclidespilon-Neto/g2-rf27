@@ -20,15 +20,15 @@ class PermissionModule:
     actions: dict[str, str]
 
 
-# Ver as próprias metas, a documentação da própria área e o 9-Box próprio e
-# da equipe abaixo no organograma vale para todos e não depende destas
-# permissões.
+# Ver as próprias metas, a documentação da própria área, a presença e o
+# 9-Box próprios e os da equipe abaixo no organograma vale para todos e não
+# depende destas permissões.
 MODULES = (
     PermissionModule("employees", "Colaboradores", {
         "view": "Consultar colaboradores",
         "create": "Cadastrar colaboradores",
         "update": "Alterar dados, área e supervisor de colaboradores",
-        "delete": "Excluir colaboradores",
+        "delete": "Desativar e reativar colaboradores",
     }),
     PermissionModule("areas", "Áreas da empresa", {
         "create": "Criar áreas",
@@ -37,8 +37,14 @@ MODULES = (
     }),
     PermissionModule("documents", "Documentação", {
         "view": "Ver a documentação de todas as áreas",
-        "create": "Enviar documentos",
-        "delete": "Excluir documentos",
+        "create": "Enviar documentos para qualquer área",
+        "update": "Aprovar documentos em qualquer etapa e publicar direto",
+        "delete": "Excluir documentos de qualquer pessoa",
+    }),
+    PermissionModule("document_categories", "Categorias da documentação", {
+        "create": "Cadastrar categorias da documentação",
+        "update": "Renomear categorias da documentação",
+        "delete": "Excluir categorias da documentação",
     }),
     PermissionModule("goals", "Metas e OKRs", {
         "view": "Ver as metas de todos",
@@ -55,6 +61,12 @@ MODULES = (
     PermissionModule("assessment_questions", "Perguntas da 360°", {
         "create": "Cadastrar escalas e perguntas",
         "update": "Alterar perguntas",
+    }),
+    PermissionModule("attendance", "Presença", {
+        "view": "Ver a presença de todos",
+        "create": "Lançar faltas, atrasos e atestados",
+        "update": "Alterar ocorrências de presença",
+        "delete": "Excluir ocorrências de presença",
     }),
     PermissionModule("nine_box", "9-Box", {
         "view": "Ver o 9-Box da empresa inteira",

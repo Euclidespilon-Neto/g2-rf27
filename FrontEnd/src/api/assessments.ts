@@ -4,12 +4,28 @@ import { getMyPermissions } from "./permissions";
 export type Perspective = "self" | "manager" | "peer" | "subordinate";
 export type AssessmentStatus = "planning" | "in_progress" | "completed";
 
+export type PdcaStage = "plan" | "do" | "check" | "act";
+
+export interface DevelopmentAction {
+  competency: string;
+  action: string;
+  deadline: string | null;
+  completed: boolean;
+}
+
+export interface PdcaPlan {
+  current_stage: PdcaStage;
+  objectives: string[];
+  development_actions: DevelopmentAction[];
+}
+
 export interface Assessment {
   id: string;
   employee_id: string;
   status: AssessmentStatus;
   score: number | null;
   created_at: string;
+  pdca?: PdcaPlan;
 }
 
 export interface AssessmentCreate {
@@ -67,6 +83,9 @@ export interface NineBoxEntry {
   potential_y: number | null;
   quadrant: string | null;
   missing: string[];
+  // Meses de casa e se é Estrela com menos de 6 meses (Banca de Calibração).
+  tenure_months?: number | null;
+  incongruent?: boolean;
 }
 
 export const PERSPECTIVE_LABELS: Record<Perspective, string> = {
@@ -191,4 +210,13 @@ export async function loadEvaluationSummary() {
     completed: assessments.filter((item) => item.status === "completed").length,
     positioned: nineBox.filter((item) => item.quadrant).length,
   };
+}
+
+/** Plano de desenvolvimento: o gestor monta; o avaliado marca o que concluiu. */
+export function savePdca(assessmentId: string, plan: PdcaPlan): Promise<Assessment> {
+  return apiRequest<Assessment>(
+    `${ASSESSMENTS}/${assessmentId}/pdca`,
+    { method: "PUT", body: JSON.stringify(plan) },
+    { authenticated: true },
+  );
 }

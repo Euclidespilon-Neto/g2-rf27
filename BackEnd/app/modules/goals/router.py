@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.modules.goals import progress
 from app.modules.goals.models import Goal
 from app.modules.goals.schemas import (
+    GoalAcceptanceResponse,
     GoalCreate,
     GoalResponse,
     GoalUpdate,
@@ -106,6 +107,26 @@ def goal_progress_history(
         progress.request_response(db, request)
         for request in progress.history(db, current_user, goal_id)
     ]
+
+
+@router.post("/{goal_id}/accept", response_model=GoalWithProgressResponse)
+def accept_goal(
+    goal_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Aceite digital: a meta só passa a valer depois que o dono aceita."""
+    return progress.goal_response(db, progress.accept_goal(db, current_user, goal_id))
+
+
+@router.get("/{goal_id}/acceptances", response_model=list[GoalAcceptanceResponse])
+def goal_acceptances(
+    goal_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Trilha de auditoria dos aceites da meta."""
+    return progress.acceptances(db, current_user, goal_id)
 
 
 @router.post(

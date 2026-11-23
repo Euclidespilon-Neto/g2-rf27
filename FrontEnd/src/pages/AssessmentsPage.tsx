@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getCurrentUser } from "../api/auth";
 import { apiRequest } from "../api/client";
+import { getOrgChart } from "../api/people";
 import { getMyPermissions } from "../api/permissions";
 import {
   getAssessmentResults,
@@ -17,6 +18,8 @@ import {
 import { AssessmentAdminPanel, type EmployeeOption } from "./AssessmentAdminPanel";
 import { AssessmentForm } from "./AssessmentForm";
 import { AssessmentResultsCard } from "./AssessmentResultsCard";
+import { MyDevelopmentPlan, TeamDevelopmentPlans } from "./DevelopmentPlans";
+import { descendantsOf } from "./orgTree";
 import "./GoalsPage.css";
 import "./AssessmentsPage.css";
 
@@ -27,6 +30,10 @@ interface PageData {
   questions: LikertQuestion[];
   employees: EmployeeOption[];
   myResults: AssessmentResults[];
+  myId: string;
+  // Avaliações cujo plano a pessoa pode montar: a equipe, ou todas com assessments.update.
+  planEditableIds: Set<string>;
+  names: Record<string, string>;
 }
 
 const emptyData: PageData = {
@@ -36,17 +43,26 @@ const emptyData: PageData = {
   questions: [],
   employees: [],
   myResults: [],
+  myId: "",
+  planEditableIds: new Set(),
+  names: {},
 };
 
 async function fetchPageData(): Promise<PageData> {
-  const [me, permissions, pending, assessments, questions, employees] = await Promise.all([
+  const [me, permissions, pending, assessments, questions, employees, orgChart] = await Promise.all([
     getCurrentUser(),
     getMyPermissions(),
     listPendingAssessments(),
     listAssessments(),
     listQuestions(),
     apiRequest<EmployeeOption[]>("/people/", {}, { authenticated: true }),
+    getOrgChart(),
   ]);
+  const myId = me.user.user_id;
+  const planEditableIds = permissions.includes("assessments.update")
+    ? new Set(assessments.map((item) => item.employee_id).filter((id) => id !== myId))
+    : descendantsOf(orgChart, myId);
+  const names = Object.fromEntries(orgChart.map((person) => [person.id, person.full_name]));
 
   const about = assessments.filter(
     (item) =>
@@ -64,6 +80,9 @@ async function fetchPageData(): Promise<PageData> {
     questions: questions.filter((item) => item.is_active),
     employees,
     myResults,
+    myId,
+    planEditableIds,
+    names,
   };
 }
 
@@ -74,7 +93,7 @@ export function AssessmentsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const { permissions, pending, assessments, questions, employees, myResults } = data;
+  const { permissions, pending, assessments, questions, employees, myResults, myId, planEditableIds, names } = data;
   const can = {
     manageQuestions: permissions.includes("assessment_questions.create"),
     openCycles: permissions.includes("assessments.create"),
@@ -110,6 +129,11 @@ export function AssessmentsPage() {
 
   function reload() {
     setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  function planSaved(message: string) {
+    setSuccess(message);
+    reload();
   }
 
   function handleSent() {
@@ -191,6 +215,11 @@ export function AssessmentsPage() {
               ))}
             </section>
           )}
+
+          <MyDevelopmentPlan assessments={assessments} myId={myId} onSaved={planSaved} />
+
+          <TeamDevelopmentPlans assessments={assessments} editableIds={planEditableIds}
+            nameOf={(id) => names[id] ?? "Colaborador"} onSaved={planSaved} />
 
           {Object.values(can).some(Boolean) && (
             <AssessmentAdminPanel

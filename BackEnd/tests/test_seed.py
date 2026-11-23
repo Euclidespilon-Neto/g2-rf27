@@ -7,8 +7,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.modules.assessment.assessment_360.models import Assessment360
-from app.modules.documents.models import Document
-from app.modules.goals.models import GoalProgressRequest
+from app.modules.documents.models import Document, DocumentCategory
+from app.modules.goals.models import Goal, GoalProgressRequest
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
 from app.scripts import seed
@@ -58,6 +58,7 @@ class TestSeed(unittest.TestCase):
         self.assertEqual(summary["pending"], len(seed.PENDING_MANAGER))
         self.assertEqual(summary["completed"], len(seed.PEOPLE) - len(seed.PENDING_MANAGER))
         self.assertGreaterEqual(len(summary["quadrants"]), 4)
+        self.assertEqual(summary["incongruences"], 1)
         with self.session_factory() as db:
             people = {e.email: e for e in db.query(Employee).all()}
             juliana = people[f"juliana.rocha@{seed.DOMAIN}"]
@@ -67,7 +68,16 @@ class TestSeed(unittest.TestCase):
             self.assertTrue(all(e.monthly_working_hours == 176 for e in people.values()))
             scored = db.query(Assessment360).filter(Assessment360.score.isnot(None)).count()
             self.assertEqual(scored, summary["completed"])
-            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS) + len(seed.PENDING_DOCUMENTS))
+            statuses = sorted(d.status for d in db.query(Document).filter(Document.status != "published"))
+            categorized = db.query(Document).filter(Document.category_id.isnot(None)).count()
+            self.assertEqual(categorized, len(seed.CATEGORY_OF))
+            self.assertEqual(sorted(c.name for c in db.query(DocumentCategory).all()), sorted(seed.DOCUMENT_CATEGORIES))
+            self.assertEqual(statuses, ["pending_manager", "pending_supervisor"])
+            plans = [a for a in db.query(Assessment360).all() if a.pdca.get("development_actions")]
+            self.assertEqual(len(plans), len(seed.DEVELOPMENT_PLANS))
+            unaccepted = db.query(Goal).filter(Goal.accepted_at.is_(None)).count()
+            self.assertEqual(unaccepted, len(seed.PENDING_ACCEPTANCE))
             pending = db.query(GoalProgressRequest).filter_by(status="pending").count()
             self.assertEqual(pending, len(seed.PROGRESS_REQUESTS))
 
@@ -81,7 +91,7 @@ class TestSeed(unittest.TestCase):
         self.assertEqual(summary["people"], len(seed.PEOPLE))
         with self.session_factory() as db:
             self.assertEqual(db.query(Employee).count(), len(seed.PEOPLE))
-            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS))
+            self.assertEqual(db.query(Document).count(), len(seed.DOCUMENTS) + len(seed.PENDING_DOCUMENTS))
 
 
 if __name__ == "__main__":

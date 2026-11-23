@@ -30,6 +30,8 @@ async def get_current_user(
     user = db.query(Employee).filter(Employee.id == user_id).first()
     if user is None or not user.is_active:
         raise credentials_exception
+    if payload.get("ver", 0) != getattr(user, "auth_version", 0):
+        raise credentials_exception
 
     return {
         "user_id": user.id,

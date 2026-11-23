@@ -5,13 +5,15 @@ import uuid
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+import app.main  # noqa: F401  registra todos os modelos no Base
 from app.modules.areas.models import Area
-from app.modules.documents.models import Document, DocumentChunk
+from app.modules.documents.models import Document, DocumentCategory
 from app.modules.documents.service import create_document, search_documents
+from app.modules.people.models import Employee
+from app.shared.db import Base
 
 
 DATABASE_URL = os.getenv("POP_TEST_DATABASE_URL")
-ADMIN = {"user_id": "integration-admin", "role": "admin"}
 
 
 class AxisEmbedder:
@@ -33,49 +35,88 @@ class AxisEmbedder:
     "Set POP_TEST_DATABASE_URL to run PostgreSQL/pgvector integration tests.",
 )
 class TestDocumentsPostgresIntegration(unittest.TestCase):
-    def test_search_ranks_by_similarity_and_filters_by_area(self):
-        engine = create_engine(DATABASE_URL)
-        session_factory = sessionmaker(bind=engine)
-        suffix = uuid.uuid4().hex[:8]
-
-        with engine.begin() as connection:
+    def setUp(self):
+        self.engine = create_engine(DATABASE_URL)
+        with self.engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        for model in (Area, Document, DocumentChunk):
-            model.__table__.create(bind=engine, checkfirst=True)
+        Base.metadata.create_all(bind=self.engine)
+        self.db = sessionmaker(bind=self.engine)()
+        self.suffix = uuid.uuid4().hex[:8]
 
-        db = session_factory()
-        try:
-            people = Area(name=f"Pessoas {suffix}")
-            finance = Area(name=f"Financeiro {suffix}")
-            db.add_all([people, finance])
-            db.commit()
-            for name, area, content in (
-                ("Férias", people, "Férias podem ser divididas em três períodos."),
-                ("Reembolso", finance, "Notas de reembolso vão para o financeiro."),
-            ):
-                create_document(
-                    db, name=name, area_id=area.id, file_name=f"{name}.txt",
-                    content_type="text/plain", content=content.encode(),
-                    embedder=AxisEmbedder(), uploaded_by_id=ADMIN["user_id"],
-                )
+        self.people = Area(name=f"Pessoas {self.suffix}")
+        self.finance = Area(name=f"Financeiro {self.suffix}")
+        self.policy = DocumentCategory(name=f"Políticas {self.suffix}")
+        self.db.add_all([self.people, self.finance, self.policy])
+        self.db.commit()
+        # O admin também é colaborador: o envio do documento fica no histórico com ele.
+        self.admin, self.employee = (
+            Employee(full_name=name, email=f"{key}.{self.suffix}@exemplo.cultureos.com",
+                     hashed_password="x", cpf=f"{key}-{self.suffix}", role=role, area_id=self.people.id)
+            for key, name, role in (("admin", "Admin da integração", "admin"),
+                                    ("pessoa", "Pessoa da integração", "employee"))
+        )
+        self.db.add_all([self.admin, self.employee])
+        self.db.commit()
+        self.as_admin = {"user_id": self.admin.id, "role": "admin"}
 
-            ranked = search_documents(db, ADMIN, "Como tirar férias?", 1, AxisEmbedder())
-            self.assertEqual(ranked[0].document_name, "Férias")
-            self.assertAlmostEqual(ranked[0].similarity, 1.0)
-
-            only_finance = search_documents(
-                db, ADMIN, "Como tirar férias?", 2, AxisEmbedder(), finance.id
+        for name, area, category, content in (
+            ("Férias", self.people, self.policy, "Férias podem ser divididas em três períodos."),
+            ("Reembolso", self.finance, None, "Notas de reembolso vão para o financeiro."),
+            ("Férias em revisão", self.people, None, "Rascunho sobre férias coletivas."),
+            ("Escala de férias", self.people, None, "Escala de férias da equipe de atendimento."),
+        ):
+            create_document(
+                self.db, name=name, area_id=area.id, file_name=f"{name}.txt",
+                content_type="text/plain", content=content.encode(),
+                embedder=AxisEmbedder(), user=self.as_admin,
+                category_id=category.id if category else None,
             )
-            self.assertEqual([r.document_name for r in only_finance], ["Reembolso"])
-        finally:
-            db.rollback()
-            for area_id in [a.id for a in db.query(Area).filter(Area.name.like(f"% {suffix}"))]:
-                for document in db.query(Document).filter(Document.area_id == area_id):
-                    db.delete(document)
-                db.query(Area).filter(Area.id == area_id).delete()
-            db.commit()
-            db.close()
-            engine.dispose()
+        draft = self.db.query(Document).filter(Document.name == "Férias em revisão",
+                                               Document.area_id == self.people.id).one()
+        draft.status = "pending_supervisor"
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.rollback()
+        for area in (self.people, self.finance):
+            for document in self.db.query(Document).filter(Document.area_id == area.id):
+                self.db.delete(document)
+        self.db.delete(self.employee)
+        self.db.delete(self.admin)
+        self.db.commit()
+        for area in (self.people, self.finance):
+            self.db.delete(area)
+        self.db.delete(self.policy)
+        self.db.commit()
+        self.db.close()
+        self.engine.dispose()
+
+    def names(self, user, area_id=None, category_id=None):
+        """Nomes encontrados nas áreas deste teste (o banco pode ter outros documentos)."""
+        ours = {self.people.name, self.finance.name}
+        results = search_documents(
+            self.db, user, "Como tirar férias?", 10, AxisEmbedder(), area_id, category_id
+        )
+        return [result.document_name for result in results if result.area_name in ours]
+
+    def test_search_ranks_by_similarity_and_filters_by_area(self):
+        ranked = search_documents(self.db, self.as_admin, "Como tirar férias?", 1, AxisEmbedder(), self.people.id)
+        self.assertEqual(ranked[0].document_name, "Férias")
+        self.assertAlmostEqual(ranked[0].similarity, 1.0)
+
+        self.assertEqual(self.names(self.as_admin, self.finance.id), ["Reembolso"])
+
+    def test_search_filters_by_category(self):
+        self.assertEqual(self.names(self.as_admin, category_id=self.policy.id), ["Férias"])
+        self.assertIn("Escala de férias", self.names(self.as_admin))
+
+    def test_search_only_returns_published_documents(self):
+        self.assertNotIn("Férias em revisão", self.names(self.as_admin))
+
+    def test_employee_without_view_permission_only_sees_own_area(self):
+        user = {"user_id": self.employee.id, "role": "employee"}
+        self.assertEqual(sorted(self.names(user)), ["Escala de férias", "Férias"])
+        self.assertEqual(self.names(user, self.finance.id), [])
 
 
 if __name__ == "__main__":

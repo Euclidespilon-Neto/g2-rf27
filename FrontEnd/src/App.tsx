@@ -11,8 +11,10 @@ import { Topbar, type Theme } from "./components/Topbar/Topbar";
 import { Text } from "./components/Text/text";
 import { HomePage } from "./pages/HomePage";
 import { Login } from "./pages/Login/Login";
+import { ForgotPassword, ResetPassword } from "./pages/Login/PasswordRecovery";
 import { redirectTo } from "./routing/navigation";
 import { pageTitle as getPageTitle } from "./routing/pageTitle";
+import { applyPalette, storedPalette } from "./theme/palettes";
 import "./App.css";
 import { EmployeeCreatePage } from "./pages/EmployeeCreatePage";
 import { EmployeesPage } from "./pages/EmployeesPage";
@@ -23,12 +25,16 @@ import { RoutinesPage } from "./pages/RoutinesPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
 import { AreasPage } from "./pages/AreasPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { AttendancePage } from "./pages/AttendancePage";
 import { OrgChartPage } from "./pages/OrgChartPage";
 
 function App() {
   const { isAuthenticated, signOut } = useAuth();
   const currentPath = window.location.pathname;
   const isLoginRoute = currentPath === "/login";
+  const isForgotPasswordRoute = currentPath === "/esqueci-senha";
+  const isResetPasswordRoute = currentPath === "/redefinir-senha";
+  const isRecoveryRoute = isForgotPasswordRoute || isResetPasswordRoute;
   const isEmployeesRoute = currentPath === "/employees";
   const isEmployeeCreateRoute = currentPath === "/employees/new";
   const isGoalsRoute = currentPath === "/goals";
@@ -39,6 +45,7 @@ function App() {
   const isAreasRoute = currentPath === "/areas";
   const isDocumentsRoute = currentPath === "/documentos";
   const isOrgChartRoute = currentPath === "/organograma";
+  const isAttendanceRoute = currentPath === "/presenca";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -52,10 +59,11 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     window.localStorage.getItem("culture-os-theme") === "dark" ? "dark" : "light",
   );
+  const [palette, setPalette] = useState(storedPalette);
 
   useEffect(() => {
-    document.title = getPageTitle(isAuthenticated ? currentPath : "/login");
-  }, [currentPath, isAuthenticated]);
+    document.title = getPageTitle(isAuthenticated || isRecoveryRoute ? currentPath : "/login");
+  }, [currentPath, isAuthenticated, isRecoveryRoute]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -63,12 +71,16 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (!isAuthenticated && !isLoginRoute) redirectTo("/login");
-    else if (isAuthenticated && isLoginRoute) redirectTo("/");
-  }, [isAuthenticated, isLoginRoute]);
+    applyPalette(palette);
+  }, [palette]);
 
   useEffect(() => {
-    if (!isAuthenticated || isLoginRoute) {
+    if (!isAuthenticated && !isLoginRoute && !isRecoveryRoute) redirectTo("/login");
+    else if (isAuthenticated && isLoginRoute) redirectTo("/");
+  }, [isAuthenticated, isLoginRoute, isRecoveryRoute]);
+
+  useEffect(() => {
+    if (!isAuthenticated || isLoginRoute || isRecoveryRoute) {
       return;
     }
 
@@ -97,7 +109,15 @@ function App() {
     return () => {
       isActive = false;
     };
-  }, [isAuthenticated, isLoginRoute, sessionCheckAttempt]);
+  }, [isAuthenticated, isLoginRoute, isRecoveryRoute, sessionCheckAttempt]);
+
+  if (isForgotPasswordRoute) {
+    return <ForgotPassword />;
+  }
+
+  if (isResetPasswordRoute) {
+    return <ResetPassword />;
+  }
 
   if (!isAuthenticated || isLoginRoute) {
     return <Login />;
@@ -154,6 +174,8 @@ function App() {
     <DocumentsPage />
   ) : isOrgChartRoute ? (
     <OrgChartPage />
+  ) : isAttendanceRoute ? (
+    <AttendancePage />
   ) : (
     <HomePage />
   );
@@ -162,6 +184,7 @@ function App() {
     <div className="app-layout">
       {sessionState.status === "valid" && (
         <Topbar currentPath={currentPath} user={sessionState.user} theme={theme} onSignOut={signOut}
+          palette={palette} onChangePalette={setPalette}
           onToggleTheme={() => setTheme((current) => current === "light" ? "dark" : "light")} />
       )}
       <div className="app-layout__page">{page}</div>

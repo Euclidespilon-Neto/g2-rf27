@@ -75,6 +75,7 @@ export function EmployeeCreatePage() {
       manager_id: String(data.get("manager_id") ?? "") || null,
       position: String(data.get("position") ?? "").trim() || null,
       birth_date: birthDate || null,
+      admission_date: String(data.get("admission_date") ?? "") || null,
     };
 
     setSubmitting(true);
@@ -231,6 +232,11 @@ export function EmployeeCreatePage() {
               <label className="employee-create__field">
                 Data de nascimento
                 <input name="birth_date" type="date" />
+              </label>
+
+              <label className="employee-create__field">
+                Data de admissão
+                <input name="admission_date" type="date" max={new Date().toISOString().slice(0, 10)} />
               </label>
             </div>
 

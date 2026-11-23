@@ -27,3 +27,7 @@ class NineBoxResponse(BaseModel):
     potential_y: float | None
     quadrant: str | None
     missing: list[str]
+    # Meses de casa pela data de admissão, quando informada.
+    tenure_months: int | None = None
+    # Estrela com menos de 6 meses de casa: vai para a Banca de Calibração.
+    incongruent: bool = False
