@@ -57,6 +57,15 @@ class TestPermissionGroups(AssessmentApiTestCase):
             self.assertEqual(db.query(PermissionGroupPermission).count(), 0)
             self.assertEqual(db.query(PermissionGroupMember).count(), 0)
 
+    def test_audit_records_changes_and_is_restricted(self):
+        group = self.create_group("Antes")
+        self.client.patch(f"{GROUPS}/{group['id']}", json={"name": "Depois"})
+        entry = next(log for log in self.client.get("/api/v1/permissions/audit?entity_type=permission_group").json()
+                     if log["action"] == "permissions.group.updated")
+        self.assertEqual((entry["actor_id"], entry["before"]["name"], entry["after"]["name"]), ("hr-1", "Antes", "Depois"))
+        self.login("ana")
+        self.assertEqual(self.client.get("/api/v1/permissions/audit").status_code, 403)
+
     def test_rejects_duplicate_name_and_unknown_permission(self):
         self.create_group("Gestores")
 

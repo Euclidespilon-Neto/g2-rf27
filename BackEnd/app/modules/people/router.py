@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash
+from app.modules.audit import record_audit, snapshot
 from app.modules.people import organization
 from app.modules.people.models import Employee
 from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
@@ -63,6 +64,10 @@ async def create_employee(
     db.add(employee)
     try:
         db.flush()
+        record_audit(
+            db, "employee.created", "employee", employee.id, None, snapshot(employee),
+            actor_id=current_user["user_id"],
+        )
         organization.record_snapshot(db, employee)
         db.commit()
         db.refresh(employee)
@@ -149,6 +154,7 @@ async def update_employee(
 ):
     """Corrige os dados cadastrais. Senha e papel não mudam por aqui."""
     employee = get_employee_or_404(db, employee_id)
+    before = snapshot(employee)
     changes = payload.model_dump(exclude_unset=True)
     for field in ("full_name", "email", "cpf"):
         if field in changes and changes[field] is None:
@@ -162,6 +168,11 @@ async def update_employee(
             )
     for field, value in changes.items():
         setattr(employee, field, value.strip() if isinstance(value, str) else value)
+    after = snapshot(employee)
+    if before != after:
+        record_audit(
+            db, "employee.updated", "employee", employee.id, before, after,
+        )
     db.commit()
     db.refresh(employee)
     return employee
@@ -172,8 +183,13 @@ def set_active(db: Session, user: dict, employee_id: str, active: bool) -> Emplo
     if not active and employee_id == user["user_id"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Você não pode desativar a si mesmo.")
     if employee.is_active != active:
+        before = {"is_active": employee.is_active}
         employee.is_active = active
         organization.record_snapshot(db, employee)
+        record_audit(
+            db, "employee.activated" if active else "employee.deactivated",
+            "employee", employee.id, before, {"is_active": active},
+        )
     db.commit()
     db.refresh(employee)
     return employee

@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.main import app
+from app.modules.audit import AuditLog
 from app.modules.assessment.assessment_360.models import (
     Assessment360,
     EvaluationAnswer,
@@ -31,6 +32,7 @@ from app.shared.db import get_db
 from app.shared.dependencies import get_current_user
 
 TABLES = (
+    AuditLog,
     Area,
     Employee,
     EmployeeOrganizationHistory,

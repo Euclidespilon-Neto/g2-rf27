@@ -2,6 +2,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit
 from app.modules.people.organization import team_ids
 from app.modules.permissions.service import has_permission
 
@@ -44,7 +45,13 @@ def save_plan(db: Session, user: dict, assessment: Assessment360, payload: PDCAU
                 if is_owner
                 else "Você não pode alterar este plano de desenvolvimento.",
             )
+    before = assessment.pdca
     assessment.pdca = plan
+    if before != plan:
+        record_audit(
+            db, "assessment.pdca_updated", "assessment_360",
+            assessment.id, before, plan, actor_id=user["user_id"],
+        )
     db.commit()
     db.refresh(assessment)
     return assessment

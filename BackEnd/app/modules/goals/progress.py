@@ -3,6 +3,7 @@ from datetime import datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit, snapshot
 from app.modules.goals.models import Goal, GoalAcceptance, GoalProgressRequest
 from app.modules.goals.schemas import GoalWithProgressResponse, ProgressRequestResponse
 from app.modules.people.models import Employee
@@ -150,14 +151,20 @@ def review(
     if request.status != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, "Este pedido já foi revisado.")
 
+    goal = db.get(Goal, request.goal_id)
+    before = {"request": snapshot(request), "goal": snapshot(goal)}
     request.status = "approved" if approve else "rejected"
     request.reviewer_id = user["user_id"]
     request.review_comment = (comment or "").strip() or None
     request.reviewed_at = datetime.utcnow()
     if approve:
-        goal = db.get(Goal, request.goal_id)
         goal.current_value = request.requested_value
         settle_status(goal)
+    record_audit(
+        db, f"goal.progress_{request.status}", "goal_progress", request.id,
+        before, {"request": snapshot(request), "goal": snapshot(goal)},
+        actor_id=user["user_id"],
+    )
     db.commit()
     db.refresh(request)
     return request
@@ -171,6 +178,7 @@ def settle_status(goal: Goal) -> None:
 
 def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
     goal = get_goal_or_404(db, goal_id)
+    before = snapshot(goal)
     if "title" in changes and changes["title"] is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Informe o título da meta.")
     if "target_value" in changes and changes["target_value"] is None:
@@ -196,6 +204,9 @@ def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
     if "status" in changes and changes["status"]:
         goal.status = changes["status"]
     settle_status(goal)
+    after = snapshot(goal)
+    if before != after:
+        record_audit(db, "goal.updated", "goal", goal.id, before, after)
     db.commit()
     db.refresh(goal)
     return goal
@@ -203,6 +214,7 @@ def update_goal(db: Session, goal_id: str, changes: dict) -> Goal:
 
 def delete_goal(db: Session, goal_id: str) -> None:
     goal = get_goal_or_404(db, goal_id)
+    record_audit(db, "goal.deleted", "goal", goal.id, snapshot(goal), None)
     db.query(GoalAcceptance).filter(GoalAcceptance.goal_id == goal_id).delete(
         synchronize_session=False
     )
@@ -221,6 +233,7 @@ def accept_goal(db: Session, user: dict, goal_id: str) -> Goal:
         raise HTTPException(status.HTTP_409_CONFLICT, "Meta cancelada não pode ser aceita.")
     if goal.accepted_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Esta meta já foi aceita.")
+    before = snapshot(goal)
     now = datetime.utcnow()
     goal.accepted_at = now
     db.add(GoalAcceptance(
@@ -228,6 +241,10 @@ def accept_goal(db: Session, user: dict, goal_id: str) -> Goal:
         target_value=goal.target_value, unit=goal.unit, start_date=goal.start_date,
         due_date=goal.due_date, accepted_at=now,
     ))
+    record_audit(
+        db, "goal.accepted", "goal", goal.id, before, snapshot(goal),
+        actor_id=user["user_id"],
+    )
     db.commit()
     db.refresh(goal)
     return goal

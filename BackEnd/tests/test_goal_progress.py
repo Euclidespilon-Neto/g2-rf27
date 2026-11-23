@@ -87,6 +87,8 @@ class TestProgressReview(GoalProgressTestCase):
         goal = self.goal()
         self.assertEqual((goal.current_value, goal.status), (10, "completed"))
         self.assertEqual(self.decide(request_id, "approve").status_code, 409)
+        self.login("hr-1", "admin")
+        self.assertEqual(self.client.get("/api/v1/permissions/audit?entity_type=goal_progress").json()[0]["action"], "goal.progress_approved")
 
     def test_reject_needs_a_reason_and_keeps_the_value(self):
         request_id = self.pending_id()

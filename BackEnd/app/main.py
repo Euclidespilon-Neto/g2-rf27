@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from app.modules.audit import AuditLog
 from app.core.config import settings
 from app.shared.dependencies import get_current_user
 from app.shared.db import engine, Base, SessionLocal
@@ -91,6 +92,7 @@ app.include_router(document_categories_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():
+    AuditLog.__table__.create(bind=engine, checkfirst=True)
     Area.__table__.create(bind=engine, checkfirst=True)
     Employee.__table__.create(bind=engine, checkfirst=True)
     EmployeeOrganizationHistory.__table__.create(bind=engine, checkfirst=True)

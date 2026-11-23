@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit
 from app.modules.areas.models import Area
 from app.modules.people.models import Employee, EmployeeOrganizationHistory
 
@@ -147,6 +148,11 @@ def update_organization(db: Session, employee_id: str, changes: dict) -> Employe
         employee.manager_id = changes["manager_id"]
     if previous != (employee.area_id, employee.manager_id):
         record_snapshot(db, employee)
+        record_audit(
+            db, "employee.organization.updated", "employee", employee.id,
+            {"area_id": previous[0], "manager_id": previous[1]},
+            {"area_id": employee.area_id, "manager_id": employee.manager_id},
+        )
     db.commit()
     db.refresh(employee)
     return employee

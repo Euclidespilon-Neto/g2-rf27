@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit, snapshot
 from app.modules.goals import progress
 from app.modules.goals.models import Goal
 from app.modules.goals.schemas import (
@@ -50,6 +51,10 @@ def create_goal(
     db.add(goal)
 
     try:
+        db.flush()
+        record_audit(
+            db, "goal.created", "goal", goal.id, None, snapshot(goal),
+        )
         db.commit()
         db.refresh(goal)
     except SQLAlchemyError as exc:

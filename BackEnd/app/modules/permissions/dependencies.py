@@ -20,6 +20,7 @@ def require_permission(key: str):
                 status.HTTP_403_FORBIDDEN,
                 f"Permissão necessária: {PERMISSIONS[key]}.",
             )
+        db.info["audit_actor_id"] = current_user["user_id"]
         return current_user
 
     return dependency

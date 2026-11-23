@@ -1,6 +1,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit
 from app.modules.areas.models import Area
 from app.modules.documents.models import Document
 from app.modules.areas.schemas import AreaCreate, AreaMember, AreaResponse, AreaUpdate
@@ -99,8 +100,10 @@ def add_member(db: Session, area_id: str, employee_id: str) -> Area:
     area = get_area_or_404(db, area_id)
     employee = get_employee_or_404(db, employee_id)
     if employee.area_id != area.id:
+        before = {"area_id": employee.area_id}
         employee.area_id = area.id
         record_snapshot(db, employee)
+        record_audit(db, "employee.area_changed", "employee", employee.id, before, {"area_id": area.id})
     db.commit()
     return area
 
@@ -112,7 +115,9 @@ def remove_member(db: Session, area_id: str, employee_id: str) -> Area:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, "Colaborador não faz parte desta área."
         )
+    before = {"area_id": employee.area_id}
     employee.area_id = None
     record_snapshot(db, employee)
+    record_audit(db, "employee.area_changed", "employee", employee.id, before, {"area_id": None})
     db.commit()
     return area
