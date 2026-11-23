@@ -5,6 +5,7 @@ from app.shared.dependencies import HR_ROLES
 # Colunas da tabela de permissões, na ordem em que aparecem.
 ACTIONS = {
     "view": "Ver",
+    "export": "Exportar",
     "create": "Cadastrar",
     "update": "Alterar",
     "delete": "Excluir",
@@ -28,7 +29,12 @@ MODULES = (
         "view": "Consultar colaboradores",
         "create": "Cadastrar colaboradores",
         "update": "Alterar dados, área e supervisor de colaboradores",
+<<<<<<< HEAD
         "delete": "Desativar e reativar colaboradores",
+=======
+        "delete": "Excluir colaboradores",
+        "export": "Exportar organograma",
+>>>>>>> 26b2011 (FEAT: Relatórios e exportações)
     }),
     PermissionModule("areas", "Áreas da empresa", {
         "create": "Criar áreas",
@@ -51,9 +57,11 @@ MODULES = (
         "create": "Cadastrar metas",
         "update": "Alterar metas e aprovar o progresso de qualquer pessoa",
         "delete": "Excluir metas",
+        "export": "Exportar metas",
     }),
     PermissionModule("assessments", "Avaliação 360°", {
         "view": "Ver os resultados de todos",
+        "export": "Exportar resultados 360° (também exige ver os resultados)",
         "create": "Abrir ciclos 360°",
         "update": "Encerrar ciclos 360°",
         "answer": "Responder as avaliações em que foi convidado",

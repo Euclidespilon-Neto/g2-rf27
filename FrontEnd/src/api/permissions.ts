@@ -1,6 +1,6 @@
 import { apiRequest } from "./client";
 
-export type PermissionActionName = "view" | "create" | "update" | "delete" | "answer";
+export type PermissionActionName = "view" | "export" | "create" | "update" | "delete" | "answer";
 
 export interface PermissionAction {
   key: string;

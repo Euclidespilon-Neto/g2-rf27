@@ -27,6 +27,7 @@ import { AreasPage } from "./pages/AreasPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { AttendancePage } from "./pages/AttendancePage";
 import { OrgChartPage } from "./pages/OrgChartPage";
+import { ReportsPage } from "./pages/ReportsPage";
 
 function App() {
   const { isAuthenticated, signOut } = useAuth();
@@ -45,7 +46,11 @@ function App() {
   const isAreasRoute = currentPath === "/areas";
   const isDocumentsRoute = currentPath === "/documentos";
   const isOrgChartRoute = currentPath === "/organograma";
+<<<<<<< HEAD
   const isAttendanceRoute = currentPath === "/presenca";
+=======
+  const isReportsRoute = currentPath === "/relatorios";
+>>>>>>> 26b2011 (FEAT: Relatórios e exportações)
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -174,8 +179,13 @@ function App() {
     <DocumentsPage />
   ) : isOrgChartRoute ? (
     <OrgChartPage />
+<<<<<<< HEAD
   ) : isAttendanceRoute ? (
     <AttendancePage />
+=======
+  ) : isReportsRoute ? (
+    <ReportsPage />
+>>>>>>> 26b2011 (FEAT: Relatórios e exportações)
   ) : (
     <HomePage />
   );
