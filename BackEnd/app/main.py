@@ -54,6 +54,7 @@ from app.modules.permissions.router import router as permissions_router
 from app.modules.areas.router import router as areas_router
 from app.modules.documents.models import Document, DocumentChunk
 from app.modules.documents.router import router as documents_router
+from app.modules.reports.router import router as reports_router
 
 
 app = FastAPI(title="Culture OS API")
@@ -80,6 +81,7 @@ app.include_router(routines_router, prefix="/api/v1")
 app.include_router(permissions_router, prefix="/api/v1")
 app.include_router(areas_router, prefix="/api/v1")
 app.include_router(documents_router, prefix="/api/v1")
+app.include_router(reports_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def initialize_storage():

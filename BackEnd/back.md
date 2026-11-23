@@ -131,18 +131,18 @@ Depois, quem informa o progresso é o próprio colaborador, e o gestor aprova:
 As permissões são organizadas por rotina e ação, no catálogo de
 `app/modules/permissions/catalog.py`. A chave segue o formato `rotina.ação`, por
 exemplo `goals.create`. As ações são `view` (Ver), `create` (Cadastrar),
-`update` (Alterar), `delete` (Excluir) e `answer` (Responder), e cada rotina só
-tem as que fazem sentido:
+`export` (Exportar), `create` (Cadastrar), `update` (Alterar), `delete`
+(Excluir) e `answer` (Responder), e cada rotina só tem as que fazem sentido:
 
-| Rotina | Ver | Cadastrar | Alterar | Excluir | Responder |
-|---|---|---|---|---|---|
-| `employees` Colaboradores | sim | sim | sim | sim | — |
-| `goals` Metas e OKRs | sim | sim | sim | sim | — |
-| `assessments` Avaliação 360° | resultados de todos | abrir ciclos | encerrar ciclos | — | sim |
-| `assessment_questions` Perguntas da 360° | — | escalas e perguntas | perguntas | — | — |
-| `nine_box` 9-Box | empresa inteira | — | — | — | — |
-| `potential` Avaliação de potencial | — | registrar para a equipe | — | — | — |
-| `permissions` Permissões | sim | criar grupos | grupos, permissões e membros | excluir grupos | — |
+| Rotina | Ver | Exportar | Cadastrar | Alterar | Excluir | Responder |
+|---|---|---|---|---|---|---|
+| `employees` Colaboradores | sim | organograma | sim | sim | sim | — |
+| `goals` Metas e OKRs | sim | metas | sim | sim | sim | — |
+| `assessments` Avaliação 360° | resultados de todos | resultados 360° | abrir ciclos | encerrar ciclos | — | sim |
+| `assessment_questions` Perguntas da 360° | — | — | escalas e perguntas | perguntas | — | — |
+| `nine_box` 9-Box | empresa inteira | — | — | — | — | — |
+| `potential` Avaliação de potencial | — | — | registrar para a equipe | — | — | — |
+| `permissions` Permissões | sim | — | criar grupos | grupos, permissões e membros | excluir grupos | — |
 
 `GET /api/v1/permissions/` devolve essa tabela. O RH organiza as pessoas em grupos:
 
@@ -173,6 +173,15 @@ As permissões de cada pessoa são calculadas assim:
 `GET /api/v1/routines/` devolve só as rotinas liberadas para ele. Para proteger
 uma rota nova, use `Depends(require_permission("rotina.ação"))`, de
 `app/modules/permissions/dependencies.py`.
+
+### Exportação de relatórios
+
+Com `goals.export`, `assessments.export` e `employees.export`, a tela `/relatorios`
+gera CSV de metas, avaliações 360° e organograma, com filtro opcional por área.
+Metas mantêm o escopo da própria equipe quando não há `goals.view`; avaliações
+exigem também `assessments.view`. A 360°
+não exporta avaliadores ou respostas, e oculta a nota final quando a regra de
+anonimato suprime alguma perspectiva. O organograma não inclui e-mail nem CPF.
 
 A tela fica em `/permissoes`.
 

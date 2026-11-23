@@ -19,10 +19,33 @@ def main():
         ).first()
 
         if existente:
-            print(
-                f"Já existe uma conta para {email}. "
-                "Nenhuma alteração foi feita."
-            )
+            redefinir = input(
+                "Já existe uma conta com esse e-mail. Redefinir a senha? (s/N): "
+            ).strip().lower()
+            if redefinir != "s":
+                print("Nenhuma alteração foi feita.")
+                return
+
+            nova_senha = getpass("Nova senha (mínimo 6 caracteres): ")
+            confirmacao = getpass("Confirme a nova senha: ")
+
+            if len(nova_senha) < 6:
+                print("A senha deve ter pelo menos 6 caracteres.")
+                return
+            if nova_senha != confirmacao:
+                print("As senhas não coincidem.")
+                return
+            if len(nova_senha.encode("utf-8")) > 72:
+                print("A senha ultrapassa o limite de 72 bytes.")
+                return
+
+            existente.hashed_password = get_password_hash(nova_senha)
+            existente.role = "admin"
+            existente.is_active = True
+            db.commit()
+            print("Senha redefinida com sucesso.")
+            print(f"E-mail: {existente.email}")
+            print("Perfil: admin")
             return
 
         nome = input("Nome completo: ").strip()
