@@ -78,11 +78,8 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/employees", label: "Colaboradores", permission: "employees.view" },
   { href: "/goals", label: "Metas" },
   { href: "/assessments", label: "Avaliação" },
-<<<<<<< HEAD
   { href: "/presenca", label: "Presença" },
-=======
   { href: "/relatorios", label: "Relatórios" },
->>>>>>> 26b2011 (FEAT: Relatórios e exportações)
   { href: "/documentos", label: "Documentação" },
 ];
 

@@ -1,6 +1,7 @@
 from assessment_support import AssessmentApiTestCase
 
 from app.modules.people.models import Employee
+from app.modules.permissions.models import PermissionGroup, PermissionGroupMember, PermissionGroupPermission
 
 PEOPLE = "/api/v1/people"
 
@@ -14,6 +15,18 @@ class PeopleEditTestCase(AssessmentApiTestCase):
                 employee.cpf = f"{index:011d}"
             db.commit()
 
+    def grant(self, user_id, *permissions):
+        with self.session_factory() as db:
+            db.add(PermissionGroup(
+                name=f"Teste {permissions}",
+                permissions=[
+                    PermissionGroupPermission(permission_key=permission)
+                    for permission in permissions
+                ],
+                members=[PermissionGroupMember(employee_id=user_id)],
+            ))
+            db.commit()
+
 
 class TestCpfProtection(PeopleEditTestCase):
     def test_list_never_returns_cpf(self):
@@ -22,11 +35,30 @@ class TestCpfProtection(PeopleEditTestCase):
         self.assertEqual(len(people), 3)
         self.assertTrue(all("cpf" not in person for person in people))
 
+    def test_list_respects_permission_scope(self):
+        self.login("ana")
+
+        people = self.client.get(f"{PEOPLE}/").json()
+
+        self.assertEqual([person["id"] for person in people], ["ana"])
+
+        self.grant("ana", "employees.view")
+        people = self.client.get(f"{PEOPLE}/").json()
+
+        self.assertEqual({person["id"] for person in people}, {"hr-1", "ana", "bruno"})
+
 
 class TestAdmissionDate(PeopleEditTestCase):
     def payload(self, **extra):
         return {"full_name": "Davi", "email": "davi@cultureos.com", "cpf": "52998224725",
                 "password": "SenhaSegura123", **extra}
+
+    def test_create_requires_permission(self):
+        self.login("ana")
+
+        response = self.client.post(f"{PEOPLE}/", json=self.payload())
+
+        self.assertEqual(response.status_code, 403)
 
     def test_saves_admission_date_and_rejects_future(self):
         created = self.client.post(f"{PEOPLE}/", json=self.payload(admission_date="2026-08-01"))

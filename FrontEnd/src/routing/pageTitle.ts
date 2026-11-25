@@ -12,11 +12,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/areas": "Áreas",
   "/documentos": "Documentação",
   "/organograma": "Organograma",
-<<<<<<< HEAD
   "/presenca": "Presença",
-=======
   "/relatorios": "Relatórios",
->>>>>>> 26b2011 (FEAT: Relatórios e exportações)
 };
 
 export const APP_NAME = "CultureOS";
