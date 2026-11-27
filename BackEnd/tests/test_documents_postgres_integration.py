@@ -10,6 +10,7 @@ from app.modules.areas.models import Area
 from app.modules.documents.models import Document, DocumentCategory
 from app.modules.documents.service import create_document, search_documents
 from app.modules.people.models import Employee
+from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.shared.db import Base
 
 
@@ -21,7 +22,7 @@ class AxisEmbedder:
 
     def _vector(self, text):
         axis = 1 if "férias" in text.lower() else 0
-        return [1.0 if index == axis else 0.0 for index in range(384)]
+        return [1.0 if index == axis else 0.0 for index in range(EMBEDDING_DIMENSIONS)]
 
     def embed_documents(self, texts):
         return [self._vector(text) for text in texts]

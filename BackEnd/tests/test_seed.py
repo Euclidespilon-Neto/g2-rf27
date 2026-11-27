@@ -11,6 +11,7 @@ from app.modules.documents.models import Document, DocumentCategory
 from app.modules.goals.models import Goal, GoalProgressRequest
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
+from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.scripts import seed
 from app.shared.db import Base, get_db
 
@@ -19,10 +20,10 @@ PASSWORD = "senha-do-seed-123"
 
 class FakeEmbedder:
     def embed_documents(self, texts):
-        return [[0.1] * 384 for _ in texts]
+        return [[0.1] * EMBEDDING_DIMENSIONS for _ in texts]
 
     def embed_query(self, text):
-        return [0.1] * 384
+        return [0.1] * EMBEDDING_DIMENSIONS
 
 
 class TestSeed(unittest.TestCase):

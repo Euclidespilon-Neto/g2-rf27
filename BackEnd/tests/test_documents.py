@@ -7,6 +7,7 @@ from app.main import app
 from app.modules.documents.models import Document, DocumentChunk
 from app.modules.people.models import Employee
 from app.modules.pops.router import get_embedder
+from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 
 DOCS = "/api/v1/documents/"
 AREAS = "/api/v1/areas/"
@@ -18,10 +19,10 @@ class FakeEmbedder:
 
     def embed_documents(self, texts):
         self.calls.append(texts)
-        return [[0.1] * 384 for _ in texts]
+        return [[0.1] * EMBEDDING_DIMENSIONS for _ in texts]
 
     def embed_query(self, text):
-        return [0.1] * 384
+        return [0.1] * EMBEDDING_DIMENSIONS
 
 
 def docx_bytes(text):
@@ -78,7 +79,7 @@ class TestDocuments(AssessmentApiTestCase):
         with self.session_factory() as db:
             chunk = db.query(DocumentChunk).one()
             self.assertEqual(chunk.document_id, body["id"])
-            self.assertEqual(len(chunk.embedding), 384)
+            self.assertEqual(len(chunk.embedding), EMBEDDING_DIMENSIONS)
 
     def test_long_text_becomes_several_chunks(self):
         response = self.upload(content=("palavra " * 600).encode())
