@@ -46,6 +46,7 @@ from app.modules.assessment.likert_scale.router import (
 
 from app.modules.assistant.router import router as assistant_router
 from app.modules.pops.models import PopChunk
+from app.modules.pops.migration import update_embedding_dimensions
 from app.modules.pops.router import router as pops_router
 from app.modules.goals.router import router as goals_router
 from app.modules.performance.router import router as performance_router
@@ -133,6 +134,7 @@ def initialize_storage():
     DocumentCategory.__table__.create(bind=engine, checkfirst=True)
     Document.__table__.create(bind=engine, checkfirst=True)
     DocumentChunk.__table__.create(bind=engine, checkfirst=True)
+    update_embedding_dimensions(engine)
     with engine.begin() as connection:
         # Documentos enviados antes da aprovação continuam publicados.
         connection.exec_driver_sql(
