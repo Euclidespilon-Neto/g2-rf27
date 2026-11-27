@@ -4,12 +4,15 @@ import { authenticate } from "../../api/auth";
 import { loginErrorMessage } from "../../auth/errorMessages";
 import { useAuth } from "../../auth/useAuth";
 import { Button } from "../../components/Button/button";
-import { Card } from "../../components/Card/card";
-import { Footer } from "../../components/Footer/footer";
-import { Header } from "../../components/Header/header";
+import { Icon } from "../../components/Icon";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { LoginPresentation } from "./LoginPresentation";
 import { Text } from "../../components/Text/text";
 import { redirectTo } from "../../routing/navigation";
 import "./Login.css";
+import "./LoginLayout.css";
+
+const REPOSITORY_URL = "https://github.com/BitStudioLabs/culture-os";
 
 export function Login() {
   const { signIn } = useAuth();
@@ -55,15 +58,15 @@ export function Login() {
   }
 
   return (
-    <div className="login-page">
-      <Header />
-
-      <main className="login-page__main">
-        <Card className="login-card">
-          <div className="login-card__intro">
+    <div className="login-entry">
+      <LoginPresentation />
+      <div className="login-entry__content">
+        <main className="login-entry__main">
+          <div className="login-entry__panel">
+            <div className="login-card__intro">
             <Text variant="title">Entrar na sua conta</Text>
             <Text variant="secondary">
-              Informe seu e-mail e sua senha para acessar o CultureOS.
+              Acesse o CultureOS para gerenciar pessoas, metas e resultados da sua equipe.
             </Text>
           </div>
 
@@ -73,26 +76,32 @@ export function Login() {
                 <label className="login-form__label" htmlFor="login-email">
                   E-mail
                 </label>
-                <input
-                  autoComplete="username"
-                  className="login-form__input"
-                  id="login-email"
-                  name="email"
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  type="email"
-                  value={email}
-                  aria-describedby={error ? "login-error" : undefined}
-                  aria-invalid={Boolean(error)}
-                />
+                <div className="login-entry__input">
+                  <Mail className="login-entry__icon" aria-hidden="true" size={18} />
+                  <input
+                    placeholder="Seu e-mail"
+                    autoComplete="username"
+                    className="login-form__input"
+                    id="login-email"
+                    name="email"
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    type="email"
+                    value={email}
+                    aria-describedby={error ? "login-error" : undefined}
+                    aria-invalid={Boolean(error)}
+                  />
+                </div>
               </div>
 
               <div className="login-form__field">
                 <label className="login-form__label" htmlFor="login-password">
                   Senha
                 </label>
-                <div className="login-form__password">
+                <div className="login-entry__input">
+                  <Lock className="login-entry__icon" aria-hidden="true" size={18} />
                   <input
+                    placeholder="Sua senha"
                     autoComplete="current-password"
                     className="login-form__input"
                     id="login-password"
@@ -110,14 +119,14 @@ export function Login() {
                     onClick={() => setIsPasswordVisible((visible) => !visible)}
                     type="button"
                   >
-                    {isPasswordVisible ? "Ocultar" : "Mostrar"}
+                    {isPasswordVisible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                   </button>
                 </div>
               </div>
 
               <div className="login-form__options">
                 <a className="login-form__forgot" href="/esqueci-senha">
-                  Esqueci minha senha
+                  Esqueceu sua senha?
                 </a>
               </div>
 
@@ -140,11 +149,43 @@ export function Login() {
               )}
               {isSubmitting ? "Entrando..." : "Entrar"}
             </Button>
-          </form>
-        </Card>
-      </main>
+            </form>
+          </div>
+        </main>
 
-      <Footer />
+        <footer className="login-entry__footer">
+          <div className="login-entry__footer-top">
+            <p className="login-entry__footer-brand">
+              <span>Culture<strong>OS</strong></span>{" "}
+              <span className="login-entry__footer-sep" aria-hidden="true">·</span>{" "}
+              <span>Pessoas, cultura e evolução</span>
+            </p>
+            <a
+              className="login-entry__footer-social"
+              href={REPOSITORY_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Repositório do Culture OS no GitHub"
+            >
+              <Icon name="github" size={18} />
+            </a>
+          </div>
+          <div className="login-entry__footer-meta">
+            <p>
+              <Icon name="book" size={14} className="login-entry__footer-icon" />
+              <span>
+                Projeto da disciplina de Desenvolvimento de Sistemas
+                <br />
+                Ulbra Palmas · 2026/2
+              </span>
+            </p>
+            <p>
+              <Icon name="people" size={14} className="login-entry__footer-icon" />
+              <span>Desenvolvido pela BitStudioLabs · © {new Date().getFullYear()} Culture OS</span>
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
