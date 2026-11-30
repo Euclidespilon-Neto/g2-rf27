@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.core.security import get_password_hash
 from app.modules.people import organization
 from app.modules.people.models import Employee
-from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
 from app.modules.people.schemas import (
     EmployeeCreate,
     EmployeeDetail,
@@ -24,12 +23,21 @@ from app.shared.dependencies import get_current_user
 
 router = APIRouter(prefix="/people", tags=["Pessoas / Colaboradores"])
 
+# Quem tem uma destas permissões precisa escolher pessoas em listas.
+FULL_LIST_PERMISSIONS = {
+    "employees.view",
+    "goals.create",
+    "assessments.create",
+    "potential.create",
+    "permissions.update",
+}
+
 
 @router.post("/", response_model=EmployeeResponse, status_code=status.HTTP_201_CREATED)
 async def create_employee(
     payload: EmployeeCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_permission("employees.create")),
 ):
     if db.query(Employee).filter(Employee.email == payload.email).first():
         raise HTTPException(
@@ -85,7 +93,6 @@ async def list_employees(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    return db.query(Employee).order_by(Employee.created_at.desc()).all()
     query = db.query(Employee)
     if not FULL_LIST_PERMISSIONS & effective_permissions(db, current_user):
         query = query.filter(Employee.id == current_user["user_id"])
