@@ -79,7 +79,6 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/goals", label: "Metas" },
   { href: "/assessments", label: "Avaliação" },
   { href: "/presenca", label: "Presença" },
-  { href: "/relatorios", label: "Relatórios" },
   { href: "/documentos", label: "Documentação" },
 ];
 

@@ -30,14 +30,21 @@ class FakeQuery:
 class FakeSession:
     def __init__(self):
         self.employees = []
+        self.history = []
 
     def query(self, _model):
         return FakeQuery(self)
 
     def add(self, employee):
-        employee.id = "persisted-user-id"
-        employee.created_at = datetime.utcnow()
-        self.employees.append(employee)
+        if isinstance(employee, Employee):
+            employee.id = "persisted-user-id"
+            employee.created_at = datetime.utcnow()
+            self.employees.append(employee)
+        else:
+            self.history.append(employee)
+
+    def flush(self):
+        pass
 
     def commit(self):
         pass
@@ -60,6 +67,7 @@ class TestPeoplePersistence(unittest.TestCase):
         employee = asyncio.run(create_employee(payload, db, {"role": "admin"}))
 
         self.assertEqual(db.employees, [employee])
+        self.assertEqual(len(db.history), 1)
         self.assertNotEqual(employee.hashed_password, payload.password)
         self.assertTrue(verify_password(payload.password, employee.hashed_password))
         self.assertEqual(employee.monthly_working_hours, 176)

@@ -47,7 +47,6 @@ function App() {
   const isDocumentsRoute = currentPath === "/documentos";
   const isOrgChartRoute = currentPath === "/organograma";
   const isAttendanceRoute = currentPath === "/presenca";
-  const isReportsRoute = currentPath === "/relatorios";
   const [sessionState, setSessionState] = useState<
     | { status: "idle" | "checking" }
     | { status: "valid"; user: { user_id: string; email: string; role?: string } }
@@ -178,8 +177,6 @@ function App() {
     <OrgChartPage />
   ) : isAttendanceRoute ? (
     <AttendancePage />
-  ) : isReportsRoute ? (
-    <ReportsPage />
   ) : (
     <HomePage />
   );

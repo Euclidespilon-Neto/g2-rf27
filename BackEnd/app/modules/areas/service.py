@@ -5,6 +5,7 @@ from app.modules.areas.models import Area
 from app.modules.documents.models import Document
 from app.modules.areas.schemas import AreaCreate, AreaMember, AreaResponse, AreaUpdate
 from app.modules.people.models import Employee
+from app.modules.people.organization import record_snapshot
 
 
 def to_response(db: Session, area: Area) -> AreaResponse:
@@ -66,7 +67,10 @@ def update_area(db: Session, area_id: str, payload: AreaUpdate) -> Area:
     changes = payload.model_dump(exclude_unset=True)
     if changes.get("name"):
         ensure_unique_name(db, changes["name"], area_id)
-        area.name = changes["name"]
+        if area.name != changes["name"]:
+            area.name = changes["name"]
+            for employee in db.query(Employee).filter(Employee.area_id == area_id):
+                record_snapshot(db, employee)
     if "description" in changes:
         area.description = changes["description"]
     db.commit()
@@ -93,7 +97,10 @@ def delete_area(db: Session, area_id: str) -> None:
 def add_member(db: Session, area_id: str, employee_id: str) -> Area:
     """Cada colaborador fica em uma área só: adicionar move de onde estava."""
     area = get_area_or_404(db, area_id)
-    get_employee_or_404(db, employee_id).area_id = area.id
+    employee = get_employee_or_404(db, employee_id)
+    if employee.area_id != area.id:
+        employee.area_id = area.id
+        record_snapshot(db, employee)
     db.commit()
     return area
 
@@ -106,5 +113,6 @@ def remove_member(db: Session, area_id: str, employee_id: str) -> Area:
             status.HTTP_404_NOT_FOUND, "Colaborador não faz parte desta área."
         )
     employee.area_id = None
+    record_snapshot(db, employee)
     db.commit()
     return area
