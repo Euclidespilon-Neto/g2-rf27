@@ -52,6 +52,8 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
 - **Notificações:** avaliações pendentes, metas para aceitar, progressos e
   documentos para aprovar, prazos, lembretes de meta sem progresso aprovado há
   mais de 7 dias e alertas do 9-Box.
+- **Auditoria:** `/api/v1/permissions/audit` registra ator e valores anterior/novo,
+  com consulta restrita a `permissions.view`.
 
 ## Arquitetura
 

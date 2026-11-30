@@ -5,6 +5,7 @@ from datetime import datetime
 from pydantic import ValidationError
 
 from app.core.security import verify_password
+from app.modules.audit import AuditLog
 from app.modules.people.models import Employee
 from app.modules.people.router import create_employee, list_employees
 from app.modules.people.schemas import EmployeeCreate, EmployeeResponse
@@ -31,12 +32,15 @@ class FakeSession:
     def __init__(self):
         self.employees = []
         self.history = []
+        self.audit = []
 
     def query(self, _model):
         return FakeQuery(self)
 
     def add(self, employee):
-        if isinstance(employee, Employee):
+        if isinstance(employee, AuditLog):
+            self.audit.append(employee)
+        elif isinstance(employee, Employee):
             employee.id = "persisted-user-id"
             employee.created_at = datetime.utcnow()
             self.employees.append(employee)
@@ -64,10 +68,12 @@ class TestPeoplePersistence(unittest.TestCase):
             monthly_working_hours=176,
         )
 
-        employee = asyncio.run(create_employee(payload, db, {"role": "admin"}))
+        employee = asyncio.run(create_employee(payload, db, {"role": "admin", "user_id": "admin-id"}))
 
         self.assertEqual(db.employees, [employee])
         self.assertEqual(len(db.history), 1)
+        self.assertEqual(db.audit[0].after["cpf"], "[redigido]")
+        self.assertEqual(db.audit[0].after["hashed_password"], "[redigido]")
         self.assertNotEqual(employee.hashed_password, payload.password)
         self.assertTrue(verify_password(payload.password, employee.hashed_password))
         self.assertEqual(employee.monthly_working_hours, 176)

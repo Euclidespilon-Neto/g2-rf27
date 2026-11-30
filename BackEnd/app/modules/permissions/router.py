@@ -1,6 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
+from app.modules.audit import AuditLog
 from app.modules.permissions import service
 from app.modules.permissions.catalog import ACTIONS, MODULES, PERMISSIONS
 from app.modules.permissions.dependencies import require_permission
@@ -20,6 +24,19 @@ can_view = require_permission("permissions.view")
 can_create = require_permission("permissions.create")
 can_update = require_permission("permissions.update")
 can_delete = require_permission("permissions.delete")
+
+
+class AuditLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    actor_id: str
+    action: str
+    entity_type: str
+    entity_id: str
+    before: dict | None
+    after: dict | None
+    created_at: datetime
 
 
 @router.get("/", response_model=list[PermissionModuleInfo])
@@ -51,6 +68,20 @@ def my_permissions(
 @router.get("/groups", response_model=list[GroupResponse])
 def list_groups(db: Session = Depends(get_db), _user: dict = Depends(can_view)):
     return [service.to_response(db, group) for group in service.list_groups(db)]
+
+
+@router.get("/audit", response_model=list[AuditLogResponse])
+def list_audit_logs(
+    entity_type: str | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    _user: dict = Depends(can_view),
+):
+    query = db.query(AuditLog)
+    if entity_type:
+        query = query.filter(AuditLog.entity_type == entity_type)
+    return query.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit).all()
 
 
 @router.post("/groups", response_model=GroupResponse, status_code=status.HTTP_201_CREATED)

@@ -1,6 +1,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit
 from app.modules.people.models import Employee
 from app.modules.permissions.catalog import (
     ALL_PERMISSIONS,
@@ -84,6 +85,15 @@ def ensure_unique_name(db: Session, name: str, group_id: str | None = None):
         )
 
 
+def group_state(group: PermissionGroup) -> dict:
+    return {
+        "name": group.name,
+        "description": group.description,
+        "permissions": sorted(p.permission_key for p in group.permissions),
+        "members": sorted(m.employee_id for m in group.members),
+    }
+
+
 def list_groups(db: Session) -> list[PermissionGroup]:
     return db.query(PermissionGroup).order_by(PermissionGroup.name).all()
 
@@ -99,6 +109,8 @@ def create_group(db: Session, payload: GroupCreate) -> PermissionGroup:
         ],
     )
     db.add(group)
+    db.flush()
+    record_audit(db, "permissions.group.created", "permission_group", group.id, None, group_state(group))
     db.commit()
     db.refresh(group)
     return group
@@ -106,25 +118,35 @@ def create_group(db: Session, payload: GroupCreate) -> PermissionGroup:
 
 def update_group(db: Session, group_id: str, payload: GroupUpdate) -> PermissionGroup:
     group = get_group_or_404(db, group_id)
+    before = group_state(group)
     changes = payload.model_dump(exclude_unset=True)
     if changes.get("name"):
         ensure_unique_name(db, changes["name"], group_id)
         group.name = changes["name"]
     if "description" in changes:
         group.description = changes["description"]
+    after = group_state(group)
+    if before != after:
+        record_audit(db, "permissions.group.updated", "permission_group", group.id, before, after)
     db.commit()
     db.refresh(group)
     return group
 
 
 def delete_group(db: Session, group_id: str) -> None:
-    db.delete(get_group_or_404(db, group_id))
+    group = get_group_or_404(db, group_id)
+    record_audit(db, "permissions.group.deleted", "permission_group", group.id, group_state(group), None)
+    db.delete(group)
     db.commit()
 
 
 def set_permissions(db: Session, group_id: str, keys: list[str]) -> PermissionGroup:
     group = get_group_or_404(db, group_id)
+    before = group_state(group)
     group.permissions = [PermissionGroupPermission(permission_key=key) for key in keys]
+    after = group_state(group)
+    if before != after:
+        record_audit(db, "permissions.group.permissions_updated", "permission_group", group.id, before, after)
     db.commit()
     db.refresh(group)
     return group
@@ -133,7 +155,9 @@ def set_permissions(db: Session, group_id: str, keys: list[str]) -> PermissionGr
 def add_permission(db: Session, group_id: str, key: str) -> PermissionGroup:
     group = get_group_or_404(db, group_id)
     if key not in {p.permission_key for p in group.permissions}:
+        before = group_state(group)
         group.permissions.append(PermissionGroupPermission(permission_key=key))
+        record_audit(db, "permissions.group.permission_added", "permission_group", group.id, before, group_state(group))
         db.commit()
         db.refresh(group)
     return group
@@ -141,7 +165,11 @@ def add_permission(db: Session, group_id: str, key: str) -> PermissionGroup:
 
 def remove_permission(db: Session, group_id: str, key: str) -> PermissionGroup:
     group = get_group_or_404(db, group_id)
+    before = group_state(group)
     group.permissions = [p for p in group.permissions if p.permission_key != key]
+    after = group_state(group)
+    if before != after:
+        record_audit(db, "permissions.group.permission_removed", "permission_group", group.id, before, after)
     db.commit()
     db.refresh(group)
     return group
@@ -152,7 +180,9 @@ def add_member(db: Session, group_id: str, employee_id: str) -> PermissionGroup:
     if db.get(Employee, employee_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Colaborador não encontrado.")
     if employee_id not in {m.employee_id for m in group.members}:
+        before = group_state(group)
         group.members.append(PermissionGroupMember(employee_id=employee_id))
+        record_audit(db, "permissions.group.member_added", "permission_group", group.id, before, group_state(group))
         db.commit()
         db.refresh(group)
     return group
@@ -164,7 +194,9 @@ def remove_member(db: Session, group_id: str, employee_id: str) -> PermissionGro
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, "Colaborador não faz parte deste grupo."
         )
+    before = group_state(group)
     group.members = [m for m in group.members if m.employee_id != employee_id]
+    record_audit(db, "permissions.group.member_removed", "permission_group", group.id, before, group_state(group))
     db.commit()
     db.refresh(group)
     return group

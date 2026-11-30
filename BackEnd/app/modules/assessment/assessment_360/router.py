@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit, snapshot
 from app.modules.assessment.likert_scale.models import Question
 from app.modules.people.models import Employee
 from app.modules.permissions.dependencies import require_permission
@@ -145,7 +146,7 @@ def ensure_can_submit(
 async def create_assessment(
     payload: Evaluation360Create,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("assessments.create")),
+    _user: dict = Depends(require_permission("assessments.create")),
 ):
     """Cria e persiste uma avaliação 360°."""
 
@@ -182,6 +183,11 @@ async def create_assessment(
 
     try:
         db.add(assessment)
+        db.flush()
+        record_audit(
+            db, "assessment.created", "assessment_360", assessment.id,
+            None, snapshot(assessment),
+        )
         db.commit()
         db.refresh(assessment)
     except SQLAlchemyError:
@@ -310,7 +316,7 @@ async def list_my_responses(
 async def close_assessment(
     assessment_id: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_permission("assessments.update")),
+    _user: dict = Depends(require_permission("assessments.update")),
 ):
     """Encerra a avaliação com as respostas recebidas até o momento."""
 
@@ -322,6 +328,7 @@ async def close_assessment(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Avaliação já finalizada.",
             )
+        before = {"status": assessment.status, "score": assessment.score}
         if not assessment.feedbacks:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -329,6 +336,10 @@ async def close_assessment(
             )
 
         complete_assessment(assessment)
+        record_audit(
+            db, "assessment.closed", "assessment_360", assessment.id, before,
+            {"status": assessment.status, "score": assessment.score},
+        )
         db.commit()
         db.refresh(assessment)
     except SQLAlchemyError:

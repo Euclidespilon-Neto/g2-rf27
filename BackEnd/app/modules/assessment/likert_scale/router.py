@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modules.audit import record_audit, snapshot
 from app.modules.assessment.likert_scale.models import (
     LikertOption,
     LikertScale,
@@ -23,9 +24,21 @@ from app.shared.dependencies import get_current_user
 router = APIRouter(prefix="/surveys", tags=["Pesquisas / Escala Likert"])
 
 
-def save(db: Session, item, detail: str):
+def audit_values(item):
+    values = snapshot(item)
+    if isinstance(item, Question):
+        values["options"] = [snapshot(option) for option in item.options]
+    return values
+
+
+def save(db: Session, item, detail: str, action: str, before=None):
     db.add(item)
     try:
+        db.flush()
+        record_audit(
+            db, action, "question" if isinstance(item, Question) else "likert_scale",
+            item.id, before, audit_values(item),
+        )
         db.commit()
         db.refresh(item)
     except SQLAlchemyError as exc:
@@ -56,7 +69,10 @@ async def create_likert_scale(
         **payload.model_dump(),
         created_by_id=current_user["user_id"],
     )
-    return save(db, scale, "Não foi possível salvar a escala.")
+    return save(
+        db, scale, "Não foi possível salvar a escala.",
+        "assessment.scale_created",
+    )
 
 
 @router.get("/scales", response_model=List[LikertScaleResponse])
@@ -95,7 +111,10 @@ async def create_question(
         options=generate_options(scale),
         created_by_id=current_user["user_id"],
     )
-    return save(db, question, "Não foi possível salvar a questão.")
+    return save(
+        db, question, "Não foi possível salvar a questão.",
+        "assessment.question_created",
+    )
 
 
 @router.get("/questions", response_model=List[QuestionResponse])
@@ -121,6 +140,7 @@ async def update_question(
     if not question:
         raise HTTPException(status_code=404, detail="Questão não encontrada.")
 
+    before = audit_values(question)
     update_data = payload.model_dump(exclude_unset=True)
     if "likert_scale_id" in update_data:
         get_scale_or_404(db, update_data["likert_scale_id"])
@@ -129,4 +149,7 @@ async def update_question(
         setattr(question, key, value)
 
     question.updated_by_id = current_user["user_id"]
-    return save(db, question, "Não foi possível salvar a questão.")
+    return save(
+        db, question, "Não foi possível salvar a questão.",
+        "assessment.question_updated", before,
+    )
