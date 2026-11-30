@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.assessment.assessment_360.service import pending_assessments_for_user
 from app.modules.documents.service import awaiting_review
-from app.modules.goals.models import Goal
+from app.modules.goals.models import Goal, GoalProgressRequest
 from app.modules.goals.progress import name_of, reviewable_requests
 from app.modules.people.models import Employee
 from app.modules.performance.service import calculate_nine_box
@@ -29,6 +29,54 @@ class NotificationResponse(BaseModel):
     href: str
 
 
+def stale_goal_notifications(db: Session, user_id: str) -> list[NotificationResponse]:
+    goals = (
+        db.query(Goal)
+        .filter(Goal.employee_id == user_id, Goal.status == "active")
+        .all()
+    )
+    if not goals:
+        return []
+
+    goal_ids = [goal.id for goal in goals]
+    requests = (
+        db.query(GoalProgressRequest)
+        .filter(GoalProgressRequest.goal_id.in_(goal_ids))
+        .all()
+    )
+    latest_progress: dict[str, datetime] = {}
+    pending_goals: set[str] = set()
+    for request in requests:
+        if request.status == "pending":
+            pending_goals.add(request.goal_id)
+        elif request.status == "approved":
+            last_progress = request.reviewed_at or request.created_at
+            previous = latest_progress.get(request.goal_id)
+            if previous is None or last_progress > previous:
+                latest_progress[request.goal_id] = last_progress
+
+    cutoff = datetime.utcnow() - timedelta(days=7)
+    notifications = []
+    for goal in goals:
+        if goal.accepted_at is None or goal.id in pending_goals:
+            continue
+        last_update = max(
+            goal.created_at,
+            goal.accepted_at,
+            latest_progress.get(goal.id, goal.created_at),
+        )
+        if last_update < cutoff:
+            notifications.append(
+                NotificationResponse(
+                    id=f"goal-stale-{goal.id}",
+                    text=f"Meta sem atualização: {goal.title}",
+                    detail="Sem progresso aprovado há mais de 7 dias",
+                    href="/goals",
+                )
+            )
+    return notifications
+
+
 @router.get("/", response_model=list[NotificationResponse])
 def list_notifications(
     db: Session = Depends(get_db),
@@ -47,6 +95,7 @@ def list_notifications(
         )
         for item in pending_assessments_for_user(db, user_id)
     ]
+    notifications.extend(stale_goal_notifications(db, user_id))
     goals = (
         db.query(Goal)
         .filter(

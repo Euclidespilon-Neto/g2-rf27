@@ -50,7 +50,8 @@ do questionário, de 0 a 100. Os dois eixos definem um dos nove quadrantes do
   documentação**, a pessoa escreve a dúvida e recebe os trechos mais parecidos,
   sem a pergunta sair do servidor.
 - **Notificações:** avaliações pendentes, metas para aceitar, progressos e
-  documentos para aprovar, prazos e alertas do 9-Box.
+  documentos para aprovar, prazos, lembretes de meta sem progresso aprovado há
+  mais de 7 dias e alertas do 9-Box.
 
 ## Arquitetura
 
