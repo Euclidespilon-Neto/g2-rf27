@@ -29,13 +29,13 @@ class TestPermissionGroups(AssessmentApiTestCase):
         modules = {module["key"]: module for module in response.json()}
         self.assertEqual(
             [action["action"] for action in modules["goals"]["actions"]],
-            ["view", "create", "update", "delete"],
+            ["view", "export", "create", "update", "delete"],
         )
         self.assertEqual(
             [action["key"] for action in modules["nine_box"]["actions"]],
             ["nine_box.view"],
         )
-        self.assertEqual(modules["goals"]["actions"][1]["description"], "Cadastrar metas")
+        self.assertEqual(modules["goals"]["actions"][2]["description"], "Cadastrar metas")
 
     def test_creates_updates_and_deletes_group(self):
         group = self.create_group("  Gestores  ", ["goals.create", "goals.create"])

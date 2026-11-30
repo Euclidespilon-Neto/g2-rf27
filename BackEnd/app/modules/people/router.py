@@ -47,6 +47,7 @@ async def create_employee(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Já existe um colaborador cadastrado com este CPF."
         )
+
     organization.ensure_area_exists(db, payload.area_id)
     organization.ensure_valid_manager(db, None, payload.manager_id)
 

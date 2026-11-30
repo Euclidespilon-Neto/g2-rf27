@@ -21,6 +21,7 @@ type Notice = { type: "success" | "error"; text: string } | null;
 
 const ACTION_COLUMNS: { action: PermissionActionName; label: string }[] = [
   { action: "view", label: "Ver" },
+  { action: "export", label: "Exportar" },
   { action: "create", label: "Cadastrar" },
   { action: "update", label: "Alterar" },
   { action: "delete", label: "Excluir" },

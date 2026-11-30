@@ -79,6 +79,7 @@ const links: { href: string; label: string; permission?: string }[] = [
   { href: "/goals", label: "Metas" },
   { href: "/assessments", label: "Avaliação" },
   { href: "/presenca", label: "Presença" },
+  { href: "/relatorios", label: "Relatórios" },
   { href: "/documentos", label: "Documentação" },
 ];
 
@@ -104,7 +105,12 @@ interface TopbarProps {
 export function Topbar({ currentPath, user, theme, onToggleTheme, palette, onChangePalette, onSignOut }: TopbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const permissions = usePermissions();
-  const visibleLinks = links.filter(({ permission }) => !permission || permissions?.has(permission));
+  const visibleLinks = links.filter(({ permission, href }) =>
+    (!permission || permissions?.has(permission)) &&
+    (href !== "/relatorios" || permissions?.has("goals.export") ||
+      permissions?.has("employees.export") ||
+      (permissions?.has("assessments.export") && permissions.has("assessments.view")))
+  );
 
   return (
     <header className="topbar">
