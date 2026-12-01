@@ -8,6 +8,13 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
     INTENT_ROUTER_URL: str = "http://localhost:8100"
     INTENT_ROUTER_TIMEOUT_SECONDS: float = 45
+    # Assistente de IA (docs/assistente-ia.md). Sem chave, o assistente mostra
+    # só os indicadores, sem texto da IA.
+    GROQ_API_KEY: str = ""
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_ROUTER_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_ANSWER_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_TIMEOUT_SECONDS: float = 30
     FRONTEND_BASE_URL: str = "http://localhost"
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025
