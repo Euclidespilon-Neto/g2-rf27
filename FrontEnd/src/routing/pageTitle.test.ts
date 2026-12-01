@@ -8,6 +8,7 @@ describe("pageTitle", () => {
     expect(pageTitle("/goals")).toBe("Metas e OKRs · CultureOS");
     expect(pageTitle("/nine-box/")).toBe("9-Box · CultureOS");
     expect(pageTitle("/login")).toBe("Entrar · CultureOS");
+    expect(pageTitle("/relatorios")).toBe("Relatórios · CultureOS");
   });
 
   it("usa o nome do sistema em rotas desconhecidas", () => {
