@@ -175,3 +175,7 @@ Parte do código, dos testes e dos textos foi feita com apoio de assistentes de
 IA (Claude Code, da Anthropic), sempre revisada e testada pelo time. Cada issue e
 cada PR com apoio de IA diz isso na seção "Uso de IA". Regras para quem usa IA
 neste repositório estão em [`AGENTS.md`](AGENTS.md).
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [`LICENSE`](LICENSE).
