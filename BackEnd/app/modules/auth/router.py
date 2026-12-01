@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import settings
+from app.modules.auth import throttle
 from app.modules.auth.mail import send_password_changed, send_password_reset
 from app.modules.auth.models import PasswordResetRequest, utc_now
 from app.modules.auth.schemas import (
@@ -22,33 +23,37 @@ from app.shared.db import get_db
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
 
-def authenticate(email: str, password: str, db: Session) -> Token:
+def authenticate(email: str, password: str, db: Session, request: Request | None = None) -> Token:
+    throttle.ensure_allowed(db, email, request)
     user = db.query(Employee).filter(Employee.email == email).first()
     if (
         user is None
         or not user.is_active
         or not security.verify_password(password, user.hashed_password)
     ):
+        throttle.record_failure(db, email, request)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou senha incorretos",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    throttle.clear_failures(db, email)
     token = security.create_access_token(subject=user.id, version=user.auth_version)
     return Token(access_token=token)
 
 
 @router.post("/login", response_model=Token)
 async def login_swagger(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    return authenticate(form_data.username, form_data.password, db)
+    return authenticate(form_data.username, form_data.password, db, request)
 
 
 @router.post("/login/json", response_model=Token)
-async def login_json(payload: LoginRequest, db: Session = Depends(get_db)):
-    return authenticate(payload.email, payload.password, db)
+async def login_json(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    return authenticate(payload.email, payload.password, db, request)
 
 
 def _digest(value: str) -> str:

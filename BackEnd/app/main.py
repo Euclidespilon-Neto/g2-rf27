@@ -15,7 +15,7 @@ import app.modules.attendance.models
 import app.modules.assessment.likert_scale.models # Ou o caminho exato onde está seu models.py
 from app.modules.people.models import Employee, EmployeeOrganizationHistory
 from app.modules.people import organization
-from app.modules.auth.models import PasswordResetRequest
+from app.modules.auth.models import LoginAttempt, PasswordResetRequest
 from app.modules.assessment.assessment_360.models import (
     Assessment360,
     EvaluationAnswer,
@@ -168,6 +168,7 @@ def initialize_storage():
     PermissionGroupPermission.__table__.create(bind=engine, checkfirst=True)
     PermissionGroupMember.__table__.create(bind=engine, checkfirst=True)
     PasswordResetRequest.__table__.create(bind=engine, checkfirst=True)
+    LoginAttempt.__table__.create(bind=engine, checkfirst=True)
     with SessionLocal() as db:
         organization.initialize_history(db)
     
