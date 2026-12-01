@@ -116,6 +116,19 @@ describe('login', () => {
     expect(redirectTo).not.toHaveBeenCalled()
   })
 
+  it('avisa quando o login foi bloqueado por excesso de tentativas', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'Muitas tentativas' }, 429)))
+    renderLogin()
+    const user = await fillLogin()
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.',
+    )
+    expect(window.sessionStorage.getItem(AUTH_SESSION_KEY)).toBeNull()
+    expect(redirectTo).not.toHaveBeenCalled()
+  })
+
   it('trata falha de rede e permite uma nova tentativa', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('Network Error: host privado'))
     vi.stubGlobal('fetch', fetchMock)

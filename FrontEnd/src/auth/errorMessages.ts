@@ -9,6 +9,10 @@ export function loginErrorMessage(error: unknown): string {
       return "E-mail ou senha incorretos.";
     }
 
+    if (error.status === 429) {
+      return "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.";
+    }
+
     if (error.status === 0 || error.status >= 500) {
       return UNAVAILABLE_MESSAGE;
     }
