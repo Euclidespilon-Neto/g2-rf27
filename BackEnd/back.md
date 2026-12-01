@@ -315,9 +315,9 @@ A documentação fica em `/api/v1/documents/`:
   ou MD, até 10 MB). Qualquer pessoa logada envia para a própria área e pode
   omitir `area_id` (outra área retorna `403`, e sem área `409`). Quem tem
   `documents.create` (RH) escolhe qualquer área.
-- O texto é extraído e dividido em trechos de até 1.200 caracteres. Cada trecho
-  passa pelo mesmo modelo de embeddings dos POPs
-  (`paraphrase-multilingual-MiniLM-L12-v2`, local) e é salvo com o vetor em
+- O texto é extraído e dividido em trechos de até 500 caracteres, com 80 de
+  sobreposição. Cada trecho passa pelo mesmo modelo de embeddings dos POPs
+  (`paraphrase-multilingual-mpnet-base-v2`, local) e é salvo com o vetor em
   `document_chunks`. O arquivo original fica guardado para download.
 - `GET /` lista os documentos (filtro opcional `?area_id=`), `GET /{id}` traz um
   documento e `GET /{id}/file` baixa o arquivo. `DELETE /{id}` apaga os trechos
@@ -380,6 +380,8 @@ Cada colaborador tem uma área (`area_id`) e um supervisor direto (`manager_id`)
 
 O modelo é baixado na primeira vez e fica no volume `fastembed_cache`, para não
 baixar de novo quando o container é recriado.
+Ao subir com vetores antigos de 384 dimensões, a API refaz os trechos salvos
+com o modelo novo antes de aceitar buscas. Os textos e arquivos permanecem no banco.
 
 ## Seed de demonstração
 

@@ -2,8 +2,8 @@ from collections.abc import Iterable, Sequence
 from typing import Protocol
 
 
-MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-EMBEDDING_DIMENSIONS = 384
+MODEL_NAME = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+EMBEDDING_DIMENSIONS = 768
 
 
 class EmbeddingModel(Protocol):

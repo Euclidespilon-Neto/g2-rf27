@@ -53,7 +53,7 @@ def extract_docx_text(content: bytes) -> str:
     return "\n".join(paragraphs)
 
 
-def chunk_text(text: str, max_chars: int = 1200, overlap: int = 150) -> list[str]:
+def chunk_text(text: str, max_chars: int = 500, overlap: int = 80) -> list[str]:
     if max_chars < 1 or overlap < 0 or overlap >= max_chars:
         raise ValueError("Use max_chars > overlap >= 0.")
 

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from starlette.datastructures import UploadFile
 
 from app.modules.pops.models import PopChunk
+from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.router import MAX_UPLOAD_BYTES, index_pop
 from app.modules.pops.service import index_document, search_documents
@@ -14,10 +15,10 @@ from app.modules.pops.service import index_document, search_documents
 
 class FakeEmbedder:
     def embed_documents(self, texts):
-        return [[0.1] * 384 for _ in texts]
+        return [[0.1] * EMBEDDING_DIMENSIONS for _ in texts]
 
     def embed_query(self, text):
-        return [0.1] * 384
+        return [0.1] * EMBEDDING_DIMENSIONS
 
 
 class FakeQuery:
@@ -106,7 +107,7 @@ class TestPopsStorage(unittest.TestCase):
             document_name="POP_04.docx",
             chunk_index=0,
             content="Procedimento para registrar faltas.",
-            embedding=[0.1] * 384,
+            embedding=[0.1] * EMBEDDING_DIMENSIONS,
         )
         db = FakeSession([(chunk, 0.18)])
 

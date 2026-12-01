@@ -49,6 +49,14 @@ class TestPopsProcessing(unittest.TestCase):
         self.assertIn("quatro", chunks[0])
         self.assertIn("quatro", chunks[1])
 
+    def test_default_chunks_fit_the_model_window(self):
+        text = " ".join(f"palavra{index}" for index in range(100))
+        chunks = chunk_text(text)
+
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 500 for chunk in chunks))
+        self.assertTrue(all(word in chunks[1] for word in chunks[0].split()[-8:]))
+
     def test_rejects_invalid_chunk_sizes(self):
         with self.assertRaises(ValueError):
             chunk_text("conteudo", max_chars=10, overlap=10)

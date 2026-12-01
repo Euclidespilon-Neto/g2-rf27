@@ -100,8 +100,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  A[Upload DOCX/TXT/MD] --> B[Extrai o texto] --> C[Trechos de até 1.200<br/>caracteres com sobreposição]
-  C --> D[fastembed<br/>paraphrase-multilingual-MiniLM-L12-v2] --> E[(document_chunks<br/>vector 384)]
+  A[Upload DOCX/TXT/MD] --> B[Extrai o texto] --> C[Trechos de até 500<br/>caracteres com sobreposição de 80]
+  C --> D[fastembed<br/>paraphrase-multilingual-mpnet-base-v2] --> E[(document_chunks<br/>vector 768)]
   Q[Pergunta] --> D2[Embedding da pergunta] --> S[Distância de cosseno<br/>filtrada pelas áreas visíveis] --> R[Trechos mais parecidos]
 ```
 

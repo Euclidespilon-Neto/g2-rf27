@@ -6,6 +6,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from app.modules.pops.embeddings import EMBEDDING_DIMENSIONS
 from app.modules.pops.models import PopChunk
 from app.modules.pops.processing import extract_docx_text
 from app.modules.pops.service import index_document, search_documents
@@ -16,10 +17,10 @@ DATABASE_URL = os.getenv("POP_TEST_DATABASE_URL")
 
 class IntegrationEmbedder:
     def embed_documents(self, texts):
-        return [[1.0] + [0.0] * 383 for _ in texts]
+        return [[1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1) for _ in texts]
 
     def embed_query(self, text):
-        return [1.0] + [0.0] * 383
+        return [1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1)
 
 
 @unittest.skipUnless(
