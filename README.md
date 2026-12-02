@@ -81,6 +81,11 @@ cp .env.example .env          # ajuste SECRET_KEY e as senhas locais
 docker compose up -d --build  # sobe tudo; na primeira vez baixa o modelo do Ollama
 ```
 
+Com `ENVIRONMENT=development` (o padrão), o backend aceita a `SECRET_KEY` de
+exemplo. Em qualquer outro ambiente, ele só sobe com uma chave própria de pelo
+menos 32 caracteres, gerada com
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
 Para subir mais rápido, sem o assistente de IA:
 
 ```bash

@@ -2,6 +2,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from app.core.config import settings
+from app.core.security import ALGORITHM
 from app.modules.people.models import Employee
 from app.shared.db import get_db
 from sqlalchemy.orm import Session
@@ -20,7 +21,7 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
         user_id = payload.get("sub")
         if not isinstance(user_id, str) or not user_id:
             raise credentials_exception

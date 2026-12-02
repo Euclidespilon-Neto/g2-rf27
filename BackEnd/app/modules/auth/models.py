@@ -21,3 +21,17 @@ class PasswordResetRequest(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
     expires_at = Column(DateTime, nullable=False, default=lambda: utc_now() + timedelta(minutes=30))
     consumed_at = Column(DateTime, nullable=True)
+
+
+class LoginAttempt(Base):
+    """Tentativa de login que falhou, usada para limitar a força bruta.
+
+    O e-mail e a origem ficam só como HMAC, como nos pedidos de redefinição.
+    """
+
+    __tablename__ = "login_attempts"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    email_digest = Column(String(64), nullable=False, index=True)
+    requester_digest = Column(String(64), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=utc_now, index=True)

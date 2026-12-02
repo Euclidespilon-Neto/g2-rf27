@@ -1,9 +1,16 @@
 from pydantic_settings import BaseSettings
 
+DEVELOPMENT_SECRET_KEY = "development-only-change-this-secret-before-deploying"
+# Valores públicos (código e .env.example) que nunca podem assinar tokens de verdade.
+INSECURE_SECRET_KEYS = {DEVELOPMENT_SECRET_KEY, "replace-with-a-long-random-secret"}
+MIN_SECRET_KEY_LENGTH = 32
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Culture OS API"
-    SECRET_KEY: str = "development-only-change-this-secret-before-deploying"
+    # "development" aceita a chave padrão; qualquer outro valor exige uma chave própria.
+    ENVIRONMENT: str = "development"
+    SECRET_KEY: str = DEVELOPMENT_SECRET_KEY
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REDIS_URL: str = "redis://localhost:6379/0"
     INTENT_ROUTER_URL: str = "http://localhost:8100"
@@ -37,4 +44,24 @@ class Settings(BaseSettings):
         env_file = ".env"
 
 
+class InsecureSecretKeyError(RuntimeError):
+    pass
+
+
+def ensure_secret_key_is_safe(config: Settings) -> None:
+    """Impede o backend de subir fora do desenvolvimento com uma chave pública.
+
+    A mensagem não repete nenhum valor do .env, para não vazar segredos no log.
+    """
+    if config.ENVIRONMENT.strip().lower() == "development":
+        return
+    if config.SECRET_KEY in INSECURE_SECRET_KEYS or len(config.SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
+        raise InsecureSecretKeyError(
+            f"SECRET_KEY insegura para o ambiente {config.ENVIRONMENT!r}: defina uma chave "
+            f"aleatória própria com pelo menos {MIN_SECRET_KEY_LENGTH} caracteres no .env "
+            "(por exemplo, a saída de: python -c \"import secrets; print(secrets.token_urlsafe(48))\")."
+        )
+
+
 settings = Settings()
+ensure_secret_key_is_safe(settings)

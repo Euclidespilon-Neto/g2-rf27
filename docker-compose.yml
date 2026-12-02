@@ -107,6 +107,7 @@ services:
       GROQ_ROUTER_MODEL: ${GROQ_ROUTER_MODEL:-openai/gpt-oss-20b}
       GROQ_ANSWER_MODEL: ${GROQ_ANSWER_MODEL:-openai/gpt-oss-120b}
       GROQ_TIMEOUT_SECONDS: ${GROQ_TIMEOUT_SECONDS:-30}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
       SECRET_KEY: ${SECRET_KEY:-development-only-change-this-secret-before-deploying}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost}

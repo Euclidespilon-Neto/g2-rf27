@@ -44,8 +44,9 @@ class TestAuthUserValidation(unittest.TestCase):
         )
         self.db = FakeSession(self.user)
 
+    @patch("app.modules.auth.router.throttle")
     @patch("app.modules.auth.router.security.verify_password", return_value=True)
-    def test_login_issues_token_for_persisted_user_id(self, _verify):
+    def test_login_issues_token_for_persisted_user_id(self, _verify, _throttle):
         result = authenticate(self.user.email, "secret", self.db)
 
         payload = jwt.decode(

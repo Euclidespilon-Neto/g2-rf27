@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import app
 from app.core.security import get_password_hash
 from app.modules.areas.models import Area
-from app.modules.auth.models import PasswordResetRequest, utc_now
+from app.modules.auth.models import LoginAttempt, PasswordResetRequest, utc_now
 from app.modules.people.models import Employee
 from app.shared.db import get_db
 
@@ -20,7 +20,7 @@ class TestPasswordReset(unittest.TestCase):
         self.engine = create_engine(
             "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
         )
-        for model in (Area, Employee, PasswordResetRequest):
+        for model in (Area, Employee, PasswordResetRequest, LoginAttempt):
             model.__table__.create(bind=self.engine)
         self.sessions = sessionmaker(bind=self.engine)
 
