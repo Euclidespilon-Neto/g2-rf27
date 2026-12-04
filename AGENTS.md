@@ -38,6 +38,7 @@ precisam passar.
 
 | Assunto | Back-end | Front-end |
 |---|---|---|
+| Autenticação e recuperação de senha | `app/modules/auth` | `Login`, `PasswordRecovery` |
 | Colaboradores, organograma | `app/modules/people` | `EmployeesPage`, `OrgChartPage` |
 | Áreas e documentação | `app/modules/areas`, `documents` | `AreasPage`, `DocumentsPage` |
 | Metas, aceite e progresso | `app/modules/goals` | `GoalsPage`, `GoalProgress` |
@@ -45,6 +46,7 @@ precisam passar.
 | Avaliação 360° e PDCA | `app/modules/assessment` | `AssessmentsPage`, `DevelopmentPlans` |
 | 9-Box e potencial | `app/modules/performance` | `NineBoxPage`, `nineBox.ts` |
 | Permissões e rotinas | `app/modules/permissions`, `routines` | `PermissionsPage`, `RoutinesPage` |
+| Auditoria de alterações | `app/modules/audit.py` | — |
 | Notificações | `app/modules/notifications` | `Topbar` |
 
 As rotas estão explicadas em `BackEnd/back.md`. Tabelas novas e colunas novas
@@ -101,6 +103,13 @@ def create_thing(_user: dict = Depends(require_permission("goals.create"))):
 - Listas de colaboradores não trazem CPF. O CPF só aparece para a própria pessoa
   ou quem pode alterar colaboradores.
 - O organograma mostra só nome, e-mail, cargo e área.
+- Fluxos públicos de autenticação (`app/modules/auth`) não revelam se o e-mail
+  existe, salvam e-mail digitado, origem (IP) e tokens apenas como HMAC-SHA256
+  (`SECRET_KEY`) e enviam e-mails em segundo plano (Mailpit em dev). Toda troca
+  de senha incrementa `Employee.auth_version` para invalidar sessões anteriores,
+  e rotas administrativas nunca expõem tokens ou hashes.
+- `record_audit` (`app/modules/audit.py`) exige `actor_id` autenticado; não use
+  em endpoints públicos sem sessão ativa.
 - Dados de exemplo são fictícios (`@exemplo.cultureos.com`).
 
 ## Convenções de código
