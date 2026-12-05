@@ -23,10 +23,15 @@ Recursos de customização e subagentes usados no trabalho do `RF-27`, com o res
 
 ## 3. Subagentes
 
-### 3.1 `browser` (`GitHub Repository Creator`, modelo `flash`)
+### 3.1 `self` (`RF-27 Implementation Developer`, modelo `Gemini 4 Neon (High)`)
+- **Tipo:** Subagente isolado do Antigravity (contexto separado, herdando ferramentas do workspace, `AGENTS.md` e skills locais)
+- **Por que usei:**
+  Executar os prompts reais de implementação (`E3`) sobre o código do Culture OS em uma conversa limpa, sem acesso ao PDF da prova, para validar se a especificação (`E2`) e a skill (`culture-os-feature`) eram suficientes e registrar eventuais falhas reais no código e nos testes.
+
+### 3.2 `browser` (`GitHub Repository Creator`, modelo `flash`)
 - **Tipo:** Subagente nativo de navegador do Antigravity
 - **Por que usei:**
-  Abrir a tela de criação do repositório separado (`https://github.com/Euclidespilon-Neto/g2-rf27`) antes de trocar o `origin` local, para evitar que commits ou artefatos da prova fossem enviados ao repositório da equipe (`BitStudioLabs/culture-os`).
+  Abrir a criação do repositório separado (`https://github.com/Euclidespilon-Neto/g2-rf27`) no navegador integrado, para evitar que commits ou evidências da prova fossem enviados ao repositório da equipe (`BitStudioLabs/culture-os`).
 
 ---
 
